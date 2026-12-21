@@ -1,7 +1,8 @@
 # Publie l'app web (iPhone) et les règles de sécurité sur Firebase, et
 # fabrique le fichier d'installation Android, à chaque envoi sur main.
-# Secret requis : FIREBASE_SERVICE_ACCOUNT (clé JSON du compte de service,
-# Firebase > Paramètres du projet > Comptes de service).
+# Aucune clé secrète : GitHub s'identifie auprès de Google par « fédération
+# d'identité de charge de travail » (réservée à ce dépôt), configurée une fois
+# avec tools/setup_github_deploy.sh dans Cloud Shell.
 name: Publier
 
 on:
@@ -11,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: publier
@@ -45,15 +47,13 @@ jobs:
           name: kokoon-bebe-android
           path: build/web/android
       - run: mv build/web/android/app-release.apk build/web/android/kokoon-bebe.apk
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/68240870767/locations/global/workloadIdentityPools/github/providers/kokoon
+          service_account: github-deploy@kokoon-bebe.iam.gserviceaccount.com
+          create_credentials_file: true
       - name: Envoi sur Firebase (site web + règles)
-        env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          if [ -z "$SA" ]; then echo "Secret FIREBASE_SERVICE_ACCOUNT absent : publication sautée."; exit 0; fi
-          echo "$SA" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx --yes firebase-tools@latest deploy --only hosting,firestore:rules --project kokoon-bebe --non-interactive
-          rm -f "$RUNNER_TEMP/sa.json"
+        run: npx --yes firebase-tools@latest deploy --only hosting,firestore:rules --project kokoon-bebe --non-interactive
 
   android:
     needs: test
