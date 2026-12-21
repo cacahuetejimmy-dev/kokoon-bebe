@@ -31,10 +31,9 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
+  # Le forfait gratuit interdit les .apk sur le site : l'APK va dans Releases.
   web:
-    needs: [test, android]
-    # Le site est publié même si la fabrication Android a échoué.
-    if: ${{ !cancelled() && needs.test.result == 'success' }}
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,13 +43,6 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release
-      - uses: actions/download-artifact@v4
-        if: ${{ needs.android.result == 'success' }}
-        with:
-          name: kokoon-bebe-android
-          path: build/web/android
-      - if: ${{ needs.android.result == 'success' }}
-        run: mv build/web/android/app-release.apk build/web/android/kokoon-bebe.apk
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/68240870767/locations/global/workloadIdentityPools/github/providers/kokoon
