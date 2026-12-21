@@ -1,0 +1,118 @@
+rules_version = '2';
+
+// Kokoon Bébé : règles de sécurité Firestore.
+// Parents : accès complet à leur famille. Invités (nounou, mamie, crèche) :
+// seulement ce que décrit leur `scope` (enfants, transmissions, prises,
+// RDV confiés jusqu'à une date). Personne d'autre ne lit quoi que ce soit.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function memberDoc(fid) { return get(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)); }
+    function isMember(fid) { return signedIn() && exists(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)); }
+    function isParent(fid) { return isMember(fid) && memberDoc(fid).data.get('kind', 'parent') == 'parent'; }
+    function isGuest(fid) { return isMember(fid) && memberDoc(fid).data.get('kind', 'parent') == 'guest'; }
+    function scope(fid) { return memberDoc(fid).data.get('scope', {}); }
+    function guestHasChild(fid, childId) { return isGuest(fid) && childId in scope(fid).get('childIds', []); }
+    function guestHasAppointment(fid, apptId) {
+      return isGuest(fid) && scope(fid).get('appointmentAccess', {}).get(apptId, timestamp.date(1970, 1, 1)) > request.time;
+    }
+    // Champs de traçabilité obligatoires sur toute écriture de données.
+    function stamped() { return request.resource.data.updatedBy == request.auth.uid; }
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /invites/{code} {
+      // Lire un code suffit pour rejoindre : il est long à deviner et expire.
+      allow get: if signedIn();
+      allow create: if isParent(request.resource.data.familyId) && request.resource.data.createdBy == request.auth.uid;
+      // Seul le champ usedBy peut passer de null à l'uid de la personne qui rejoint.
+      allow update: if signedIn()
+        && resource.data.usedBy == null
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy'])
+        && request.resource.data.usedBy == request.auth.uid;
+    }
+
+    match /families/{fid} {
+      allow read: if isMember(fid);
+      allow create: if signedIn() && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isParent(fid);
+
+      match /members/{uid} {
+        allow read: if isMember(fid);
+        // Créateur de la famille, ou personne qui rejoint avec un code valide
+        // dont le type et le périmètre sont recopiés tels quels.
+        allow create: if signedIn() && request.auth.uid == uid && (
+          (get(/databases/$(database)/documents/families/$(fid)).data.createdBy == request.auth.uid
+            && request.resource.data.kind == 'parent')
+          || (request.resource.data.inviteCode is string
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.familyId == fid
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.kind == request.resource.data.kind
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.get('scope', null) == request.resource.data.get('scope', null)
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time)
+        );
+        // Un parent gère les invités ; chacun peut changer son nom et sa couleur.
+        allow update: if isParent(fid)
+          || (request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'color']));
+        allow delete: if isParent(fid) && resource.data.get('kind', 'parent') == 'guest';
+      }
+
+      // Fiche enfant : un invité voit prénom, âge et allergies des enfants qu'il garde.
+      match /children/{childId} {
+        allow read: if isParent(fid) || guestHasChild(fid, childId);
+        allow write: if isParent(fid) && stamped();
+      }
+
+      // Transmissions : un invité écrit pour ses enfants, lit les siennes.
+      match /transmissions/{id} {
+        allow read: if isParent(fid) || (isGuest(fid) && resource.data.createdBy == request.auth.uid);
+        allow create: if (isParent(fid) || (guestHasChild(fid, request.resource.data.childId) && scope(fid).get('transmissions', true))) && stamped();
+        allow update: if isParent(fid) && stamped();
+      }
+
+      // Prises de traitement : un invité voit et coche celles de ses enfants.
+      match /doses/{id} {
+        allow read: if isParent(fid) || (guestHasChild(fid, resource.data.childId) && scope(fid).get('treatments', true));
+        allow create, update: if (isParent(fid) || (guestHasChild(fid, request.resource.data.childId) && scope(fid).get('treatments', true))) && stamped();
+      }
+
+      // RDV confiés : l'invité lit ce RDV et ses questions, et remplit la consultation.
+      match /appointments/{apptId} {
+        allow read: if isParent(fid) || guestHasAppointment(fid, apptId);
+        allow write: if isParent(fid) && stamped();
+      }
+      match /questions/{id} {
+        allow read: if isParent(fid) || guestHasAppointment(fid, resource.data.get('appointmentId', ''));
+        allow create: if isParent(fid) && stamped();
+        allow update: if (isParent(fid) || guestHasAppointment(fid, resource.data.get('appointmentId', ''))) && stamped();
+      }
+      match /consultations/{apptId} {
+        allow read, write: if isParent(fid) || guestHasAppointment(fid, apptId);
+      }
+
+      // Garde du jour et calendrier : visibles par les invités (pour savoir qui dépose et qui récupère).
+      match /events/{id} {
+        allow read: if isMember(fid);
+        allow write: if isParent(fid) && stamped();
+      }
+      match /childcare/{id} {
+        allow read: if isMember(fid);
+        allow write: if isParent(fid) && stamped();
+      }
+
+      // Historique : écrit par tous les membres avec leurs saisies, lu par les parents.
+      match /history/{id} {
+        allow read: if isParent(fid);
+        allow create: if isMember(fid) && request.resource.data.by == request.auth.uid;
+      }
+
+      // Tout le reste (dossier, enfants, preuves, ordonnances, journal…) : parents seulement.
+      match /{collection}/{id} {
+        allow read, write: if isParent(fid);
+      }
+    }
+  }
+}
