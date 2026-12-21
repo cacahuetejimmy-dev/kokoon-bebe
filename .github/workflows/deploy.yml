@@ -9,6 +9,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: publier
   cancel-in-progress: true
@@ -27,7 +30,7 @@ jobs:
       - run: flutter test
 
   web:
-    needs: test
+    needs: [test, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +40,11 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release
+      - uses: actions/download-artifact@v4
+        with:
+          name: kokoon-bebe-android
+          path: build/web/android
+      - run: mv build/web/android/app-release.apk build/web/android/kokoon-bebe.apk
       - name: Envoi sur Firebase (site web + règles)
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -67,3 +75,10 @@ jobs:
           name: kokoon-bebe-android
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+      - name: Version téléchargeable (onglet Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk kokoon-bebe.apk
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest kokoon-bebe.apk --title "Kokoon Bébé Android (dernière version)" --notes "Fichier d'installation Android, fabriqué depuis ${GITHUB_SHA::7}."
