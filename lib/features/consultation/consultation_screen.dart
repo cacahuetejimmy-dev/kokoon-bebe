@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/media/sound_recorder.dart';
+import '../../core/models/evidence.dart';
+import '../evidence/evidence_service.dart';
+
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
@@ -214,8 +218,14 @@ class _QuestionsStep extends StatefulWidget {
   State<_QuestionsStep> createState() => _QuestionsStepState();
 }
 
+enum _Mic { starting, on, denied, unavailable, saved }
+
 class _QuestionsStepState extends State<_QuestionsStep> {
   Timer? _tick;
+  SoundRecorder? _rec;
+  _Mic _mic = _Mic.starting;
+  AppSession? _session;
+  final _clip = Stopwatch();
 
   @override
   void initState() {
@@ -223,11 +233,66 @@ class _QuestionsStepState extends State<_QuestionsStep> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
+    if (widget.report.consent == RecordingConsent.accepted) _startMic();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _session = SessionScope.of(context);
+  }
+
+  Future<void> _startMic() async {
+    final r = SoundRecorder();
+    try {
+      // 16 kbit/s : environ 2 Mo pour 15 minutes, partagé avec l'autre parent.
+      final ok = await r.start(bitRate: 16000);
+      if (!mounted) return;
+      if (!ok) {
+        setState(() => _mic = _Mic.denied);
+        return;
+      }
+      _rec = r;
+      _clip.start();
+      setState(() => _mic = _Mic.on);
+    } catch (_) {
+      if (mounted) setState(() => _mic = _Mic.unavailable);
+    }
+  }
+
+  /// Arrête le micro et range l'audio original dans les preuves du RDV.
+  Future<void> _saveAudio() async {
+    final r = _rec;
+    final s = _session;
+    if (r == null || s == null) return;
+    _rec = null;
+    _clip.stop();
+    try {
+      final bytes = await r.stop();
+      if (bytes != null && bytes.isNotEmpty) {
+        await saveEvidence(
+          s,
+          childId: widget.appointment.childId,
+          type: EvidenceType.audio,
+          bytes: bytes,
+          ext: r.ext,
+          mime: r.mime,
+          title:
+              'Consultation du ${frDayShort(widget.appointment.scheduledAt)}',
+          appointmentId: widget.appointment.id,
+          durationSeconds: _clip.elapsed.inMilliseconds / 1000,
+        );
+      }
+    } finally {
+      await r.dispose();
+    }
   }
 
   @override
   void dispose() {
     _tick?.cancel();
+    // Quitter l'écran ne perd jamais l'enregistrement.
+    _saveAudio().ignore();
     super.dispose();
   }
 
@@ -237,15 +302,16 @@ class _QuestionsStepState extends State<_QuestionsStep> {
     return d.isNegative ? Duration.zero : d;
   }
 
-  void _finish() {
+  Future<void> _finish() async {
     final s = SessionScope.of(context);
     final now = s.clock();
+    final seconds = _mic == _Mic.on ? _clip.elapsed.inSeconds : 0;
+    await _saveAudio();
     s.consultations.update(widget.report, {
       'endedAt': now,
-      'recordedSeconds': widget.report.consent == RecordingConsent.accepted
-          ? _elapsed(now).inSeconds
-          : 0,
+      'recordedSeconds': seconds,
     });
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => ReportScreen(appointmentId: widget.appointment.id),
@@ -258,7 +324,9 @@ class _QuestionsStepState extends State<_QuestionsStep> {
     final s = SessionScope.of(context);
     final o = widget.overview;
     final a = widget.appointment;
-    final recording = widget.report.consent == RecordingConsent.accepted;
+    final recording =
+        widget.report.consent == RecordingConsent.accepted &&
+        (_mic == _Mic.on || _mic == _Mic.starting);
     final open = o.openFor(a);
     final asked = askedDuring(o, a);
     final e = _elapsed(s.clock());
@@ -317,11 +385,14 @@ class _QuestionsStepState extends State<_QuestionsStep> {
               fontSize: 12,
             ),
           ),
-          if (recording) ...[
+          if (widget.report.consent == RecordingConsent.accepted) ...[
             const SizedBox(height: 8),
-            const _Note(
-              'Démo web : le micro n’est pas utilisé ici. Sur le téléphone, l’audio est enregistré même sans réseau, et l’original est toujours gardé.',
-            ),
+            _Note(switch (_mic) {
+              _Mic.starting => 'Démarrage du micro…',
+              _Mic.on => 'Le micro enregistre, même sans réseau. Gardez l’écran allumé ; l’original sera rangé dans les preuves du RDV.',
+              _Mic.denied => 'Micro refusé : autorisez-le dans les réglages du téléphone. La consultation continue sans enregistrement.',
+              _Mic.unavailable || _Mic.saved => 'Micro indisponible ici. La consultation continue sans enregistrement.',
+            }),
           ],
           const SizedBox(height: 12),
           SectionLabel('À poser (${open.length})'),

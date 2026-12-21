@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/models/evidence.dart';
+import '../evidence/evidence_viewer.dart';
+
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
@@ -146,6 +149,7 @@ class ReportScreen extends StatelessWidget {
                               ),
                             ],
                           ),
+                          _Recordings(appointmentId: a.id),
                           if (r.inProgress) ...[
                             const SizedBox(height: 8),
                             FilledButton.icon(
@@ -402,4 +406,53 @@ class _AutoSaveFieldState extends State<_AutoSaveField> {
       _debounce = Timer(const Duration(milliseconds: 700), _save);
     },
   );
+}
+
+/// Enregistrements de la consultation : à réécouter pour compléter.
+class _Recordings extends StatelessWidget {
+  const _Recordings({required this.appointmentId});
+  final String appointmentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    return StreamBuilder<List<ClinicalEvidence>>(
+      stream: s.evidence.watchItems(),
+      builder: (context, snap) {
+        final audio =
+            (snap.data ?? const <ClinicalEvidence>[])
+                .where(
+                  (e) =>
+                      e.appointmentId == appointmentId &&
+                      e.type == EvidenceType.audio &&
+                      (e.title ?? '').startsWith('Consultation'),
+                )
+                .toList()
+              ..sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
+        if (audio.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            spacing: 6,
+            children: [
+              for (final (i, _) in audio.indexed)
+                ActionChip(
+                  avatar: const Icon(Icons.play_arrow, size: 18),
+                  label: Text(
+                    audio.length == 1
+                        ? 'Réécouter la consultation'
+                        : 'Partie ${i + 1}',
+                  ),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => EvidenceViewer(items: audio, index: i),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
