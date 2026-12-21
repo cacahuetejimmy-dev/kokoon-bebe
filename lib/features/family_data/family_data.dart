@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
@@ -164,26 +166,61 @@ class _FamilyDataBuilderState extends State<FamilyDataBuilder> {
     for (final x in _subs) {
       x.cancel();
     }
+    _subs.clear();
+    if (s.me.isParent) {
+      _subs
+        ..add(
+          s.children.watchItems().listen((v) => setState(() => _children = v)),
+        )
+        ..add(
+          s.treatments.watchItems().listen(
+            (v) => setState(() => _treatments = v),
+          ),
+        )
+        ..add(s.doses.watchItems().listen((v) => setState(() => _doses = v)))
+        ..add(
+          s.appointments.watchItems().listen((v) => setState(() => _appts = v)),
+        )
+        ..add(
+          s.practitioners.watchItems().listen((v) => setState(() => _pros = v)),
+        )
+        ..add(
+          s.categories.watchItems().listen((v) => setState(() => _cats = v)),
+        );
+    } else {
+      // Invité : seulement les enfants confiés, comme l'exigent les règles.
+      final ids = s.me.scope?.childIds ?? const <String>[];
+      _appts = const [];
+      _pros = const [];
+      _cats = const [];
+      if (ids.isEmpty) {
+        _children = const [];
+        _treatments = const [];
+        _doses = const [];
+      } else {
+        _subs
+          ..add(
+            s.children
+                .watch(
+                  query: (q) => q.where(FieldPath.documentId, whereIn: ids),
+                )
+                .listen((v) => setState(() => _children = v.items)),
+          )
+          ..add(
+            s.treatments
+                .watch(query: (q) => q.where('childId', whereIn: ids))
+                .listen((v) => setState(() => _treatments = v.items)),
+          )
+          ..add(
+            s.doses
+                .watch(query: (q) => q.where('childId', whereIn: ids))
+                .listen((v) => setState(() => _doses = v.items)),
+          );
+      }
+    }
     _subs
-      ..clear()
-      ..add(
-        s.children.watchItems().listen((v) => setState(() => _children = v)),
-      )
-      ..add(
-        s.treatments.watchItems().listen(
-          (v) => setState(() => _treatments = v),
-        ),
-      )
-      ..add(s.doses.watchItems().listen((v) => setState(() => _doses = v)))
       ..add(s.carePlans.watchItems().listen((v) => setState(() => _plans = v)))
-      ..add(s.events.watchItems().listen((v) => setState(() => _events = v)))
-      ..add(
-        s.appointments.watchItems().listen((v) => setState(() => _appts = v)),
-      )
-      ..add(
-        s.practitioners.watchItems().listen((v) => setState(() => _pros = v)),
-      )
-      ..add(s.categories.watchItems().listen((v) => setState(() => _cats = v)));
+      ..add(s.events.watchItems().listen((v) => setState(() => _events = v)));
   }
 
   @override

@@ -21,6 +21,10 @@ void main() {
     expect(find.textContaining('PROCHAIN RDV'), findsOneWidget);
     expect(find.text('4 questions en attente'), findsOneWidget);
 
+    await tester.ensureVisible(
+      find.text('Noter une question pour le pédiatre'),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Noter une question pour le pédiatre'));
     await tester.pumpAndSettle();
     await tester.enterText(

@@ -242,6 +242,13 @@ class ReportScreen extends StatelessWidget {
                           s.appointments.update(a, {
                             'status': AppointmentStatus.done.name,
                           });
+                          // L'accès de la nounou ou de mamie à ce RDV se ferme.
+                          s.family
+                              .closeAppointmentForGuests(
+                                familyId: s.familyId,
+                                appointmentId: a.id,
+                              )
+                              .ignore();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(

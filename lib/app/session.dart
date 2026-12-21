@@ -11,6 +11,7 @@ import '../core/models/family.dart';
 import '../core/models/childcare.dart';
 import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
+import '../core/models/transmission.dart';
 import '../core/models/treatment.dart';
 
 /// Tout ce dont les écrans ont besoin : la famille, la personne connectée,
@@ -55,6 +56,7 @@ class AppSession {
     carePlans = repo('childcare', CarePlan.fromMap);
     events = repo('events', FamilyEvent.fromMap, (e) => e.title);
     categories = repo('categories', CustomCategory.fromMap, (c) => c.label);
+    transmissions = repo('transmissions', Transmission.fromMap, (t) => t.text);
   }
 
   final FirebaseFirestore firestore;
@@ -78,6 +80,7 @@ class AppSession {
   late final EntityRepository<CarePlan> carePlans;
   late final EntityRepository<FamilyEvent> events;
   late final EntityRepository<CustomCategory> categories;
+  late final EntityRepository<Transmission> transmissions;
 
   /// Enfant affiché (sélecteur en haut de l'accueil).
   final selectedChildId = ValueNotifier<String?>(null);

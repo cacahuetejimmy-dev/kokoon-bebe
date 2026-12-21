@@ -86,6 +86,12 @@ service cloud.firestore {
         allow create, update: if (isParent(fid) || (guestHasChild(fid, request.resource.data.childId) && scope(fid).get('treatments', true))) && stamped();
       }
 
+      // Praticiens : nom et adresse, utiles à l'invité qui accompagne un RDV.
+      match /practitioners/{id} {
+        allow read: if isMember(fid);
+        allow write: if isParent(fid) && stamped();
+      }
+
       // RDV confiés : l'invité lit ce RDV et ses questions, et remplit la consultation.
       match /appointments/{apptId} {
         allow read: if isParent(fid) || guestHasAppointment(fid, apptId);

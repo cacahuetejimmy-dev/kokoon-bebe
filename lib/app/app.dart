@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/agenda/agenda_screen.dart';
 import '../features/consultation/consultation_screen.dart';
+import '../features/guest/guest_home.dart';
 import '../features/home/home_screen.dart';
 import '../features/questions/questions_screen.dart';
 import '../features/sos/sos_screen.dart';
@@ -16,7 +17,9 @@ class KokoonApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return SessionScope(
       session: session,
-      child: kokoonMaterialApp(home: const _Shell()),
+      child: kokoonMaterialApp(
+        home: session.me.isParent ? const _Shell() : const GuestHome(),
+      ),
     );
   }
 }

@@ -94,8 +94,12 @@ class _AuthGateState extends State<AuthGate> {
         errors: errors,
         signOut: widget.auth.signOut,
       );
-      final kids = await session.children.watchItems().first;
-      session.selectedChildId.value = kids.firstOrNull?.id;
+      if (me.isParent) {
+        final kids = await session.children.watchItems().first;
+        session.selectedChildId.value = kids.firstOrNull?.id;
+      } else {
+        session.selectedChildId.value = me.scope?.childIds.firstOrNull;
+      }
       if (!mounted || uid != _uid) return;
       setState(() {
         _session = session;

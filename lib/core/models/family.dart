@@ -52,7 +52,11 @@ class GuestScope {
     this.transmissions = true,
     this.treatments = true,
     this.appointmentAccess = const {},
+    this.role = 'nounou',
   });
+
+  /// Rôle pour les prises « qui donne » : 'nounou', 'mamie' ou 'creche'.
+  final String role;
 
   /// Enfants dont l'invité s'occupe.
   final List<String> childIds;
@@ -77,7 +81,9 @@ class GuestScope {
     bool? transmissions,
     bool? treatments,
     Map<String, DateTime>? appointmentAccess,
+    String? role,
   }) => GuestScope(
+    role: role ?? this.role,
     childIds: childIds ?? this.childIds,
     transmissions: transmissions ?? this.transmissions,
     treatments: treatments ?? this.treatments,
@@ -91,6 +97,7 @@ class GuestScope {
     'appointmentAccess': appointmentAccess.map(
       (k, v) => MapEntry(k, writeDate(v)),
     ),
+    'role': role,
   };
 
   factory GuestScope.fromMap(Map<String, Object?>? m) {
@@ -108,6 +115,7 @@ class GuestScope {
       transmissions: m['transmissions'] != false,
       treatments: m['treatments'] != false,
       appointmentAccess: access,
+      role: m['role'] as String? ?? 'nounou',
     );
   }
 }

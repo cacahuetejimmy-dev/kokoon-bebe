@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import '../../core/models/family.dart';
+import '../../core/models/pediatric.dart';
 import '../consultation/consultation_screen.dart';
 import '../questions/add_question_sheet.dart';
 import '../questions/questions_screen.dart';
@@ -171,6 +173,7 @@ class AppointmentScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: QuestionTile(question: q, overview: o),
                 ),
+              if (!a.scheduledAt.isBefore(s.clock())) _Escort(appointment: a),
               const SizedBox(height: 12),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
@@ -187,6 +190,108 @@ class AppointmentScreen extends StatelessWidget {
                 onPressed: () => openConsultation(context, a.id),
               ),
             ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// « Qui accompagne ? » : confier le RDV à la nounou ou à mamie. Elle voit
+/// alors ce RDV et ses questions (jamais le reste du dossier) jusqu'au
+/// lendemain, ou jusqu'à la validation du compte-rendu.
+class _Escort extends StatelessWidget {
+  const _Escort({required this.appointment});
+  final Appointment appointment;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    final a = appointment;
+    return StreamBuilder<List<Member>>(
+      stream: s.family.watchMembers(s.familyId),
+      builder: (context, snap) {
+        final guests = (snap.data ?? const <Member>[])
+            .where(
+              (m) =>
+                  m.kind == MemberKind.guest &&
+                  (m.scope?.childIds.contains(a.childId) ?? false),
+            )
+            .toList();
+        final now = s.clock();
+        final escort = guests
+            .where((g) => g.scope!.canOpenAppointment(a.id, now))
+            .firstOrNull;
+        final until = DateTime(
+          a.scheduledAt.year,
+          a.scheduledAt.month,
+          a.scheduledAt.day + 2,
+        );
+        return Card(
+          margin: const EdgeInsets.only(top: 8),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Qui accompagne ?',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Un parent'),
+                      selected: escort == null,
+                      onSelected: (_) {
+                        for (final g in guests) {
+                          if (g.scope!.appointmentAccess.containsKey(a.id)) {
+                            s.family.revokeAppointment(
+                              familyId: s.familyId,
+                              guest: g,
+                              appointmentId: a.id,
+                            );
+                          }
+                        }
+                      },
+                    ),
+                    for (final g in guests)
+                      ChoiceChip(
+                        label: Text(g.label),
+                        selected: escort?.uid == g.uid,
+                        onSelected: (_) => s.family.grantAppointment(
+                          familyId: s.familyId,
+                          guest: g,
+                          appointmentId: a.id,
+                          until: until,
+                        ),
+                      ),
+                  ],
+                ),
+                if (guests.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Invitez la nounou ou mamie depuis Famille pour lui confier un RDV.',
+                      style: TextStyle(color: KColors.muted, fontSize: 13),
+                    ),
+                  )
+                else if (escort != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${escort.label} voit ce RDV et ses questions, pas le reste du dossier. Accès fermé à la validation du compte-rendu.',
+                      style: const TextStyle(
+                        color: KColors.muted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },

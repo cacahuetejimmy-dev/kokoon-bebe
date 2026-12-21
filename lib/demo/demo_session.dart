@@ -10,6 +10,7 @@ import '../core/models/family.dart';
 import '../core/models/childcare.dart';
 import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
+import '../core/models/transmission.dart';
 import '../core/models/treatment.dart';
 
 /// Le stockage du navigateur peut être refusé (page intégrée) : la démo
@@ -28,7 +29,8 @@ Future<SharedPreferences> _prefs() async {
 /// Session de démonstration : même code que la vraie app, mais avec une base
 /// en mémoire remplie d'exemples (Lou, 4 mois, et sa grande sœur Emma).
 /// Sert pour la démo web tant que le projet Firebase n'existe pas.
-Future<AppSession> createDemoSession() async {
+/// Avec [asGuest], la session est celle de la nounou (Sarah).
+Future<AppSession> createDemoSession({bool asGuest = false}) async {
   final db = FakeFirebaseFirestore();
   final now = DateTime.now();
   const familyId = 'demo';
@@ -347,6 +349,50 @@ Future<AppSession> createDemoSession() async {
   await f.collection('childcare').doc(carePlan.id).set(carePlan.toMap());
   for (final e in events) {
     await f.collection('events').doc(e.id).set(e.toMap());
+  }
+  final sarah = Member(
+    uid: 'sarah',
+    displayName: 'Nounou Sarah',
+    role: ParentRole.autre,
+    colorValue: 0xFFC9A27E,
+    joinedAt: now,
+    kind: MemberKind.guest,
+    scope: GuestScope(
+      childIds: const ['lou'],
+      role: 'nounou',
+      appointmentAccess: {'rdv1': day(40, 0)},
+    ),
+  );
+  await f.collection('members').doc(sarah.uid).set(sarah.toMap());
+  final notes = [
+    Transmission(
+      meta('t1', by: 'sarah', at: day(0, 12, 40)),
+      childId: 'lou',
+      kind: TransmissionKind.repas,
+      text: 'A tout fini. Biberon de 180 ml',
+      byName: 'Nounou Sarah',
+    ),
+    Transmission(
+      meta('t2', by: 'sarah', at: day(0, 15, 10)),
+      childId: 'lou',
+      kind: TransmissionKind.sieste,
+      text: 'Sieste de 13h à 15h, bien dormi',
+      byName: 'Nounou Sarah',
+    ),
+  ];
+  for (final t in notes) {
+    await f.collection('transmissions').doc(t.id).set(t.toMap());
+  }
+  if (asGuest) {
+    final guest = AppSession(
+      firestore: db,
+      familyId: familyId,
+      me: sarah,
+      drafts: session.drafts,
+      errors: session.errors,
+    );
+    guest.selectedChildId.value = 'lou';
+    return guest;
   }
   session.selectedChildId.value = 'lou';
   return session;

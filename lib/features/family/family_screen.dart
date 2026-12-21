@@ -112,13 +112,15 @@ class _InviteButton extends StatelessWidget {
   Future<void> _invite(BuildContext context) async {
     final s = SessionScope.of(context);
     var guestLabel = '';
+    var guestRole = 'nounou';
     if (kind == MemberKind.guest) {
-      final name = await showDialog<String>(
+      final r = await showDialog<(String, String)>(
         context: context,
         builder: (_) => const _GuestNameDialog(),
       );
-      if (name == null || name.trim().isEmpty) return;
-      guestLabel = name.trim();
+      if (r == null || r.$1.trim().isEmpty) return;
+      guestLabel = r.$1.trim();
+      guestRole = r.$2;
     }
     final kids = await s.children.watchItems().first;
     final invite = s.family
@@ -127,7 +129,10 @@ class _InviteButton extends StatelessWidget {
           kind: kind,
           label: guestLabel,
           scope: kind == MemberKind.guest
-              ? GuestScope(childIds: [for (final Child k in kids) k.id])
+              ? GuestScope(
+                  childIds: [for (final Child k in kids) k.id],
+                  role: guestRole,
+                )
               : null,
         )
         .value;
@@ -159,6 +164,7 @@ class _GuestNameDialog extends StatefulWidget {
 
 class _GuestNameDialogState extends State<_GuestNameDialog> {
   final _c = TextEditingController();
+  String _role = 'nounou';
   @override
   void dispose() {
     _c.dispose();
@@ -168,13 +174,35 @@ class _GuestNameDialogState extends State<_GuestNameDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Qui invitez-vous ?'),
-    content: TextField(
-      controller: _c,
-      autofocus: true,
-      textCapitalization: TextCapitalization.words,
-      decoration: const InputDecoration(
-        hintText: 'Ex. Mamie Josette, Nounou Sarah',
-      ),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final (k, l) in [
+              ('nounou', 'Nounou'),
+              ('mamie', 'Mamie / famille'),
+              ('creche', 'Crèche'),
+            ])
+              ChoiceChip(
+                label: Text(l),
+                selected: _role == k,
+                onSelected: (_) => setState(() => _role = k),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _c,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            hintText: 'Ex. Mamie Josette, Nounou Sarah',
+          ),
+        ),
+      ],
     ),
     actions: [
       TextButton(
@@ -182,7 +210,7 @@ class _GuestNameDialogState extends State<_GuestNameDialog> {
         child: const Text('Annuler'),
       ),
       FilledButton(
-        onPressed: () => Navigator.pop(context, _c.text),
+        onPressed: () => Navigator.pop(context, (_c.text, _role)),
         child: const Text('Créer le code'),
       ),
     ],
