@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
@@ -66,6 +68,7 @@ class TransmissionsFeed extends StatelessWidget {
                       t.kind.emoji,
                       style: const TextStyle(fontSize: 22),
                     ),
+                    trailing: t.photoId == null ? null : _Photo(id: t.photoId!),
                     title: Text(
                       t.text,
                       style: TextStyle(
@@ -80,6 +83,39 @@ class TransmissionsFeed extends StatelessWidget {
                     ),
                   ),
               ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Photo extends StatelessWidget {
+  const _Photo({required this.id});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    return FutureBuilder<Uint8List?>(
+      future: s.blobs.get(id),
+      builder: (context, b) {
+        final bytes = b.data;
+        if (bytes == null) return const Icon(Icons.image_outlined);
+        return GestureDetector(
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (_) =>
+                Dialog(child: InteractiveViewer(child: Image.memory(bytes))),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(
+              bytes,
+              width: 48,
+              height: 48,
+              fit: BoxFit.cover,
             ),
           ),
         );

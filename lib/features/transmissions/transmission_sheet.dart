@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
 import '../../core/models/transmission.dart';
+import '../evidence/evidence_service.dart';
 
 /// Envoyer une transmission aux parents (nounou, mamie, crèche).
 Future<void> showTransmissionSheet(
@@ -45,6 +48,7 @@ class _TransmissionSheetState extends State<_TransmissionSheet> {
   TransmissionKind _kind = TransmissionKind.repas;
   final _text = TextEditingController();
   bool _important = false;
+  Uint8List? _photo;
 
   @override
   void dispose() {
@@ -54,8 +58,15 @@ class _TransmissionSheetState extends State<_TransmissionSheet> {
 
   void _send() {
     final s = SessionScope.of(context);
-    final text = _text.text.trim();
+    final text = _text.text.trim().isEmpty && _photo != null
+        ? 'Photo'
+        : _text.text.trim();
     if (_child == null || text.isEmpty) return;
+    String? photoId;
+    if (_photo != null) {
+      photoId = s.blobs.newId();
+      s.blobs.put(photoId, _photo!, mime: 'image/jpeg').ignore();
+    }
     s.transmissions.create(
       Transmission(
         s.transmissions.newMeta(),
@@ -64,6 +75,7 @@ class _TransmissionSheetState extends State<_TransmissionSheet> {
         text: text,
         byName: s.me.label,
         important: _important || _kind == TransmissionKind.sante,
+        photoId: photoId,
       ),
     );
     Navigator.pop(context);
@@ -137,6 +149,37 @@ class _TransmissionSheetState extends State<_TransmissionSheet> {
                 filled: true,
                 fillColor: Colors.white,
               ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final r = await pickMedia(
+                      context,
+                      video: false,
+                      camera: true,
+                    );
+                    if (r != null) setState(() => _photo = r.$1);
+                  },
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: Text(
+                    _photo == null ? 'Joindre une photo' : 'Changer la photo',
+                  ),
+                ),
+                if (_photo != null) ...[
+                  const SizedBox(width: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.memory(
+                      _photo!,
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ],
+              ],
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

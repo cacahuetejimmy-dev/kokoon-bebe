@@ -32,12 +32,16 @@ class Transmission extends Entity {
     required this.text,
     required this.byName,
     this.important = false,
+    this.photoId,
   });
   final String childId;
   final TransmissionKind kind;
   final String text;
   final String byName;
   final bool important;
+
+  /// Photo jointe (fichier dans `blobs`).
+  final String? photoId;
 
   @override
   Map<String, Object?> toFields() => {
@@ -46,6 +50,7 @@ class Transmission extends Entity {
     'text': text,
     'byName': byName,
     'important': important,
+    'photoId': photoId,
   };
 
   static Transmission fromMap(EntityMeta meta, Map<String, Object?> m) =>
@@ -60,5 +65,6 @@ class Transmission extends Entity {
         text: m['text'] as String? ?? '',
         byName: m['byName'] as String? ?? '',
         important: m['important'] == true,
+        photoId: m['photoId'] as String?,
       );
 }
