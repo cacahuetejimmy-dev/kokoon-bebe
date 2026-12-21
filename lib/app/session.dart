@@ -11,6 +11,7 @@ import '../core/models/family.dart';
 import '../core/models/childcare.dart';
 import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
+import '../core/models/measurement.dart';
 import '../core/models/transmission.dart';
 import '../core/models/treatment.dart';
 
@@ -57,6 +58,7 @@ class AppSession {
     events = repo('events', FamilyEvent.fromMap, (e) => e.title);
     categories = repo('categories', CustomCategory.fromMap, (c) => c.label);
     transmissions = repo('transmissions', Transmission.fromMap, (t) => t.text);
+    measures = repo('measures', Measurement.fromMap);
   }
 
   final FirebaseFirestore firestore;
@@ -81,6 +83,7 @@ class AppSession {
   late final EntityRepository<FamilyEvent> events;
   late final EntityRepository<CustomCategory> categories;
   late final EntityRepository<Transmission> transmissions;
+  late final EntityRepository<Measurement> measures;
 
   /// Enfant affiché (sélecteur en haut de l'accueil).
   final selectedChildId = ValueNotifier<String?>(null);
@@ -133,6 +136,7 @@ String frDayShort(DateTime d) {
   return '${d.day} ${m.substring(0, d.month == 6 || d.month == 7 ? 4 : 3)}.';
 }
 
+String frDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 String frMonth(DateTime d) => '${_months[d.month - 1]} ${d.year}';
 String capitalize(String s) =>
     s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

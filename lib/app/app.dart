@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/agenda/agenda_screen.dart';
 import '../features/consultation/consultation_screen.dart';
+import '../features/dossier/dossier_screen.dart';
 import '../features/guest/guest_home.dart';
 import '../features/home/home_screen.dart';
 import '../features/questions/questions_screen.dart';
@@ -74,6 +75,7 @@ class _ShellState extends State<_Shell> {
       const QuestionsScreen(),
       const SizedBox.shrink(),
       const AgendaScreen(),
+      const DossierScreen(),
       const SosScreen(),
     ];
     return Scaffold(
@@ -110,6 +112,11 @@ class _ShellState extends State<_Shell> {
             icon: Icon(Icons.event_outlined),
             selectedIcon: Icon(Icons.event),
             label: 'RDV',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.folder_outlined),
+            selectedIcon: Icon(Icons.folder),
+            label: 'Dossier',
           ),
           NavigationDestination(
             icon: Icon(Icons.sos_outlined),

@@ -10,6 +10,7 @@ import '../core/models/family.dart';
 import '../core/models/childcare.dart';
 import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
+import '../core/models/measurement.dart';
 import '../core/models/transmission.dart';
 import '../core/models/treatment.dart';
 
@@ -382,6 +383,34 @@ Future<AppSession> createDemoSession({bool asGuest = false}) async {
   ];
   for (final t in notes) {
     await f.collection('transmissions').doc(t.id).set(t.toMap());
+  }
+  final birth = lou.birthDate;
+  final measures = [
+    Measurement(
+      meta('m0', at: birth),
+      childId: 'lou',
+      takenAt: birth,
+      weightKg: 3.35,
+      heightCm: 50,
+      headCm: 35,
+      note: 'Naissance',
+    ),
+    Measurement(
+      meta('m1', at: birth.add(const Duration(days: 30))),
+      childId: 'lou',
+      takenAt: birth.add(const Duration(days: 30)),
+      weightKg: 4.4,
+      heightCm: 54.5,
+    ),
+    Measurement(
+      meta('m2', at: day(-20, 10)),
+      childId: 'lou',
+      takenAt: day(-20, 10),
+      weightKg: 5.95,
+    ),
+  ];
+  for (final m in measures) {
+    await f.collection('measures').doc(m.id).set(m.toMap());
   }
   if (asGuest) {
     final guest = AppSession(
