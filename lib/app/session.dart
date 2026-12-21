@@ -11,6 +11,8 @@ import '../core/models/family.dart';
 import '../core/models/childcare.dart';
 import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
+import '../core/media/blob_store.dart';
+import '../core/models/evidence.dart';
 import '../core/models/measurement.dart';
 import '../core/models/transmission.dart';
 import '../core/models/treatment.dart';
@@ -59,6 +61,8 @@ class AppSession {
     categories = repo('categories', CustomCategory.fromMap, (c) => c.label);
     transmissions = repo('transmissions', Transmission.fromMap, (t) => t.text);
     measures = repo('measures', Measurement.fromMap);
+    evidence = repo('evidence', ClinicalEvidence.fromMap, (e) => e.title ?? '');
+    blobs = BlobStore(firestore: firestore, familyId: familyId, uid: me.uid);
   }
 
   final FirebaseFirestore firestore;
@@ -84,6 +88,8 @@ class AppSession {
   late final EntityRepository<CustomCategory> categories;
   late final EntityRepository<Transmission> transmissions;
   late final EntityRepository<Measurement> measures;
+  late final EntityRepository<ClinicalEvidence> evidence;
+  late final BlobStore blobs;
 
   /// Enfant affiché (sélecteur en haut de l'accueil).
   final selectedChildId = ValueNotifier<String?>(null);

@@ -7,6 +7,7 @@ import '../../core/models/child.dart';
 import '../../core/models/measurement.dart';
 import '../../core/models/pediatric.dart';
 import '../consultation/measure_sheet.dart';
+import '../evidence/evidence_tab.dart';
 import 'child_sheet.dart';
 import 'growth_chart.dart';
 
@@ -28,7 +29,7 @@ class DossierScreen extends StatelessWidget {
             final child =
                 kids.where((k) => k.id == id).firstOrNull ?? kids.firstOrNull;
             return DefaultTabController(
-              length: 2,
+              length: 3,
               child: Scaffold(
                 appBar: AppBar(
                   title: Text(
@@ -66,6 +67,7 @@ class DossierScreen extends StatelessWidget {
                           tabs: [
                             Tab(text: 'Fiche'),
                             Tab(text: 'Croissance'),
+                            Tab(text: 'Preuves'),
                           ],
                         ),
                       ],
@@ -78,6 +80,7 @@ class DossierScreen extends StatelessWidget {
                         children: [
                           _ChildCard(child: child),
                           _GrowthTab(child: child),
+                          EvidenceTab(child: child),
                         ],
                       ),
               ),

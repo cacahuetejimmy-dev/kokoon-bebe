@@ -32,6 +32,8 @@ class ClinicalEvidence extends Entity {
     this.galleryAssetId,
     this.removedFromGallery = false,
     this.title,
+    this.mime,
+    this.byName,
   });
 
   final String childId;
@@ -57,6 +59,12 @@ class ClinicalEvidence extends Entity {
   final bool removedFromGallery;
   final String? title;
 
+  /// Type de fichier (image/jpeg, audio/mp4, audio/webm, video/mp4…).
+  final String? mime;
+
+  /// Qui l'a pris (affiché aux autres membres).
+  final String? byName;
+
   @override
   Map<String, Object?> toFields() => {
     'childId': childId,
@@ -75,6 +83,8 @@ class ClinicalEvidence extends Entity {
     'galleryAssetId': galleryAssetId,
     'removedFromGallery': removedFromGallery,
     'title': title,
+    'mime': mime,
+    'byName': byName,
   };
 
   static ClinicalEvidence fromMap(EntityMeta meta, Map<String, Object?> m) =>
@@ -100,5 +110,7 @@ class ClinicalEvidence extends Entity {
         galleryAssetId: m['galleryAssetId'] as String?,
         removedFromGallery: m['removedFromGallery'] == true,
         title: m['title'] as String?,
+        mime: m['mime'] as String?,
+        byName: m['byName'] as String?,
       );
 }
