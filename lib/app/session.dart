@@ -8,7 +8,10 @@ import '../core/data/pending_write.dart';
 import '../core/models/child.dart';
 import '../core/models/entity.dart';
 import '../core/models/family.dart';
+import '../core/models/childcare.dart';
+import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
+import '../core/models/treatment.dart';
 
 /// Tout ce dont les écrans ont besoin : la famille, la personne connectée,
 /// l'enfant affiché et les dépôts de données.
@@ -47,6 +50,10 @@ class AppSession {
     appointments = repo('appointments', Appointment.fromMap);
     questions = repo('questions', PediatricQuestion.fromMap, (q) => q.text);
     consultations = repo('consultations', ConsultationReport.fromMap);
+    treatments = repo('treatments', Treatment.fromMap, (t) => t.medication);
+    doses = repo('doses', DoseGiven.fromMap);
+    carePlans = repo('childcare', CarePlan.fromMap);
+    events = repo('events', FamilyEvent.fromMap, (e) => e.title);
   }
 
   final FirebaseFirestore firestore;
@@ -65,6 +72,10 @@ class AppSession {
   late final EntityRepository<Appointment> appointments;
   late final EntityRepository<PediatricQuestion> questions;
   late final EntityRepository<ConsultationReport> consultations;
+  late final EntityRepository<Treatment> treatments;
+  late final EntityRepository<DoseGiven> doses;
+  late final EntityRepository<CarePlan> carePlans;
+  late final EntityRepository<FamilyEvent> events;
 
   /// Enfant affiché (sélecteur en haut de l'accueil).
   final selectedChildId = ValueNotifier<String?>(null);

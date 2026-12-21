@@ -7,7 +7,10 @@ import '../core/data/pending_write.dart';
 import '../core/models/child.dart';
 import '../core/models/entity.dart';
 import '../core/models/family.dart';
+import '../core/models/childcare.dart';
+import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
+import '../core/models/treatment.dart';
 
 /// Le stockage du navigateur peut être refusé (page intégrée) : la démo
 /// garde alors ses brouillons en mémoire.
@@ -229,6 +232,89 @@ Future<AppSession> createDemoSession() async {
     ),
   ];
 
+  final today = DateTime(now.year, now.month, now.day);
+  final treatments = [
+    Treatment(
+      meta('amox', at: day(-1, 18)),
+      childId: 'lou',
+      medication: 'Amoxicilline',
+      dose: '2,5 ml',
+      plans: const [
+        DosePlan(slot: DoseSlot.matin, minutes: 8 * 60, giver: Giver.parents),
+        DosePlan(slot: DoseSlot.midi, minutes: 12 * 60 + 30),
+        DosePlan(slot: DoseSlot.soir, minutes: 19 * 60, giver: Giver.parents),
+      ],
+      startDate: today.subtract(const Duration(days: 1)),
+      endDate: today.add(const Duration(days: 5)),
+      notes: 'Bien agiter le flacon',
+    ),
+    Treatment(
+      meta('vitd', at: day(-90, 9)),
+      childId: 'lou',
+      medication: 'Vitamine D',
+      dose: '4 gouttes',
+      plans: const [
+        DosePlan(slot: DoseSlot.matin, minutes: 8 * 60, giver: Giver.parents),
+      ],
+      startDate: today.subtract(const Duration(days: 90)),
+    ),
+  ];
+  final givenMorning = DoseGiven(
+    meta(
+      DoseGiven.idFor('vitd', today, DoseSlot.matin),
+      by: 'papa',
+      at: day(0, 8, 5),
+    ),
+    childId: 'lou',
+    treatmentId: 'vitd',
+    slot: DoseSlot.matin,
+    givenAt: day(0, 8, 5),
+    givenByName: 'Papa',
+  );
+  final carePlan = CarePlan(
+    meta('lou'),
+    days: {
+      for (var d = 1; d <= 7; d++)
+        d: d >= 6
+            ? const CareDay()
+            : CareDay(
+                keeper: d == 3 ? Giver.nounou : Giver.creche,
+                dropBy: d.isEven ? 'Papa' : 'Maman',
+                dropMinutes: 8 * 60 + 30,
+                pickBy: d == 3 ? 'Mamie' : 'Maman',
+                pickMinutes: 17 * 60 + 30,
+              ),
+    },
+  );
+  final events = [
+    FamilyEvent(
+      meta('ferm'),
+      title: 'Crèche fermée',
+      category: 'fermeture',
+      start: day(9, 0),
+      end: day(10, 0),
+      childIds: const ['lou'],
+      keeper: Giver.mamie,
+    ),
+    FamilyEvent(
+      meta('vac'),
+      title: 'Vacances chez Mamie',
+      category: 'vacances',
+      start: day(30, 0),
+      end: day(37, 0),
+      keeper: Giver.parents,
+    ),
+    FamilyEvent(
+      meta('anniv'),
+      title: 'Anniversaire d’Emma',
+      category: 'anniversaire',
+      start: day(14, 15),
+      end: day(14, 18),
+      childIds: const ['emma'],
+      allDay: false,
+    ),
+  ];
+
   final f = db.collection('families').doc(familyId);
   await f.set(
     Family(
@@ -253,6 +339,14 @@ Future<AppSession> createDemoSession() async {
   }
   for (final r in reports) {
     await f.collection('consultations').doc(r.id).set(r.toMap());
+  }
+  for (final t in treatments) {
+    await f.collection('treatments').doc(t.id).set(t.toMap());
+  }
+  await f.collection('doses').doc(givenMorning.id).set(givenMorning.toMap());
+  await f.collection('childcare').doc(carePlan.id).set(carePlan.toMap());
+  for (final e in events) {
+    await f.collection('events').doc(e.id).set(e.toMap());
   }
   session.selectedChildId.value = 'lou';
   return session;

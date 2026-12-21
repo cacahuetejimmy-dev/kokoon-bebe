@@ -304,62 +304,6 @@ class ConsultationReport extends Entity {
       );
 }
 
-/// `treatments` : traitement prescrit, avec rappels de prise partagés.
-class Treatment extends Entity {
-  const Treatment(
-    super.meta, {
-    required this.childId,
-    required this.medication,
-    required this.dose,
-    required this.everyHours,
-    required this.startDate,
-    this.endDate,
-    this.appointmentId,
-    this.prescriptionEvidenceId,
-  });
-
-  final String childId;
-  final String medication;
-  final String dose;
-
-  /// Fréquence : une prise toutes les N heures.
-  final double everyHours;
-  final DateTime startDate;
-  final DateTime? endDate;
-  final String? appointmentId;
-
-  /// Photo de l'ordonnance (ClinicalEvidence).
-  final String? prescriptionEvidenceId;
-
-  bool isActiveAt(DateTime now) =>
-      !now.isBefore(startDate) && (endDate == null || now.isBefore(endDate!));
-
-  @override
-  Map<String, Object?> toFields() => {
-    'childId': childId,
-    'medication': medication,
-    'dose': dose,
-    'everyHours': everyHours,
-    'startDate': writeDate(startDate),
-    'endDate': writeDate(endDate),
-    'appointmentId': appointmentId,
-    'prescriptionEvidenceId': prescriptionEvidenceId,
-  };
-
-  static Treatment fromMap(EntityMeta meta, Map<String, Object?> m) =>
-      Treatment(
-        meta,
-        childId: m['childId'] as String? ?? '',
-        medication: m['medication'] as String? ?? '',
-        dose: m['dose'] as String? ?? '',
-        everyHours: readDouble(m['everyHours']) ?? 24,
-        startDate: readDate(m['startDate']) ?? meta.createdAt,
-        endDate: readDate(m['endDate']),
-        appointmentId: m['appointmentId'] as String?,
-        prescriptionEvidenceId: m['prescriptionEvidenceId'] as String?,
-      );
-}
-
 /// `vaccinations`
 class Vaccination extends Entity {
   const Vaccination(

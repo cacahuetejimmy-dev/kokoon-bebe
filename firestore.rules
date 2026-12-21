@@ -74,6 +74,12 @@ service cloud.firestore {
         allow update: if isParent(fid) && stamped();
       }
 
+      // Traitements : un invité voit ceux des enfants qu'il garde (dose, horaires).
+      match /treatments/{id} {
+        allow read: if isParent(fid) || (guestHasChild(fid, resource.data.childId) && scope(fid).get('treatments', true));
+        allow write: if isParent(fid) && stamped();
+      }
+
       // Prises de traitement : un invité voit et coche celles de ses enfants.
       match /doses/{id} {
         allow read: if isParent(fid) || (guestHasChild(fid, resource.data.childId) && scope(fid).get('treatments', true));

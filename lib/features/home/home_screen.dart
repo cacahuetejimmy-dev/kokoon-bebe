@@ -9,6 +9,10 @@ import '../agenda/pediatric_builder.dart';
 import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
 import '../family/family_screen.dart';
+import '../family_data/family_data.dart';
+import '../../core/models/treatment.dart';
+import '../treatments/dose_tile.dart';
+import '../treatments/treatments_screen.dart';
 import '../../core/models/pediatric.dart';
 import '../questions/add_question_sheet.dart';
 
@@ -60,6 +64,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    const _TreatmentsCard(),
                     if (o.upcoming.length > 1)
                       Card(
                         child: ListTile(
@@ -405,6 +410,77 @@ class _ReportReminders extends StatelessWidget {
         }
         return Column(children: cards);
       },
+    );
+  }
+}
+
+/// « Traitements du jour », replié pour éviter le défilement.
+class _TreatmentsCard extends StatelessWidget {
+  const _TreatmentsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    return ValueListenableBuilder<String?>(
+      valueListenable: s.selectedChildId,
+      builder: (context, childId, _) => FamilyDataBuilder(
+        builder: (context, data) {
+          final now = data.now;
+          final doses = data.dosesOn(childId, now);
+          if (doses.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                child: ListTile(
+                  leading: const Icon(Icons.medication_outlined),
+                  title: const Text('Aucune prise de traitement aujourd’hui'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openTreatments(context),
+                ),
+              ),
+            );
+          }
+          final done = doses.where((d) => d.done).length;
+          final next = doses.where((d) => !d.done).firstOrNull;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Card(
+              clipBehavior: Clip.antiAlias,
+              child: ExpansionTile(
+                shape: const Border(),
+                leading: const Icon(
+                  Icons.medication_outlined,
+                  color: KColors.sageDark,
+                ),
+                title: Text(
+                  'Traitements du jour · $done/${doses.length}',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  next == null
+                      ? 'Toutes les prises sont données'
+                      : 'Prochaine : ${next.plan.time} ${next.treatment.medication} (${next.giver.label})',
+                ),
+                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                children: [
+                  for (final d in doses)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: DoseTile(dose: d),
+                    ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => openTreatments(context),
+                      child: const Text('Qui donne quoi, tous les traitements'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
