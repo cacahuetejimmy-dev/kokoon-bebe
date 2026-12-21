@@ -23,6 +23,11 @@ class DefaultFirebaseOptions {
     storageBucket: 'kokoon-bebe.firebasestorage.app',
   );
 
-  /// À remplir avec google-services.json.
-  static const FirebaseOptions? android = null;
+  static const android = FirebaseOptions(
+    apiKey: 'AIzaSyB6GzmWiEoaFD7ZbhOJh6rlBGDjhypLRGY',
+    appId: '1:68240870767:android:8a5e7815eea698d20f2c9a',
+    messagingSenderId: '68240870767',
+    projectId: 'kokoon-bebe',
+    storageBucket: 'kokoon-bebe.firebasestorage.app',
+  );
 }
