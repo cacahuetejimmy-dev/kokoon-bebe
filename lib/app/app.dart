@@ -16,28 +16,31 @@ class KokoonApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return SessionScope(
       session: session,
-      child: MaterialApp(
-        title: 'Kokoon Bébé',
-        debugShowCheckedModeBanner: false,
-        theme: kokoonTheme(),
-        locale: const Locale('fr'),
-        supportedLocales: const [Locale('fr')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        // Sur un grand écran (démo web), l'app garde une largeur de téléphone.
-        builder: (context, child) => ColoredBox(
-          color: const Color(0xFFEFECE0),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: child,
-            ),
-          ),
-        ),
-        home: const _Shell(),
-      ),
+      child: kokoonMaterialApp(home: const _Shell()),
     );
   }
 }
+
+/// MaterialApp commun (thème, français, largeur de téléphone sur grand écran).
+Widget kokoonMaterialApp({required Widget home}) => MaterialApp(
+  title: 'Kokoon Bébé',
+  debugShowCheckedModeBanner: false,
+  theme: kokoonTheme(),
+  locale: const Locale('fr'),
+  supportedLocales: const [Locale('fr')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  // Sur un grand écran (web), l'app garde une largeur de téléphone.
+  builder: (context, child) => ColoredBox(
+    color: const Color(0xFFEFECE0),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: child,
+      ),
+    ),
+  ),
+  home: home,
+);
 
 class _Shell extends StatefulWidget {
   const _Shell();

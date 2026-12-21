@@ -1,13 +1,35 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/auth_gate.dart';
+import 'core/data/auth_gateway.dart';
 import 'demo/demo_session.dart';
+import 'firebase_options.dart';
 
-/// Tant que le projet Firebase n'est pas créé, l'app démarre en mode
-/// démonstration (base en mémoire). Le branchement Firebase remplacera
-/// createDemoSession() par la vraie connexion.
+/// Démo (données d'exemple, sans serveur) : `--dart-define=DEMO=true`.
+const _demo = bool.fromEnvironment('DEMO');
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final session = await createDemoSession();
-  runApp(KokoonApp(session: session));
+  final options = DefaultFirebaseOptions.currentPlatform;
+  if (_demo || options == null) {
+    runApp(KokoonApp(session: await createDemoSession()));
+    return;
+  }
+  await Firebase.initializeApp(options: options);
+  final firestore = FirebaseFirestore.instance;
+  // Tout reste consultable et modifiable hors connexion.
+  firestore.settings = const Settings(
+    persistenceEnabled: true,
+    cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+  );
+  runApp(
+    AuthGate(
+      auth: FirebaseAuthGateway(FirebaseAuth.instance),
+      firestore: firestore,
+    ),
+  );
 }
