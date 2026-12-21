@@ -179,7 +179,11 @@ class AppointmentScreen extends StatelessWidget {
                       : const Color(0xFF9AA88E),
                 ),
                 icon: const Icon(Icons.mic),
-                label: const Text('Démarrer la consultation'),
+                label: Text(
+                  a.scheduledAt.isBefore(s.clock())
+                      ? 'Compte-rendu'
+                      : 'Démarrer la consultation',
+                ),
                 onPressed: () => openConsultation(context, a.id),
               ),
             ],

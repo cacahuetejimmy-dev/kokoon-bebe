@@ -6,6 +6,7 @@ import '../../app/session.dart';
 import '../../core/models/child.dart';
 import '../../core/models/childcare.dart';
 import '../../core/models/family_event.dart';
+import '../../core/models/pediatric.dart';
 import '../../core/models/treatment.dart';
 
 /// Une prise prévue un jour donné, avec qui la donne et si elle est faite.
@@ -39,7 +40,36 @@ class FamilyData {
     required this.carePlans,
     required this.events,
     required this.now,
+    this.appointments = const [],
+    this.customCategories = const [],
+    this.practitioners = const [],
   });
+
+  final List<Appointment> appointments;
+  final List<CustomCategory> customCategories;
+
+  List<EventCategory> get categories => [
+    ...EventCategory.builtIn,
+    for (final c in customCategories) c.asCategory,
+  ];
+  EventCategory categoryOf(String key) =>
+      EventCategory.of(key, [for (final c in customCategories) c.asCategory]);
+  final List<Practitioner> practitioners;
+
+  /// Couleur d'un enfant (pastilles du calendrier familial).
+  Color colorOf(String childId) {
+    const palette = [
+      Color(0xFF5E7C46),
+      Color(0xFFC0703A),
+      Color(0xFF4E8FB8),
+      Color(0xFF8B6BB8),
+    ];
+    final i = children.indexWhere((c) => c.id == childId);
+    return palette[(i < 0 ? 0 : i) % palette.length];
+  }
+
+  Practitioner? practitionerOf(Appointment a) =>
+      practitioners.where((p) => p.id == a.practitionerId).firstOrNull;
 
   final List<Child> children;
   final List<Treatment> treatments;
@@ -121,6 +151,9 @@ class _FamilyDataBuilderState extends State<FamilyDataBuilder> {
   List<DoseGiven>? _doses;
   List<CarePlan>? _plans;
   List<FamilyEvent>? _events;
+  List<Appointment>? _appts;
+  List<Practitioner>? _pros;
+  List<CustomCategory>? _cats;
 
   @override
   void didChangeDependencies() {
@@ -143,7 +176,14 @@ class _FamilyDataBuilderState extends State<FamilyDataBuilder> {
       )
       ..add(s.doses.watchItems().listen((v) => setState(() => _doses = v)))
       ..add(s.carePlans.watchItems().listen((v) => setState(() => _plans = v)))
-      ..add(s.events.watchItems().listen((v) => setState(() => _events = v)));
+      ..add(s.events.watchItems().listen((v) => setState(() => _events = v)))
+      ..add(
+        s.appointments.watchItems().listen((v) => setState(() => _appts = v)),
+      )
+      ..add(
+        s.practitioners.watchItems().listen((v) => setState(() => _pros = v)),
+      )
+      ..add(s.categories.watchItems().listen((v) => setState(() => _cats = v)));
   }
 
   @override
@@ -160,7 +200,10 @@ class _FamilyDataBuilderState extends State<FamilyDataBuilder> {
         _treatments == null ||
         _doses == null ||
         _plans == null ||
-        _events == null) {
+        _events == null ||
+        _appts == null ||
+        _pros == null ||
+        _cats == null) {
       return const Center(child: CircularProgressIndicator());
     }
     final s = SessionScope.of(context);
@@ -173,6 +216,9 @@ class _FamilyDataBuilderState extends State<FamilyDataBuilder> {
         carePlans: _plans!,
         events: _events!,
         now: s.clock(),
+        appointments: _appts!,
+        practitioners: _pros!,
+        customCategories: _cats!,
       ),
     );
   }

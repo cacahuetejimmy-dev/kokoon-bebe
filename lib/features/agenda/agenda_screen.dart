@@ -4,11 +4,44 @@ import '../../app/session.dart';
 import '../../app/theme.dart';
 import 'add_appointment_sheet.dart';
 import 'appointment_screen.dart';
+import 'calendar_tab.dart';
+import 'care_tab.dart';
 import 'pediatric_builder.dart';
 
-/// Tous les RDV à venir (souvent pris des mois à l'avance), puis les passés.
-class AgendaScreen extends StatelessWidget {
+/// Onglet Agenda : rendez-vous, calendrier familial, garde.
+class AgendaScreen extends StatefulWidget {
   const AgendaScreen({super.key});
+  @override
+  State<AgendaScreen> createState() => _AgendaScreenState();
+}
+
+class _AgendaScreenState extends State<AgendaScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = SegmentedButton<int>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: 0, label: Text('Rendez-vous')),
+        ButtonSegment(value: 1, label: Text('Calendrier')),
+        ButtonSegment(value: 2, label: Text('Garde')),
+      ],
+      selected: {_tab},
+      onSelectionChanged: (v) => setState(() => _tab = v.first),
+    );
+    return switch (_tab) {
+      0 => _AppointmentsTab(tabs: tabs),
+      1 => CalendarTab(tabs: tabs),
+      _ => CareTab(tabs: tabs),
+    };
+  }
+}
+
+/// Tous les RDV à venir (souvent pris des mois à l'avance), puis les passés.
+class _AppointmentsTab extends StatelessWidget {
+  const _AppointmentsTab({required this.tabs});
+  final Widget tabs;
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +184,13 @@ class AgendaScreen extends StatelessWidget {
           for (final a in o.past.take(10)) {
             children.add(
               ListTile(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => AppointmentScreen(appointmentId: a.id),
+                  ),
+                ),
+                trailing: const Icon(Icons.chevron_right),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                 title: Text(
                   o.whoOf(a),
@@ -164,7 +204,16 @@ class AgendaScreen extends StatelessWidget {
           }
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('Rendez-vous')),
+          appBar: AppBar(
+            title: const Text('Agenda'),
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(52),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: tabs,
+              ),
+            ),
+          ),
           floatingActionButton: FloatingActionButton.extended(
             heroTag: 'fab-rdv',
             backgroundColor: KColors.sageDark,

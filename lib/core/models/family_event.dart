@@ -116,3 +116,22 @@ Giver resolveGiver({
   if (planned != Giver.selonGarde) return planned;
   return slot.daytime ? keeper : Giver.parents;
 }
+
+/// `categories` : catégorie créée par les parents (« Piscine », « Baby-gym »…).
+class CustomCategory extends Entity {
+  const CustomCategory(super.meta, {required this.label, required this.color});
+  final String label;
+  final int color;
+
+  EventCategory get asCategory => EventCategory(id, label, color);
+
+  @override
+  Map<String, Object?> toFields() => {'label': label, 'color': color};
+
+  static CustomCategory fromMap(EntityMeta meta, Map<String, Object?> m) =>
+      CustomCategory(
+        meta,
+        label: m['label'] as String? ?? '',
+        color: readInt(m['color']) ?? 0xFF7A8070,
+      );
+}

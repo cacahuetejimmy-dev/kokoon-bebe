@@ -4,6 +4,12 @@ import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Finder get _vertical => find
+    .byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    )
+    .first;
+
 void main() {
   testWidgets('traitements : cocher une prise, ajouter un traitement', (
     tester,
@@ -20,12 +26,21 @@ void main() {
     await tester.scrollUntilVisible(
       find.textContaining('Traitements du jour'),
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: _vertical,
     );
     expect(find.text('Traitements du jour · 1/4'), findsOneWidget);
+    await tester.drag(_vertical, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Traitements du jour · 1/4'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('Donné par Papa'),
+      200,
+      scrollable: _vertical,
+    );
     expect(find.textContaining('Donné par Papa'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Marquer comme donné').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Marquer comme donné').first);
     await tester.pumpAndSettle();
     expect(find.text('Traitements du jour · 2/4'), findsOneWidget);

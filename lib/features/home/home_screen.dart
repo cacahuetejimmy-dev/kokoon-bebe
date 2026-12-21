@@ -8,6 +8,7 @@ import '../agenda/appointment_screen.dart';
 import '../agenda/pediatric_builder.dart';
 import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
+import '../agenda/care_tab.dart';
 import '../family/family_screen.dart';
 import '../family_data/family_data.dart';
 import '../../core/models/treatment.dart';
@@ -64,6 +65,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    const _CareTodayCard(),
                     const _TreatmentsCard(),
                     if (o.upcoming.length > 1)
                       Card(
@@ -476,6 +478,44 @@ class _TreatmentsCard extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Garde du jour : qui récupère, et quand partir du travail.
+class _CareTodayCard extends StatelessWidget {
+  const _CareTodayCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    return ValueListenableBuilder<String?>(
+      valueListenable: s.selectedChildId,
+      builder: (context, childId, _) => FamilyDataBuilder(
+        builder: (context, data) {
+          if (childId == null) return const SizedBox.shrink();
+          final day = data.careDay(childId, data.now);
+          final reminder = data.planOf(childId)?.leaveReminderMinutes ?? 40;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Card(
+              child: ListTile(
+                leading: Icon(
+                  day.away
+                      ? Icons.child_friendly_outlined
+                      : Icons.home_outlined,
+                  color: KColors.sageDark,
+                ),
+                title: const Text(
+                  'Garde aujourd’hui',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(careSummary(day, reminder)),
               ),
             ),
           );

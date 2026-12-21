@@ -54,6 +54,7 @@ class AppSession {
     doses = repo('doses', DoseGiven.fromMap);
     carePlans = repo('childcare', CarePlan.fromMap);
     events = repo('events', FamilyEvent.fromMap, (e) => e.title);
+    categories = repo('categories', CustomCategory.fromMap, (c) => c.label);
   }
 
   final FirebaseFirestore firestore;
@@ -76,6 +77,7 @@ class AppSession {
   late final EntityRepository<DoseGiven> doses;
   late final EntityRepository<CarePlan> carePlans;
   late final EntityRepository<FamilyEvent> events;
+  late final EntityRepository<CustomCategory> categories;
 
   /// Enfant affiché (sélecteur en haut de l'accueil).
   final selectedChildId = ValueNotifier<String?>(null);
