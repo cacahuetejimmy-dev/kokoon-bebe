@@ -130,6 +130,15 @@ Future<AppSession> createDemoSession() async {
       status: AppointmentStatus.done,
     ),
     Appointment(
+      meta('rdvx'),
+      childId: 'lou',
+      scheduledAt: day(-6, 17, 30),
+      practitionerId: 'martin',
+      reason: AppointmentReason.symptome,
+      reasonDetail: 'Rhume et toux',
+      status: AppointmentStatus.done,
+    ),
+    Appointment(
       meta('e1'),
       childId: 'emma',
       scheduledAt: day(22, 9),
@@ -175,6 +184,51 @@ Future<AppSession> createDemoSession() async {
     ),
   ];
 
+  questions.addAll([
+    PediatricQuestion(
+      meta('q6', at: day(-7, 20)),
+      childId: 'lou',
+      text: 'Combien de fois par jour faire le lavage de nez ?',
+      category: QuestionCategory.respiration,
+      status: QuestionStatus.asked,
+      appointmentId: 'rdvx',
+      answer: 'Avant chaque biberon tant que le nez coule, puis matin et soir.',
+    ),
+    PediatricQuestion(
+      meta('q7', by: 'papa', at: day(-7, 21)),
+      childId: 'lou',
+      text: 'Faut-il surélever le matelas pour la nuit ?',
+      category: QuestionCategory.sommeil,
+      status: QuestionStatus.asked,
+      appointmentId: 'rdvx',
+    ),
+  ]);
+  final reports = [
+    ConsultationReport(
+      meta('rdv0', at: day(-45, 11)),
+      childId: 'lou',
+      consent: RecordingConsent.accepted,
+      startedAt: day(-45, 11, 5),
+      endedAt: day(-45, 11, 24),
+      recordedSeconds: 19 * 60,
+      weightKg: 5.62,
+      heightCm: 59.5,
+      headCm: 39.5,
+      conclusion: 'Bonne croissance. Vaccins du 2e mois faits.',
+      validated: true,
+    ),
+    ConsultationReport(
+      meta('rdvx', at: day(-6, 17, 30)),
+      childId: 'lou',
+      consent: RecordingConsent.accepted,
+      startedAt: day(-6, 17, 35),
+      endedAt: day(-6, 17, 47),
+      recordedSeconds: 12 * 60,
+      weightKg: 6.18,
+      conclusion: 'Rhume sans gravité, pas d’antibiotique.',
+    ),
+  ];
+
   final f = db.collection('families').doc(familyId);
   await f.set(
     Family(
@@ -196,6 +250,9 @@ Future<AppSession> createDemoSession() async {
   }
   for (final q in questions) {
     await f.collection('questions').doc(q.id).set(q.toMap());
+  }
+  for (final r in reports) {
+    await f.collection('consultations').doc(r.id).set(r.toMap());
   }
   session.selectedChildId.value = 'lou';
   return session;

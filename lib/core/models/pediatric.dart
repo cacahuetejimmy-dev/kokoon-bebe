@@ -225,46 +225,82 @@ class PediatricQuestion extends Entity {
       );
 }
 
-/// `reports` : compte-rendu après le RDV.
+/// Accord du médecin pour enregistrer la consultation.
+enum RecordingConsent { notAsked, accepted, refused }
+
+/// `consultations/{appointmentId}` : la consultation et son compte-rendu.
+///
+/// Créé au début du mode consultation (étape « accord »), complété au cabinet
+/// puis après le RDV : les mesures et réponses peuvent rester vides et être
+/// ajoutées plus tard. Le compte-rendu est « à compléter » tant qu'il n'est pas
+/// validé par un parent.
 class ConsultationReport extends Entity {
   const ConsultationReport(
     super.meta, {
-    required this.appointmentId,
+    required this.childId,
+    this.consent = RecordingConsent.notAsked,
+    this.startedAt,
+    this.endedAt,
+    this.recordedSeconds = 0,
+    this.weightKg,
+    this.heightCm,
+    this.headCm,
     this.conclusion,
     this.instructions,
-    this.examsToDo,
-    this.nextAppointmentNote,
-    this.audioConsentGiven = false,
+    this.validated = false,
   });
 
-  final String appointmentId;
+  /// Même identifiant que le RDV.
+  String get appointmentId => id;
+  final String childId;
+  final RecordingConsent consent;
+  final DateTime? startedAt;
+  final DateTime? endedAt;
+  final int recordedSeconds;
+  final double? weightKg;
+  final double? heightCm;
+  final double? headCm;
   final String? conclusion;
   final String? instructions;
-  final String? examsToDo;
-  final String? nextAppointmentNote;
+  final bool validated;
 
-  /// Le médecin a accepté l'enregistrement audio de la consultation.
-  final bool audioConsentGiven;
+  bool get inProgress => startedAt != null && endedAt == null;
+  bool get missingMeasures =>
+      weightKg == null || heightCm == null || headCm == null;
 
   @override
   Map<String, Object?> toFields() => {
-    'appointmentId': appointmentId,
+    'childId': childId,
+    'consent': consent.name,
+    'startedAt': writeDate(startedAt),
+    'endedAt': writeDate(endedAt),
+    'recordedSeconds': recordedSeconds,
+    'weightKg': weightKg,
+    'heightCm': heightCm,
+    'headCm': headCm,
     'conclusion': conclusion,
     'instructions': instructions,
-    'examsToDo': examsToDo,
-    'nextAppointmentNote': nextAppointmentNote,
-    'audioConsentGiven': audioConsentGiven,
+    'validated': validated,
   };
 
   static ConsultationReport fromMap(EntityMeta meta, Map<String, Object?> m) =>
       ConsultationReport(
         meta,
-        appointmentId: m['appointmentId'] as String? ?? '',
+        childId: m['childId'] as String? ?? '',
+        consent: readEnum(
+          RecordingConsent.values,
+          m['consent'],
+          RecordingConsent.notAsked,
+        ),
+        startedAt: readDate(m['startedAt']),
+        endedAt: readDate(m['endedAt']),
+        recordedSeconds: readInt(m['recordedSeconds']) ?? 0,
+        weightKg: readDouble(m['weightKg']),
+        heightCm: readDouble(m['heightCm']),
+        headCm: readDouble(m['headCm']),
         conclusion: m['conclusion'] as String?,
         instructions: m['instructions'] as String?,
-        examsToDo: m['examsToDo'] as String?,
-        nextAppointmentNote: m['nextAppointmentNote'] as String?,
-        audioConsentGiven: m['audioConsentGiven'] == true,
+        validated: m['validated'] == true,
       );
 }
 

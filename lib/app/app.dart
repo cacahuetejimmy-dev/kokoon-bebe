@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../features/agenda/agenda_screen.dart';
+import '../features/consultation/consultation_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/questions/questions_screen.dart';
 import '../features/sos/sos_screen.dart';
@@ -75,13 +76,7 @@ class _ShellState extends State<_Shell> {
         selectedIndex: _tab,
         onDestinationSelected: (i) {
           if (i == 2) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Le jour du RDV, ce bouton ouvre directement la consultation (accord pour enregistrer, puis questions).',
-                ),
-              ),
-            );
+            startConsultationFromShortcut(context);
             return;
           }
           setState(() => _tab = i);

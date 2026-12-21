@@ -6,6 +6,9 @@ import '../../core/models/child.dart';
 import '../agenda/agenda_logic.dart';
 import '../agenda/appointment_screen.dart';
 import '../agenda/pediatric_builder.dart';
+import '../consultation/consultation_screen.dart';
+import '../consultation/report_screen.dart';
+import '../../core/models/pediatric.dart';
 import '../questions/add_question_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -28,6 +31,7 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     _ChildHeader(kids: kids, pending: pending),
                     const SizedBox(height: 14),
+                    _ReportReminders(o: o),
                     _NextAppointmentCard(o: o, onOpenAgenda: onOpenAgenda),
                     const SizedBox(height: 12),
                     SizedBox(
@@ -322,4 +326,79 @@ class _Pill extends StatelessWidget {
       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
     ),
   );
+}
+
+/// Rappels sur l'accueil : consultation en cours, compte-rendu à compléter.
+class _ReportReminders extends StatelessWidget {
+  const _ReportReminders({required this.o});
+  final PediatricOverview o;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    return StreamBuilder<List<ConsultationReport>>(
+      stream: s.consultations.watchItems(),
+      builder: (context, snap) {
+        final childId = s.selectedChildId.value;
+        final mine = (snap.data ?? const <ConsultationReport>[])
+            .where((r) => r.childId == childId && !r.validated)
+            .toList();
+        final cards = <Widget>[];
+        for (final r in mine) {
+          final a = o.byId(r.id);
+          if (a == null) continue;
+          final running = r.inProgress;
+          cards.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Material(
+                color: running ? KColors.alert : KColors.warm,
+                borderRadius: BorderRadius.circular(20),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  leading: Icon(
+                    running ? Icons.mic : Icons.edit_note,
+                    color: running ? Colors.white : KColors.important,
+                    size: 30,
+                  ),
+                  title: Text(
+                    running
+                        ? 'Consultation en cours'
+                        : 'Compte-rendu à compléter',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: running ? Colors.white : KColors.ink,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${o.reasonOf(a)} · ${frDayShort(a.scheduledAt)}',
+                    style: TextStyle(
+                      color: running ? Colors.white70 : KColors.muted,
+                    ),
+                  ),
+                  trailing: Text(
+                    running ? 'Reprendre' : 'Compléter',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: running ? Colors.white : KColors.sageDark,
+                    ),
+                  ),
+                  onTap: () => running
+                      ? openConsultation(context, r.id)
+                      : openReport(context, r.id),
+                ),
+              ),
+            ),
+          );
+        }
+        return Column(children: cards);
+      },
+    );
+  }
 }

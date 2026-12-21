@@ -38,6 +38,7 @@ class AppSession {
     practitioners = repo('practitioners', Practitioner.fromMap, (p) => p.name);
     appointments = repo('appointments', Appointment.fromMap);
     questions = repo('questions', PediatricQuestion.fromMap, (q) => q.text);
+    consultations = repo('consultations', ConsultationReport.fromMap);
   }
 
   final FirebaseFirestore firestore;
@@ -51,6 +52,7 @@ class AppSession {
   late final EntityRepository<Practitioner> practitioners;
   late final EntityRepository<Appointment> appointments;
   late final EntityRepository<PediatricQuestion> questions;
+  late final EntityRepository<ConsultationReport> consultations;
 
   /// Enfant affiché (sélecteur en haut de l'accueil).
   final selectedChildId = ValueNotifier<String?>(null);

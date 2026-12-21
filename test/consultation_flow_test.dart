@@ -1,0 +1,68 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kokoon_bebe/app/app.dart';
+import 'package:kokoon_bebe/demo/demo_session.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  testWidgets(
+    'consultation : accord, question posée, compte-rendu à compléter',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      final session = await tester.runAsync(createDemoSession);
+      await tester.pumpWidget(KokoonApp(session: session!));
+      await tester.pumpAndSettle();
+
+      // Le RDV « rhume » d'il y a 6 jours attend encore des éléments.
+      expect(find.text('Compte-rendu à compléter'), findsOneWidget);
+
+      // Pas de RDV aujourd'hui : le bouton Consulter propose les prochains.
+      await tester.tap(find.text('Consulter'));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(find.text('Pas de RDV aujourd’hui pour Lou'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.mic).at(1));
+      await tester.pumpAndSettle();
+
+      // Étape 1 : l'accord.
+      expect(find.textContaining('ÉTAPE 1 SUR 2'), findsOneWidget);
+      await tester.tap(find.text('Oui, on enregistre'));
+      await tester.pumpAndSettle();
+
+      // Étape 2 : les questions.
+      expect(find.textContaining('ÉTAPE 2 SUR 2'), findsOneWidget);
+      expect(find.textContaining('Enregistrement 00:'), findsOneWidget);
+      await tester.tap(
+        find.text('Il respire bruyamment la nuit, est-ce normal ?'),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField),
+        'Oui, c’est fréquent à cet âge.',
+      );
+      await tester.tap(find.text('Question posée'));
+      await tester.pumpAndSettle();
+      expect(find.text('POSÉES (1)'), findsOneWidget);
+
+      await tester.tap(find.text('Terminer la consultation'));
+      await tester.pumpAndSettle();
+
+      // Compte-rendu : mesures vides, à compléter à la roue.
+      expect(find.text('Compte-rendu'), findsOneWidget);
+      expect(find.text('À compléter'), findsWidgets);
+      expect(find.text('Oui, c’est fréquent à cet âge.'), findsOneWidget);
+      await tester.tap(find.text('Poids'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Dernière mesure : 6,18 kg'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.add).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enregistrer 6,19 kg'));
+      await tester.pumpAndSettle();
+      expect(find.text('6,19 kg'), findsOneWidget);
+    },
+  );
+}

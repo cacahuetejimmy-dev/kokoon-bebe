@@ -1,0 +1,576 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/session.dart';
+import '../../app/theme.dart';
+import '../../core/models/pediatric.dart';
+import '../agenda/agenda_logic.dart';
+import '../agenda/pediatric_builder.dart';
+import '../questions/add_question_sheet.dart';
+import 'answer_sheet.dart';
+import 'report_screen.dart';
+
+/// Ouvre le mode consultation d'un RDV.
+Future<void> openConsultation(BuildContext context, String appointmentId) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => ConsultationScreen(appointmentId: appointmentId),
+      ),
+    );
+
+/// Mode consultation, en deux temps comme le souhaite Elodie :
+///  1. demander l'accord du médecin pour enregistrer ;
+///  2. les questions, posées une à une, avec la réponse notée si on a le temps.
+class ConsultationScreen extends StatelessWidget {
+  const ConsultationScreen({super.key, required this.appointmentId});
+  final String appointmentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    return StreamBuilder<List<ConsultationReport>>(
+      stream: s.consultations.watchItems(),
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final report = snap.data!
+            .where((r) => r.id == appointmentId)
+            .firstOrNull;
+        return PediatricBuilder(
+          builder: (context, o, _) {
+            final a = o.byId(appointmentId);
+            if (a == null) {
+              return Scaffold(
+                appBar: AppBar(),
+                body: const Center(child: Text('Ce RDV n’existe plus.')),
+              );
+            }
+            if (report != null && report.endedAt != null) {
+              return ReportScreen(appointmentId: appointmentId);
+            }
+            if (report == null || report.consent == RecordingConsent.notAsked) {
+              return _ConsentStep(appointment: a, overview: o, report: report);
+            }
+            return _QuestionsStep(appointment: a, overview: o, report: report);
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ConsentStep extends StatelessWidget {
+  const _ConsentStep({
+    required this.appointment,
+    required this.overview,
+    required this.report,
+  });
+  final Appointment appointment;
+  final PediatricOverview overview;
+  final ConsultationReport? report;
+
+  void _choose(BuildContext context, RecordingConsent consent) {
+    final s = SessionScope.of(context);
+    final now = s.clock();
+    if (report == null) {
+      s.consultations.create(
+        ConsultationReport(
+          s.consultations.newMeta(id: appointment.id),
+          childId: appointment.childId,
+          consent: consent,
+          startedAt: now,
+        ),
+      );
+    } else {
+      s.consultations.update(report!, {
+        'consent': consent.name,
+        'startedAt': report!.startedAt ?? now,
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: KColors.ink,
+      appBar: AppBar(
+        backgroundColor: KColors.ink,
+        foregroundColor: Colors.white,
+        title: const Text(
+          'En consultation',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'ÉTAPE 1 SUR 2 · ACCORD',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.7),
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                overview.whoOf(appointment),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const Spacer(),
+              const Text(
+                'Demandez au médecin :',
+                style: TextStyle(color: Colors.white, fontSize: 16),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  '« Est-ce que je peux enregistrer la consultation, pour ne rien oublier de vos conseils ? »',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    height: 1.35,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'L’audio reste dans le dossier, chiffré, visible seulement par la famille.',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.75),
+                  fontSize: 13,
+                ),
+              ),
+              const Spacer(),
+              SizedBox(
+                height: 64,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: KColors.alert,
+                    textStyle: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  icon: const Icon(Icons.mic),
+                  label: const Text('Oui, on enregistre'),
+                  onPressed: () => _choose(context, RecordingConsent.accepted),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 56,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white54),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  onPressed: () => _choose(context, RecordingConsent.refused),
+                  child: const Text('Non, sans enregistrement'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestionsStep extends StatefulWidget {
+  const _QuestionsStep({
+    required this.appointment,
+    required this.overview,
+    required this.report,
+  });
+  final Appointment appointment;
+  final PediatricOverview overview;
+  final ConsultationReport report;
+
+  @override
+  State<_QuestionsStep> createState() => _QuestionsStepState();
+}
+
+class _QuestionsStepState extends State<_QuestionsStep> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  Duration _elapsed(DateTime now) {
+    final start = widget.report.startedAt ?? now;
+    final d = now.difference(start);
+    return d.isNegative ? Duration.zero : d;
+  }
+
+  void _finish() {
+    final s = SessionScope.of(context);
+    final now = s.clock();
+    s.consultations.update(widget.report, {
+      'endedAt': now,
+      'recordedSeconds': widget.report.consent == RecordingConsent.accepted
+          ? _elapsed(now).inSeconds
+          : 0,
+    });
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => ReportScreen(appointmentId: widget.appointment.id),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    final o = widget.overview;
+    final a = widget.appointment;
+    final recording = widget.report.consent == RecordingConsent.accepted;
+    final open = o.openFor(a);
+    final asked = askedDuring(o, a);
+    final e = _elapsed(s.clock());
+    final mm = e.inMinutes.toString().padLeft(2, '0');
+    final ss = (e.inSeconds % 60).toString().padLeft(2, '0');
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: KColors.ink,
+        foregroundColor: Colors.white,
+        title: const Text(
+          'En consultation',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              children: [
+                Icon(
+                  recording ? Icons.fiber_manual_record : Icons.mic_off,
+                  color: recording ? const Color(0xFFFF6B5E) : Colors.white70,
+                  size: 18,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  recording ? 'Enregistrement $mm:$ss' : 'Sans enregistrement',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Spacer(),
+                Flexible(
+                  child: Text(
+                    o.whoOf(a),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        children: [
+          Text(
+            'ÉTAPE 2 SUR 2 · QUESTIONS',
+            style: const TextStyle(
+              color: KColors.muted,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+              fontSize: 12,
+            ),
+          ),
+          if (recording) ...[
+            const SizedBox(height: 8),
+            const _Note(
+              'Démo web : le micro n’est pas utilisé ici. Sur le téléphone, l’audio est enregistré même sans réseau, et l’original est toujours gardé.',
+            ),
+          ],
+          const SizedBox(height: 12),
+          SectionLabel('À poser (${open.length})'),
+          if (open.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                'Toutes les questions ont été posées.',
+                style: TextStyle(color: KColors.muted),
+              ),
+            ),
+          for (final q in open)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _AskCard(question: q, appointment: a),
+            ),
+          if (asked.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SectionLabel('Posées (${asked.length})'),
+            for (final q in asked)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _AskCard(question: q, appointment: a),
+              ),
+          ],
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: () => showQuestionSheet(
+              context,
+              overview: o,
+              childId: a.childId,
+              targetAppointmentId: a.id,
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('Ajouter une question'),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: SizedBox(
+            height: 56,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: KColors.ink,
+                textStyle: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              icon: const Icon(Icons.stop_circle_outlined),
+              label: const Text('Terminer la consultation'),
+              onPressed: _finish,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Questions déjà posées pendant ce RDV.
+List<PediatricQuestion> askedDuring(PediatricOverview o, Appointment a) => o
+    .questions
+    .where((q) => q.status == QuestionStatus.asked && q.appointmentId == a.id)
+    .toList();
+
+class _AskCard extends StatelessWidget {
+  const _AskCard({required this.question, required this.appointment});
+  final PediatricQuestion question;
+  final Appointment appointment;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = question;
+    final done = q.status == QuestionStatus.asked;
+    return Material(
+      color: done ? KColors.soft : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => showAnswerSheet(context, q, appointment),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                done ? Icons.check_circle : Icons.radio_button_unchecked,
+                color: done ? KColors.sageDark : KColors.muted,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (q.important && !done)
+                      const Text(
+                        'IMPORTANT',
+                        style: TextStyle(
+                          color: KColors.important,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    Text(
+                      q.text,
+                      style: TextStyle(
+                        fontSize: done ? 15 : 17,
+                        fontWeight: FontWeight.w700,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (done) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        q.answer?.isNotEmpty == true
+                            ? q.answer!
+                            : 'Réponse à compléter après le RDV',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: q.answer?.isNotEmpty == true
+                              ? KColors.ink
+                              : KColors.important,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: KColors.warm,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Text(text, style: const TextStyle(fontSize: 12.5, height: 1.35)),
+  );
+}
+
+/// Bouton central « Consulter » : ouvre directement la consultation du jour
+/// (ou celle en cours). Sans RDV aujourd'hui, propose les prochains.
+Future<void> startConsultationFromShortcut(BuildContext context) async {
+  final s = SessionScope.of(context);
+  final childId = s.selectedChildId.value;
+  final now = s.clock();
+  final appts = (await s.appointments.watchItems().first)
+      .where((a) => childId == null || a.childId == childId)
+      .toList();
+  final reports = await s.consultations.watchItems().first;
+  final kids = await s.children.watchItems().first;
+  if (!context.mounted) return;
+
+  final running = reports
+      .where((r) => r.inProgress && (childId == null || r.childId == childId))
+      .firstOrNull;
+  if (running != null) return openConsultation(context, running.id);
+
+  bool sameDay(DateTime d) =>
+      d.year == now.year && d.month == now.month && d.day == now.day;
+  final today =
+      appts
+          .where(
+            (a) =>
+                a.status == AppointmentStatus.planned && sameDay(a.scheduledAt),
+          )
+          .toList()
+        ..sort(
+          (x, y) => x.scheduledAt
+              .difference(now)
+              .abs()
+              .compareTo(y.scheduledAt.difference(now).abs()),
+        );
+  if (today.isNotEmpty) return openConsultation(context, today.first.id);
+
+  final upcoming =
+      appts
+          .where(
+            (a) =>
+                a.status == AppointmentStatus.planned &&
+                a.scheduledAt.isAfter(now),
+          )
+          .toList()
+        ..sort((x, y) => x.scheduledAt.compareTo(y.scheduledAt));
+  final name =
+      kids.where((k) => k.id == childId).firstOrNull?.firstName ?? 'l’enfant';
+  final pros = {
+    for (final p in await s.practitioners.watchItems().first) p.id: p,
+  };
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: KColors.cream,
+    builder: (sheet) => SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Pas de RDV aujourd’hui pour $name',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Le jour J, ce bouton ouvre directement la consultation. Vous pouvez aussi en démarrer une maintenant :',
+              style: TextStyle(color: KColors.muted, height: 1.4),
+            ),
+            const SizedBox(height: 10),
+            if (upcoming.isEmpty) const Text('Aucun RDV à venir.'),
+            for (final a in upcoming.take(3))
+              Card(
+                child: ListTile(
+                  title: Text(
+                    '${capitalize(frDay(a.scheduledAt))} · ${frTime(a.scheduledAt)}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    [
+                      pros[a.practitionerId]?.name ?? 'Pédiatre',
+                      if (a.reasonDetail != null) a.reasonDetail!,
+                    ].join(' · '),
+                  ),
+                  trailing: const Icon(Icons.mic, color: KColors.alert),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    openConsultation(context, a.id);
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import '../consultation/consultation_screen.dart';
 import '../questions/add_question_sheet.dart';
 import '../questions/questions_screen.dart';
 import 'pediatric_builder.dart';
@@ -179,15 +180,7 @@ class AppointmentScreen extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.mic),
                 label: const Text('Démarrer la consultation'),
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      o.isToday(a)
-                          ? 'Le mode consultation (accord, enregistrement, questions) arrive à la prochaine étape.'
-                          : 'Le mode consultation s’ouvre le jour du RDV.',
-                    ),
-                  ),
-                ),
+                onPressed: () => openConsultation(context, a.id),
               ),
             ],
           ),
