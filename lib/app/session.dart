@@ -12,6 +12,7 @@ import '../core/models/childcare.dart';
 import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
 import '../core/media/blob_store.dart';
+import 'prefs.dart';
 import '../core/models/evidence.dart';
 import '../core/models/measurement.dart';
 import '../core/models/transmission.dart';
@@ -90,6 +91,9 @@ class AppSession {
   late final EntityRepository<Measurement> measures;
   late final EntityRepository<ClinicalEvidence> evidence;
   late final BlobStore blobs;
+
+  /// Réglages de la personne connectée (couleur, texte, menu, Koko).
+  late final AppPrefs prefs = AppPrefs(drafts.prefs, me.uid);
 
   /// Enfant affiché (sélecteur en haut de l'accueil).
   final selectedChildId = ValueNotifier<String?>(null);

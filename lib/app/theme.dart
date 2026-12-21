@@ -15,10 +15,10 @@ class KColors {
   static const important = Color(0xFFA64B26);
 }
 
-ThemeData kokoonTheme() {
+ThemeData kokoonTheme({Color accent = KColors.sageDark}) {
   final scheme = ColorScheme.fromSeed(
-    seedColor: KColors.sage,
-    primary: KColors.sageDark,
+    seedColor: accent,
+    primary: accent,
     surface: KColors.cream,
   );
   return ThemeData(
@@ -46,7 +46,7 @@ ThemeData kokoonTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: KColors.sageDark,
+        backgroundColor: accent,
         minimumSize: const Size(48, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
@@ -56,14 +56,14 @@ ThemeData kokoonTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: KColors.ink,
         minimumSize: const Size(48, 48),
-        side: const BorderSide(color: KColors.sageDark, width: 1.5),
+        side: BorderSide(color: accent, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
-      selectedColor: KColors.sageDark,
+      selectedColor: accent,
       labelStyle: const TextStyle(
         fontWeight: FontWeight.w700,
         color: KColors.ink,
@@ -89,12 +89,15 @@ ThemeData kokoonTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: KColors.sageDark, width: 2),
+        borderSide: BorderSide(color: accent, width: 2),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
-      indicatorColor: KColors.soft,
+      indicatorColor: Color.alphaBlend(
+        accent.withValues(alpha: 0.18),
+        Colors.white,
+      ),
       labelTextStyle: WidgetStateProperty.all(
         const TextStyle(
           fontSize: 12,

@@ -16,6 +16,7 @@ class DraftService {
   }) : _clock = clock ?? DateTime.now;
 
   final SharedPreferences _prefs;
+  SharedPreferences get prefs => _prefs;
   final Duration debounce;
   final DateTime Function() _clock;
   final _timers = <String, Timer>{};

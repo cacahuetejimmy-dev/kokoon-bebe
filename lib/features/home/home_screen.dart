@@ -10,6 +10,8 @@ import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
 import '../agenda/care_tab.dart';
 import '../family/family_screen.dart';
+import '../koko/koko_card.dart';
+import '../settings/settings_screen.dart';
 import '../transmissions/transmissions_feed.dart';
 import '../family_data/family_data.dart';
 import '../../core/models/treatment.dart';
@@ -38,6 +40,11 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     _ChildHeader(kids: kids, pending: pending),
                     const SizedBox(height: 14),
+                    if (kids
+                            .where((k) => k.id == s.selectedChildId.value)
+                            .firstOrNull
+                        case final child?)
+                      KokoCard(child: child, overview: o),
                     _ReportReminders(o: o),
                     _NextAppointmentCard(o: o, onOpenAgenda: onOpenAgenda),
                     const SizedBox(height: 12),
@@ -193,6 +200,15 @@ class _ChildHeader extends StatelessWidget {
                   tooltip: 'Famille et invitations',
                   icon: const Icon(Icons.group_outlined),
                   onPressed: () => openFamilyScreen(context),
+                ),
+                IconButton(
+                  tooltip: 'Réglages',
+                  icon: const Icon(Icons.tune),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SettingsScreen(),
+                    ),
+                  ),
                 ),
               ],
             ),

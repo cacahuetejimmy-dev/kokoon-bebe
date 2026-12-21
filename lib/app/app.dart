@@ -18,18 +18,27 @@ class KokoonApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return SessionScope(
       session: session,
-      child: kokoonMaterialApp(
-        home: session.me.isParent ? const _Shell() : const GuestHome(),
+      child: ListenableBuilder(
+        listenable: session.prefs,
+        builder: (context, _) => kokoonMaterialApp(
+          home: session.me.isParent ? const _Shell() : const GuestHome(),
+          accent: session.prefs.accentColor,
+          textScale: session.prefs.textScale,
+        ),
       ),
     );
   }
 }
 
 /// MaterialApp commun (thème, français, largeur de téléphone sur grand écran).
-Widget kokoonMaterialApp({required Widget home}) => MaterialApp(
+Widget kokoonMaterialApp({
+  required Widget home,
+  Color accent = KColors.sageDark,
+  double textScale = 1,
+}) => MaterialApp(
   title: 'Kokoon Bébé',
   debugShowCheckedModeBanner: false,
-  theme: kokoonTheme(),
+  theme: kokoonTheme(accent: accent),
   locale: const Locale('fr'),
   supportedLocales: const [Locale('fr')],
   localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -39,7 +48,11 @@ Widget kokoonMaterialApp({required Widget home}) => MaterialApp(
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: child,
+        child: MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
       ),
     ),
   ),
@@ -53,7 +66,7 @@ class _Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<_Shell> {
-  int _tab = 0;
+  String _tab = 'home';
 
   @override
   void initState() {
@@ -69,61 +82,102 @@ class _ShellState extends State<_Shell> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final pages = [
-      HomeScreen(onOpenAgenda: () => setState(() => _tab = 3)),
-      const QuestionsScreen(),
-      const SizedBox.shrink(),
-      const AgendaScreen(),
-      const DossierScreen(),
-      const SosScreen(),
-    ];
-    return Scaffold(
-      body: IndexedStack(index: _tab, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) {
-          if (i == 2) {
-            startConsultationFromShortcut(context);
-            return;
-          }
-          setState(() => _tab = i);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Accueil',
-          ),
-          NavigationDestination(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: SessionScope.of(context).prefs,
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
+    final s = SessionScope.of(context);
+    final p = s.prefs;
+    void openAgenda() {
+      if (p.showAgenda) {
+        setState(() => _tab = 'agenda');
+      } else {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const AgendaScreen()));
+      }
+    }
+
+    // Accueil, Consulter et SOS sont toujours là ; le reste se masque dans les
+    // réglages.
+    final tabs = <(String, Widget, NavigationDestination)>[
+      (
+        'home',
+        HomeScreen(onOpenAgenda: openAgenda),
+        const NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home),
+          label: 'Accueil',
+        ),
+      ),
+      if (p.showQuestions)
+        (
+          'questions',
+          const QuestionsScreen(),
+          const NavigationDestination(
             icon: Icon(Icons.help_outline),
             selectedIcon: Icon(Icons.help),
             label: 'Questions',
           ),
-          NavigationDestination(
-            icon: CircleAvatar(
-              radius: 22,
-              backgroundColor: KColors.alert,
-              child: Icon(Icons.mic, color: Colors.white),
-            ),
-            label: 'Consulter',
+        ),
+      (
+        'consult',
+        const SizedBox.shrink(),
+        const NavigationDestination(
+          icon: CircleAvatar(
+            radius: 22,
+            backgroundColor: KColors.alert,
+            child: Icon(Icons.mic, color: Colors.white),
           ),
-          NavigationDestination(
+          label: 'Consulter',
+        ),
+      ),
+      if (p.showAgenda)
+        (
+          'agenda',
+          const AgendaScreen(),
+          const NavigationDestination(
             icon: Icon(Icons.event_outlined),
             selectedIcon: Icon(Icons.event),
             label: 'RDV',
           ),
-          NavigationDestination(
+        ),
+      if (p.showDossier)
+        (
+          'dossier',
+          const DossierScreen(),
+          const NavigationDestination(
             icon: Icon(Icons.folder_outlined),
             selectedIcon: Icon(Icons.folder),
             label: 'Dossier',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.sos_outlined),
-            selectedIcon: Icon(Icons.sos),
-            label: 'SOS',
-          ),
-        ],
+        ),
+      (
+        'sos',
+        const SosScreen(),
+        const NavigationDestination(
+          icon: Icon(Icons.sos_outlined),
+          selectedIcon: Icon(Icons.sos),
+          label: 'SOS',
+        ),
+      ),
+    ];
+    var index = tabs.indexWhere((t) => t.$1 == _tab);
+    if (index < 0) index = 0;
+    return Scaffold(
+      body: IndexedStack(index: index, children: [for (final t in tabs) t.$2]),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index,
+        onDestinationSelected: (i) {
+          if (tabs[i].$1 == 'consult') {
+            startConsultationFromShortcut(context);
+            return;
+          }
+          setState(() => _tab = tabs[i].$1);
+        },
+        destinations: [for (final t in tabs) t.$3],
       ),
     );
   }
