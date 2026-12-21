@@ -34,28 +34,32 @@ class Child extends Entity {
       final weeks = days ~/ 7;
       return '$weeks semaines';
     }
-    final anchor = DateTime(birthDate.year, birthDate.month + months, birthDate.day);
+    final anchor = DateTime(
+      birthDate.year,
+      birthDate.month + months,
+      birthDate.day,
+    );
     final rest = now.difference(anchor).inDays;
     return rest == 0 ? '$months mois' : '$months mois et $rest j';
   }
 
   @override
   Map<String, Object?> toFields() => {
-        'firstName': firstName,
-        'birthDate': writeDate(birthDate),
-        'sex': sex.name,
-        'bloodGroup': bloodGroup,
-        'allergies': allergies,
-        'medicalHistory': medicalHistory,
-      };
+    'firstName': firstName,
+    'birthDate': writeDate(birthDate),
+    'sex': sex.name,
+    'bloodGroup': bloodGroup,
+    'allergies': allergies,
+    'medicalHistory': medicalHistory,
+  };
 
   static Child fromMap(EntityMeta meta, Map<String, Object?> m) => Child(
-        meta,
-        firstName: m['firstName'] as String? ?? '',
-        birthDate: readDate(m['birthDate']) ?? meta.createdAt,
-        sex: readEnum(Sex.values, m['sex'], Sex.nonPrecise),
-        bloodGroup: m['bloodGroup'] as String?,
-        allergies: readStrings(m['allergies']),
-        medicalHistory: m['medicalHistory'] as String?,
-      );
+    meta,
+    firstName: m['firstName'] as String? ?? '',
+    birthDate: readDate(m['birthDate']) ?? meta.createdAt,
+    sex: readEnum(Sex.values, m['sex'], Sex.nonPrecise),
+    bloodGroup: m['bloodGroup'] as String?,
+    allergies: readStrings(m['allergies']),
+    medicalHistory: m['medicalHistory'] as String?,
+  );
 }

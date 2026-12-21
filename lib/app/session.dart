@@ -1,0 +1,122 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/data/draft_service.dart';
+import '../core/data/entity_repository.dart';
+import '../core/data/pending_write.dart';
+import '../core/models/child.dart';
+import '../core/models/entity.dart';
+import '../core/models/family.dart';
+import '../core/models/pediatric.dart';
+
+/// Tout ce dont les écrans ont besoin : la famille, la personne connectée,
+/// l'enfant affiché et les dépôts de données.
+class AppSession {
+  AppSession({
+    required this.firestore,
+    required this.familyId,
+    required this.me,
+    required this.drafts,
+    required this.errors,
+    DateTime Function()? clock,
+  }) : clock = clock ?? DateTime.now {
+    EntityRepository<T> repo<T extends Entity>(
+      String c,
+      EntityDecoder<T> d, [
+      String Function(T)? sum,
+    ]) => EntityRepository<T>(
+      firestore: firestore,
+      familyId: familyId,
+      collection: c,
+      decode: d,
+      currentUid: me.uid,
+      errors: errors,
+      summarize: sum,
+      clock: this.clock,
+    );
+    children = repo('children', Child.fromMap, (c) => c.firstName);
+    practitioners = repo('practitioners', Practitioner.fromMap, (p) => p.name);
+    appointments = repo('appointments', Appointment.fromMap);
+    questions = repo('questions', PediatricQuestion.fromMap, (q) => q.text);
+  }
+
+  final FirebaseFirestore firestore;
+  final String familyId;
+  final Member me;
+  final DraftService drafts;
+  final WriteErrorReporter errors;
+  final DateTime Function() clock;
+
+  late final EntityRepository<Child> children;
+  late final EntityRepository<Practitioner> practitioners;
+  late final EntityRepository<Appointment> appointments;
+  late final EntityRepository<PediatricQuestion> questions;
+
+  /// Enfant affiché (sélecteur en haut de l'accueil).
+  final selectedChildId = ValueNotifier<String?>(null);
+}
+
+class SessionScope extends InheritedWidget {
+  const SessionScope({super.key, required this.session, required super.child});
+  final AppSession session;
+
+  static AppSession of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SessionScope>()!.session;
+
+  @override
+  bool updateShouldNotify(SessionScope oldWidget) =>
+      oldWidget.session != session;
+}
+
+// ----- Aides d'affichage en français -----
+
+const _months = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+const _days = [
+  'lundi',
+  'mardi',
+  'mercredi',
+  'jeudi',
+  'vendredi',
+  'samedi',
+  'dimanche',
+];
+
+String frTime(DateTime d) => '${d.hour}h${d.minute.toString().padLeft(2, '0')}';
+String frDay(DateTime d) =>
+    '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+String frDayShort(DateTime d) {
+  final m = _months[d.month - 1];
+  if (m.length <= 4) return '${d.day} $m';
+  return '${d.day} ${m.substring(0, d.month == 6 || d.month == 7 ? 4 : 3)}.';
+}
+
+String frMonth(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+String capitalize(String s) =>
+    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+String relativeDay(DateTime d, DateTime now) {
+  final a = DateTime(now.year, now.month, now.day);
+  final b = DateTime(d.year, d.month, d.day);
+  final n = b.difference(a).inDays;
+  if (n == 0) return 'aujourd’hui';
+  if (n == 1) return 'demain';
+  if (n > 1 && n < 7) return 'dans $n jours';
+  if (n >= 7 && n < 60) {
+    return 'dans ${(n / 7).round()} semaine${n >= 11 ? 's' : ''}';
+  }
+  if (n >= 60) return 'dans ${(n / 30).round()} mois';
+  return 'il y a ${-n} jour${n < -1 ? 's' : ''}';
+}

@@ -2,17 +2,34 @@ import 'entity.dart';
 
 /// `tasks` : « À faire ensemble ».
 class SharedTask extends Entity {
-  const SharedTask(super.meta, {required this.title, this.done = false, this.doneBy, this.doneAt});
+  const SharedTask(
+    super.meta, {
+    required this.title,
+    this.done = false,
+    this.doneBy,
+    this.doneAt,
+  });
   final String title;
   final bool done;
   final String? doneBy;
   final DateTime? doneAt;
 
   @override
-  Map<String, Object?> toFields() => {'title': title, 'done': done, 'doneBy': doneBy, 'doneAt': writeDate(doneAt)};
+  Map<String, Object?> toFields() => {
+    'title': title,
+    'done': done,
+    'doneBy': doneBy,
+    'doneAt': writeDate(doneAt),
+  };
 
   static SharedTask fromMap(EntityMeta meta, Map<String, Object?> m) =>
-      SharedTask(meta, title: m['title'] as String? ?? '', done: m['done'] == true, doneBy: m['doneBy'] as String?, doneAt: readDate(m['doneAt']));
+      SharedTask(
+        meta,
+        title: m['title'] as String? ?? '',
+        done: m['done'] == true,
+        doneBy: m['doneBy'] as String?,
+        doneAt: readDate(m['doneAt']),
+      );
 }
 
 enum TimerKind { feeding, sleep, observation }
@@ -20,7 +37,14 @@ enum TimerKind { feeding, sleep, observation }
 /// `timers` : chrono en cours, visible en direct par l'autre parent.
 /// Quand il s'arrête, il devient un événement du journal et le chrono est supprimé.
 class ActiveTimer extends Entity {
-  const ActiveTimer(super.meta, {required this.childId, required this.kind, required this.startedAt, this.pausedAt, this.payload = const {}});
+  const ActiveTimer(
+    super.meta, {
+    required this.childId,
+    required this.kind,
+    required this.startedAt,
+    this.pausedAt,
+    this.payload = const {},
+  });
   final String childId;
   final TimerKind kind;
   final DateTime startedAt;
@@ -30,15 +54,23 @@ class ActiveTimer extends Entity {
   final Map<String, Object?> payload;
 
   @override
-  Map<String, Object?> toFields() =>
-      {'childId': childId, 'kind': kind.name, 'startedAt': writeDate(startedAt), 'pausedAt': writeDate(pausedAt), 'payload': payload};
+  Map<String, Object?> toFields() => {
+    'childId': childId,
+    'kind': kind.name,
+    'startedAt': writeDate(startedAt),
+    'pausedAt': writeDate(pausedAt),
+    'payload': payload,
+  };
 
-  static ActiveTimer fromMap(EntityMeta meta, Map<String, Object?> m) => ActiveTimer(meta,
-      childId: m['childId'] as String? ?? '',
-      kind: readEnum(TimerKind.values, m['kind'], TimerKind.observation),
-      startedAt: readDate(m['startedAt']) ?? meta.createdAt,
-      pausedAt: readDate(m['pausedAt']),
-      payload: (m['payload'] as Map?)?.cast<String, Object?>() ?? const {});
+  static ActiveTimer fromMap(EntityMeta meta, Map<String, Object?> m) =>
+      ActiveTimer(
+        meta,
+        childId: m['childId'] as String? ?? '',
+        kind: readEnum(TimerKind.values, m['kind'], TimerKind.observation),
+        startedAt: readDate(m['startedAt']) ?? meta.createdAt,
+        pausedAt: readDate(m['pausedAt']),
+        payload: (m['payload'] as Map?)?.cast<String, Object?>() ?? const {},
+      );
 }
 
 enum ChangeAction { create, update, delete, restore, purge }
@@ -71,25 +103,30 @@ class ChangeRecord {
   final String? summary;
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'collection': collection,
-        'docId': docId,
-        'action': action.name,
-        'by': by,
-        'at': writeDate(at),
-        'changes': changes,
-        'summary': summary,
-      };
+    'id': id,
+    'collection': collection,
+    'docId': docId,
+    'action': action.name,
+    'by': by,
+    'at': writeDate(at),
+    'changes': changes,
+    'summary': summary,
+  };
 
-  factory ChangeRecord.fromMap(String id, Map<String, Object?> m) => ChangeRecord(
+  factory ChangeRecord.fromMap(String id, Map<String, Object?> m) =>
+      ChangeRecord(
         id: id,
         collection: m['collection'] as String? ?? '',
         docId: m['docId'] as String? ?? '',
         action: readEnum(ChangeAction.values, m['action'], ChangeAction.update),
         by: m['by'] as String? ?? '',
         at: readDate(m['at']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-        changes: ((m['changes'] as Map?) ?? const {})
-            .map((k, v) => MapEntry(k as String, (v as Map? ?? const {}).cast<String, Object?>())),
+        changes: ((m['changes'] as Map?) ?? const {}).map(
+          (k, v) => MapEntry(
+            k as String,
+            (v as Map? ?? const {}).cast<String, Object?>(),
+          ),
+        ),
         summary: m['summary'] as String?,
       );
 }

@@ -32,30 +32,44 @@ class EntityMeta {
 
   bool get isDeleted => deletedAt != null;
 
-  factory EntityMeta.create({required String id, required String by, DateTime? at}) {
+  factory EntityMeta.create({
+    required String id,
+    required String by,
+    DateTime? at,
+  }) {
     final now = at ?? DateTime.now();
-    return EntityMeta(id: id, createdAt: now, updatedAt: now, createdBy: by, updatedBy: by);
+    return EntityMeta(
+      id: id,
+      createdAt: now,
+      updatedAt: now,
+      createdBy: by,
+      updatedBy: by,
+    );
   }
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'createdAt': Timestamp.fromDate(createdAt),
-        'updatedAt': Timestamp.fromDate(updatedAt),
-        'createdBy': createdBy,
-        'updatedBy': updatedBy,
-        'deletedAt': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
-        'deletedBy': deletedBy,
-      };
+    'id': id,
+    'createdAt': Timestamp.fromDate(createdAt),
+    'updatedAt': Timestamp.fromDate(updatedAt),
+    'createdBy': createdBy,
+    'updatedBy': updatedBy,
+    'deletedAt': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
+    'deletedBy': deletedBy,
+  };
 
   factory EntityMeta.fromMap(String id, Map<String, Object?> m) => EntityMeta(
-        id: id,
-        createdAt: readDate(m['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-        updatedAt: readDate(m['updatedAt']) ?? readDate(m['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-        createdBy: m['createdBy'] as String? ?? '',
-        updatedBy: m['updatedBy'] as String? ?? m['createdBy'] as String? ?? '',
-        deletedAt: readDate(m['deletedAt']),
-        deletedBy: m['deletedBy'] as String?,
-      );
+    id: id,
+    createdAt:
+        readDate(m['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    updatedAt:
+        readDate(m['updatedAt']) ??
+        readDate(m['createdAt']) ??
+        DateTime.fromMillisecondsSinceEpoch(0),
+    createdBy: m['createdBy'] as String? ?? '',
+    updatedBy: m['updatedBy'] as String? ?? m['createdBy'] as String? ?? '',
+    deletedAt: readDate(m['deletedAt']),
+    deletedBy: m['deletedBy'] as String?,
+  );
 }
 
 /// Toute donnée rangée sous `families/{familyId}/{collection}`.
@@ -71,7 +85,10 @@ abstract class Entity {
   Map<String, Object?> toMap() => {...meta.toMap(), ...toFields()};
 }
 
-typedef EntityDecoder<T extends Entity> = T Function(EntityMeta meta, Map<String, Object?> data);
+typedef EntityDecoder<T extends Entity> = T Function(
+  EntityMeta meta,
+  Map<String, Object?> data,
+);
 
 // ----- Aides de (dé)sérialisation, tolérantes aux champs manquants -----
 

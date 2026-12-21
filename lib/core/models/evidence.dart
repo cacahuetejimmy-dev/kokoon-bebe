@@ -14,23 +14,25 @@ enum EvidenceSource { inApp, imported }
 /// ([localPath], relatif à la racine média), puis est envoyé dans
 /// Cloud Storage ([storagePath]) pour que l'autre parent le récupère.
 class ClinicalEvidence extends Entity {
-  const ClinicalEvidence(super.meta,
-      {required this.childId,
-      required this.type,
-      required this.capturedAt,
-      required this.localPath,
-      this.storagePath,
-      this.uploaded = false,
-      this.durationSeconds,
-      this.context,
-      this.symptom,
-      this.questionId,
-      this.appointmentId,
-      this.journalEntryId,
-      this.source = EvidenceSource.inApp,
-      this.galleryAssetId,
-      this.removedFromGallery = false,
-      this.title});
+  const ClinicalEvidence(
+    super.meta, {
+    required this.childId,
+    required this.type,
+    required this.capturedAt,
+    required this.localPath,
+    this.storagePath,
+    this.uploaded = false,
+    this.durationSeconds,
+    this.context,
+    this.symptom,
+    this.questionId,
+    this.appointmentId,
+    this.journalEntryId,
+    this.source = EvidenceSource.inApp,
+    this.galleryAssetId,
+    this.removedFromGallery = false,
+    this.title,
+  });
 
   final String childId;
   final EvidenceType type;
@@ -57,39 +59,46 @@ class ClinicalEvidence extends Entity {
 
   @override
   Map<String, Object?> toFields() => {
-        'childId': childId,
-        'type': type.name,
-        'capturedAt': writeDate(capturedAt),
-        'localPath': localPath,
-        'storagePath': storagePath,
-        'uploaded': uploaded,
-        'durationSeconds': durationSeconds,
-        'context': context,
-        'symptom': symptom,
-        'questionId': questionId,
-        'appointmentId': appointmentId,
-        'journalEntryId': journalEntryId,
-        'source': source.name,
-        'galleryAssetId': galleryAssetId,
-        'removedFromGallery': removedFromGallery,
-        'title': title,
-      };
+    'childId': childId,
+    'type': type.name,
+    'capturedAt': writeDate(capturedAt),
+    'localPath': localPath,
+    'storagePath': storagePath,
+    'uploaded': uploaded,
+    'durationSeconds': durationSeconds,
+    'context': context,
+    'symptom': symptom,
+    'questionId': questionId,
+    'appointmentId': appointmentId,
+    'journalEntryId': journalEntryId,
+    'source': source.name,
+    'galleryAssetId': galleryAssetId,
+    'removedFromGallery': removedFromGallery,
+    'title': title,
+  };
 
-  static ClinicalEvidence fromMap(EntityMeta meta, Map<String, Object?> m) => ClinicalEvidence(meta,
-      childId: m['childId'] as String? ?? '',
-      type: readEnum(EvidenceType.values, m['type'], EvidenceType.photo),
-      capturedAt: readDate(m['capturedAt']) ?? meta.createdAt,
-      localPath: m['localPath'] as String? ?? '',
-      storagePath: m['storagePath'] as String?,
-      uploaded: m['uploaded'] == true,
-      durationSeconds: readDouble(m['durationSeconds']),
-      context: m['context'] as String?,
-      symptom: m['symptom'] as String?,
-      questionId: m['questionId'] as String?,
-      appointmentId: m['appointmentId'] as String?,
-      journalEntryId: m['journalEntryId'] as String?,
-      source: readEnum(EvidenceSource.values, m['source'], EvidenceSource.inApp),
-      galleryAssetId: m['galleryAssetId'] as String?,
-      removedFromGallery: m['removedFromGallery'] == true,
-      title: m['title'] as String?);
+  static ClinicalEvidence fromMap(EntityMeta meta, Map<String, Object?> m) =>
+      ClinicalEvidence(
+        meta,
+        childId: m['childId'] as String? ?? '',
+        type: readEnum(EvidenceType.values, m['type'], EvidenceType.photo),
+        capturedAt: readDate(m['capturedAt']) ?? meta.createdAt,
+        localPath: m['localPath'] as String? ?? '',
+        storagePath: m['storagePath'] as String?,
+        uploaded: m['uploaded'] == true,
+        durationSeconds: readDouble(m['durationSeconds']),
+        context: m['context'] as String?,
+        symptom: m['symptom'] as String?,
+        questionId: m['questionId'] as String?,
+        appointmentId: m['appointmentId'] as String?,
+        journalEntryId: m['journalEntryId'] as String?,
+        source: readEnum(
+          EvidenceSource.values,
+          m['source'],
+          EvidenceSource.inApp,
+        ),
+        galleryAssetId: m['galleryAssetId'] as String?,
+        removedFromGallery: m['removedFromGallery'] == true,
+        title: m['title'] as String?,
+      );
 }

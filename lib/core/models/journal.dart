@@ -4,7 +4,15 @@ import 'entity.dart';
 /// Tous les événements sont rangés dans une seule collection
 /// `families/{familyId}/journal`, ce qui donne une chronologie unique,
 /// filtrable par `kind` et par date.
-enum JournalKind { feeding, bottle, sleep, diaper, temperature, medication, note }
+enum JournalKind {
+  feeding,
+  bottle,
+  sleep,
+  diaper,
+  temperature,
+  medication,
+  note,
+}
 
 enum Breast { left, right }
 
@@ -21,19 +29,29 @@ class FeedingSegment {
 
   Duration durationAt(DateTime now) => (end ?? now).difference(start);
 
-  Map<String, Object?> toMap() => {'breast': breast.name, 'start': writeDate(start), 'end': writeDate(end)};
+  Map<String, Object?> toMap() => {
+    'breast': breast.name,
+    'start': writeDate(start),
+    'end': writeDate(end),
+  };
 
   factory FeedingSegment.fromMap(Map<String, Object?> m) => FeedingSegment(
-        breast: readEnum(Breast.values, m['breast'], Breast.left),
-        start: readDate(m['start']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-        end: readDate(m['end']),
-      );
+    breast: readEnum(Breast.values, m['breast'], Breast.left),
+    start: readDate(m['start']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    end: readDate(m['end']),
+  );
 }
 
 /// Base commune : chaque événement a un enfant, un début, une fin éventuelle
 /// et une observation libre.
 sealed class JournalEntry extends Entity {
-  const JournalEntry(super.meta, {required this.childId, required this.startedAt, this.endedAt, this.comment});
+  const JournalEntry(
+    super.meta, {
+    required this.childId,
+    required this.startedAt,
+    this.endedAt,
+    this.comment,
+  });
 
   final String childId;
   final DateTime startedAt;
@@ -46,13 +64,13 @@ sealed class JournalEntry extends Entity {
 
   @override
   Map<String, Object?> toFields() => {
-        'kind': kind.name,
-        'childId': childId,
-        'startedAt': writeDate(startedAt),
-        'endedAt': writeDate(endedAt),
-        'comment': comment,
-        ...kindFields(),
-      };
+    'kind': kind.name,
+    'childId': childId,
+    'startedAt': writeDate(startedAt),
+    'endedAt': writeDate(endedAt),
+    'comment': comment,
+    ...kindFields(),
+  };
 
   static JournalEntry fromMap(EntityMeta meta, Map<String, Object?> m) {
     final childId = m['childId'] as String? ?? '';
@@ -65,63 +83,118 @@ sealed class JournalEntry extends Entity {
             .whereType<Map>()
             .map((s) => FeedingSegment.fromMap(s.cast<String, Object?>()))
             .toList();
-        return FeedingSession(meta, childId: childId, startedAt: startedAt, endedAt: endedAt, comment: comment, segments: segs);
+        return FeedingSession(
+          meta,
+          childId: childId,
+          startedAt: startedAt,
+          endedAt: endedAt,
+          comment: comment,
+          segments: segs,
+        );
       case JournalKind.bottle:
-        return BottleFeed(meta,
-            childId: childId,
-            startedAt: startedAt,
-            endedAt: endedAt,
-            comment: comment,
-            plannedMl: readInt(m['plannedMl']),
-            drunkMl: readInt(m['drunkMl']),
-            milk: readEnum(MilkType.values, m['milk'], MilkType.infantile));
+        return BottleFeed(
+          meta,
+          childId: childId,
+          startedAt: startedAt,
+          endedAt: endedAt,
+          comment: comment,
+          plannedMl: readInt(m['plannedMl']),
+          drunkMl: readInt(m['drunkMl']),
+          milk: readEnum(MilkType.values, m['milk'], MilkType.infantile),
+        );
       case JournalKind.sleep:
-        return SleepSession(meta, childId: childId, startedAt: startedAt, endedAt: endedAt, comment: comment);
+        return SleepSession(
+          meta,
+          childId: childId,
+          startedAt: startedAt,
+          endedAt: endedAt,
+          comment: comment,
+        );
       case JournalKind.diaper:
-        return DiaperChange(meta,
-            childId: childId,
-            startedAt: startedAt,
-            comment: comment,
-            pee: m['pee'] == true,
-            stool: m['stool'] == true,
-            stoolAspect: m['stoolAspect'] == null ? null : readEnum(StoolAspect.values, m['stoolAspect'], StoolAspect.autre));
+        return DiaperChange(
+          meta,
+          childId: childId,
+          startedAt: startedAt,
+          comment: comment,
+          pee: m['pee'] == true,
+          stool: m['stool'] == true,
+          stoolAspect: m['stoolAspect'] == null
+              ? null
+              : readEnum(
+                  StoolAspect.values,
+                  m['stoolAspect'],
+                  StoolAspect.autre,
+                ),
+        );
       case JournalKind.temperature:
-        return TemperatureReading(meta,
-            childId: childId, startedAt: startedAt, comment: comment, celsius: readDouble(m['celsius']) ?? 0, method: m['method'] as String?);
+        return TemperatureReading(
+          meta,
+          childId: childId,
+          startedAt: startedAt,
+          comment: comment,
+          celsius: readDouble(m['celsius']) ?? 0,
+          method: m['method'] as String?,
+        );
       case JournalKind.medication:
-        return MedicationDose(meta,
-            childId: childId,
-            startedAt: startedAt,
-            comment: comment,
-            name: m['name'] as String? ?? '',
-            dose: m['dose'] as String? ?? '',
-            treatmentId: m['treatmentId'] as String?);
+        return MedicationDose(
+          meta,
+          childId: childId,
+          startedAt: startedAt,
+          comment: comment,
+          name: m['name'] as String? ?? '',
+          dose: m['dose'] as String? ?? '',
+          treatmentId: m['treatmentId'] as String?,
+        );
       case JournalKind.note:
-        return JournalNote(meta, childId: childId, startedAt: startedAt, comment: comment);
+        return JournalNote(
+          meta,
+          childId: childId,
+          startedAt: startedAt,
+          comment: comment,
+        );
     }
   }
 }
 
 /// Tétée : succession de segments sein gauche / sein droit (les pauses sont les trous).
 class FeedingSession extends JournalEntry {
-  const FeedingSession(super.meta, {required super.childId, required super.startedAt, super.endedAt, super.comment, this.segments = const []});
+  const FeedingSession(
+    super.meta, {
+    required super.childId,
+    required super.startedAt,
+    super.endedAt,
+    super.comment,
+    this.segments = const [],
+  });
   final List<FeedingSegment> segments;
 
   @override
   JournalKind get kind => JournalKind.feeding;
 
-  Duration totalAt(DateTime now) => segments.fold(Duration.zero, (sum, s) => sum + s.durationAt(now));
+  Duration totalAt(DateTime now) =>
+      segments.fold(Duration.zero, (sum, s) => sum + s.durationAt(now));
 
-  Duration breastAt(Breast b, DateTime now) =>
-      segments.where((s) => s.breast == b).fold(Duration.zero, (sum, s) => sum + s.durationAt(now));
+  Duration breastAt(Breast b, DateTime now) => segments
+      .where((s) => s.breast == b)
+      .fold(Duration.zero, (sum, s) => sum + s.durationAt(now));
 
   @override
-  Map<String, Object?> kindFields() => {'segments': segments.map((s) => s.toMap()).toList()};
+  Map<String, Object?> kindFields() => {
+    'segments': segments.map((s) => s.toMap()).toList(),
+  };
 }
 
 class BottleFeed extends JournalEntry {
-  const BottleFeed(super.meta,
-      {required super.childId, required super.startedAt, super.endedAt, super.comment, this.plannedMl, this.drunkMl, this.milk = MilkType.infantile});
+  const BottleFeed(
+    super.meta, {
+    required super.childId,
+    required super.startedAt,
+    super.endedAt,
+    super.comment,
+    this.plannedMl,
+    this.drunkMl,
+    this.milk = MilkType.infantile,
+  });
   final int? plannedMl;
   final int? drunkMl;
   final MilkType milk;
@@ -130,11 +203,21 @@ class BottleFeed extends JournalEntry {
   JournalKind get kind => JournalKind.bottle;
 
   @override
-  Map<String, Object?> kindFields() => {'plannedMl': plannedMl, 'drunkMl': drunkMl, 'milk': milk.name};
+  Map<String, Object?> kindFields() => {
+    'plannedMl': plannedMl,
+    'drunkMl': drunkMl,
+    'milk': milk.name,
+  };
 }
 
 class SleepSession extends JournalEntry {
-  const SleepSession(super.meta, {required super.childId, required super.startedAt, super.endedAt, super.comment});
+  const SleepSession(
+    super.meta, {
+    required super.childId,
+    required super.startedAt,
+    super.endedAt,
+    super.comment,
+  });
 
   @override
   JournalKind get kind => JournalKind.sleep;
@@ -144,7 +227,15 @@ class SleepSession extends JournalEntry {
 }
 
 class DiaperChange extends JournalEntry {
-  const DiaperChange(super.meta, {required super.childId, required super.startedAt, super.comment, this.pee = false, this.stool = false, this.stoolAspect});
+  const DiaperChange(
+    super.meta, {
+    required super.childId,
+    required super.startedAt,
+    super.comment,
+    this.pee = false,
+    this.stool = false,
+    this.stoolAspect,
+  });
   final bool pee;
   final bool stool;
   final StoolAspect? stoolAspect;
@@ -153,11 +244,22 @@ class DiaperChange extends JournalEntry {
   JournalKind get kind => JournalKind.diaper;
 
   @override
-  Map<String, Object?> kindFields() => {'pee': pee, 'stool': stool, 'stoolAspect': stoolAspect?.name};
+  Map<String, Object?> kindFields() => {
+    'pee': pee,
+    'stool': stool,
+    'stoolAspect': stoolAspect?.name,
+  };
 }
 
 class TemperatureReading extends JournalEntry {
-  const TemperatureReading(super.meta, {required super.childId, required super.startedAt, super.comment, required this.celsius, this.method});
+  const TemperatureReading(
+    super.meta, {
+    required super.childId,
+    required super.startedAt,
+    super.comment,
+    required this.celsius,
+    this.method,
+  });
   final double celsius;
 
   /// rectale, axillaire, frontale…
@@ -174,7 +276,15 @@ class TemperatureReading extends JournalEntry {
 
 /// Prise de médicament (« donné par Maman à 20h05 »), éventuellement liée à un traitement.
 class MedicationDose extends JournalEntry {
-  const MedicationDose(super.meta, {required super.childId, required super.startedAt, super.comment, required this.name, required this.dose, this.treatmentId});
+  const MedicationDose(
+    super.meta, {
+    required super.childId,
+    required super.startedAt,
+    super.comment,
+    required this.name,
+    required this.dose,
+    this.treatmentId,
+  });
   final String name;
   final String dose;
   final String? treatmentId;
@@ -183,11 +293,20 @@ class MedicationDose extends JournalEntry {
   JournalKind get kind => JournalKind.medication;
 
   @override
-  Map<String, Object?> kindFields() => {'name': name, 'dose': dose, 'treatmentId': treatmentId};
+  Map<String, Object?> kindFields() => {
+    'name': name,
+    'dose': dose,
+    'treatmentId': treatmentId,
+  };
 }
 
 class JournalNote extends JournalEntry {
-  const JournalNote(super.meta, {required super.childId, required super.startedAt, super.comment});
+  const JournalNote(
+    super.meta, {
+    required super.childId,
+    required super.startedAt,
+    super.comment,
+  });
 
   @override
   JournalKind get kind => JournalKind.note;

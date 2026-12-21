@@ -20,15 +20,29 @@ abstract class GalleryCleaner {
 
 /// Un fichier en attente d'envoi.
 class UploadJob {
-  UploadJob({required this.mediaId, required this.localPath, required this.storagePath, this.attempts = 0});
+  UploadJob({
+    required this.mediaId,
+    required this.localPath,
+    required this.storagePath,
+    this.attempts = 0,
+  });
   final String mediaId;
   final String localPath;
   final String storagePath;
   int attempts;
 
-  Map<String, Object?> toJson() => {'mediaId': mediaId, 'localPath': localPath, 'storagePath': storagePath, 'attempts': attempts};
+  Map<String, Object?> toJson() => {
+    'mediaId': mediaId,
+    'localPath': localPath,
+    'storagePath': storagePath,
+    'attempts': attempts,
+  };
   factory UploadJob.fromJson(Map<String, dynamic> m) => UploadJob(
-      mediaId: m['mediaId'] as String, localPath: m['localPath'] as String, storagePath: m['storagePath'] as String, attempts: (m['attempts'] as num?)?.toInt() ?? 0);
+    mediaId: m['mediaId'] as String,
+    localPath: m['localPath'] as String,
+    storagePath: m['storagePath'] as String,
+    attempts: (m['attempts'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// Résultat d'un ajout : chemin local (relatif à [MediaStore.root]) et futur chemin en ligne.
@@ -47,7 +61,12 @@ class StoredMedia {
 ///  * Il est ensuite chiffré avec la clé de la famille puis envoyé ; la file
 ///    d'attente survit à la fermeture de l'app et reprend au retour du réseau.
 class MediaStore {
-  MediaStore({required this.root, required this.familyId, required this.cipher, required this.uploader});
+  MediaStore({
+    required this.root,
+    required this.familyId,
+    required this.cipher,
+    required this.uploader,
+  });
 
   /// Dossier privé de l'app (getApplicationSupportDirectory()/media).
   final Directory root;
@@ -60,7 +79,9 @@ class MediaStore {
   Future<List<UploadJob>> pending() async {
     if (!await _queueFile.exists()) return [];
     final raw = jsonDecode(await _queueFile.readAsString()) as List;
-    return raw.map((e) => UploadJob.fromJson((e as Map).cast<String, dynamic>())).toList();
+    return raw
+        .map((e) => UploadJob.fromJson((e as Map).cast<String, dynamic>()))
+        .toList();
   }
 
   Future<void> _save(List<UploadJob> jobs) async {
@@ -79,7 +100,8 @@ class MediaStore {
     await dest.parent.create(recursive: true);
     await source.copy(dest.path);
     final storagePath = 'families/$familyId/media/$id.enc';
-    final jobs = await pending()..add(UploadJob(mediaId: id, localPath: rel, storagePath: storagePath));
+    final jobs = await pending()
+      ..add(UploadJob(mediaId: id, localPath: rel, storagePath: storagePath));
     await _save(jobs);
     return StoredMedia(id, rel, storagePath);
   }
@@ -89,7 +111,9 @@ class MediaStore {
   /// Envoie ce qui attend. À appeler au démarrage et au retour du réseau.
   /// [onUploaded] permet de marquer la preuve comme envoyée dans Firestore.
   /// Renvoie le nombre de fichiers envoyés ; les échecs restent dans la file.
-  Future<int> processQueue({Future<void> Function(UploadJob job)? onUploaded}) async {
+  Future<int> processQueue({
+    Future<void> Function(UploadJob job)? onUploaded,
+  }) async {
     final jobs = await pending();
     final left = <UploadJob>[];
     var sent = 0;

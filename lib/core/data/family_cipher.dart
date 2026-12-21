@@ -18,7 +18,8 @@ class FamilyCipher {
   /// Format d'un contenu chiffré : version (1 octet) + nonce (12) + texte chiffré + tag (16).
   static const _version = 1;
 
-  static Future<FamilyCipher> generate() async => FamilyCipher(await _algo.newSecretKey());
+  static Future<FamilyCipher> generate() async =>
+      FamilyCipher(await _algo.newSecretKey());
 
   static FamilyCipher fromBytes(List<int> bytes) {
     if (bytes.length != 32) throw ArgumentError('Clé de famille invalide');
@@ -28,26 +29,42 @@ class FamilyCipher {
   Future<List<int>> keyBytes() => _key.extractBytes();
 
   /// Clé lisible pour la copie papier : groupes de 4 caractères en base32.
-  Future<String> recoveryText() async => _base32(await keyBytes()).replaceAllMapped(RegExp(r'.{4}'), (m) => '${m[0]} ').trim();
+  Future<String> recoveryText() async =>
+      _base32(await keyBytes())
+          .replaceAllMapped(RegExp(r'.{4}'), (m) => '${m[0]} ')
+          .trim();
 
-  static FamilyCipher fromRecoveryText(String text) => fromBytes(_unbase32(text.replaceAll(RegExp(r'[\s-]'), '').toUpperCase()));
+  static FamilyCipher fromRecoveryText(String text) =>
+      fromBytes(_unbase32(text.replaceAll(RegExp(r'[\s-]'), '').toUpperCase()));
 
   Future<Uint8List> encrypt(List<int> clear) async {
     final box = await _algo.encrypt(clear, secretKey: _key);
-    return Uint8List.fromList([_version, ...box.nonce, ...box.cipherText, ...box.mac.bytes]);
+    return Uint8List.fromList([
+      _version,
+      ...box.nonce,
+      ...box.cipherText,
+      ...box.mac.bytes,
+    ]);
   }
 
   /// Lève une exception si le contenu a été modifié ou si la clé est fausse.
   Future<List<int>> decrypt(List<int> data) async {
-    if (data.isEmpty || data[0] != _version || data.length < 1 + 12 + 16) throw const FormatException('Contenu chiffré illisible');
+    if (data.isEmpty || data[0] != _version || data.length < 1 + 12 + 16) {
+      throw const FormatException('Contenu chiffré illisible');
+    }
     final nonce = data.sublist(1, 13);
     final mac = Mac(data.sublist(data.length - 16));
     final cipherText = data.sublist(13, data.length - 16);
-    return _algo.decrypt(SecretBox(cipherText, nonce: nonce, mac: mac), secretKey: _key);
+    return _algo.decrypt(
+      SecretBox(cipherText, nonce: nonce, mac: mac),
+      secretKey: _key,
+    );
   }
 
-  Future<String> encryptText(String text) async => base64Encode(await encrypt(utf8.encode(text)));
-  Future<String> decryptText(String data) async => utf8.decode(await decrypt(base64Decode(data)));
+  Future<String> encryptText(String text) async =>
+      base64Encode(await encrypt(utf8.encode(text)));
+  Future<String> decryptText(String data) async =>
+      utf8.decode(await decrypt(base64Decode(data)));
 }
 
 const _b32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -72,7 +89,9 @@ List<int> _unbase32(String text) {
   var buffer = 0, bits = 0;
   for (final c in text.split('')) {
     final v = _b32.indexOf(c);
-    if (v < 0) throw const FormatException('Caractère invalide dans la clé de secours');
+    if (v < 0) {
+      throw const FormatException('Caractère invalide dans la clé de secours');
+    }
     buffer = (buffer << 5) | v;
     bits += 5;
     if (bits >= 8) {

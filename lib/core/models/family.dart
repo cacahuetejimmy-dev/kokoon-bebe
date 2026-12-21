@@ -5,16 +5,21 @@ enum ParentRole { maman, papa, parent, autre }
 
 extension ParentRoleLabel on ParentRole {
   String get label => switch (this) {
-        ParentRole.maman => 'Maman',
-        ParentRole.papa => 'Papa',
-        ParentRole.parent => 'Parent',
-        ParentRole.autre => 'Autre',
-      };
+    ParentRole.maman => 'Maman',
+    ParentRole.papa => 'Papa',
+    ParentRole.parent => 'Parent',
+    ParentRole.autre => 'Autre',
+  };
 }
 
 /// `families/{familyId}` : le foyer partagé par les deux parents.
 class Family {
-  const Family({required this.id, required this.name, required this.createdBy, required this.createdAt});
+  const Family({
+    required this.id,
+    required this.name,
+    required this.createdBy,
+    required this.createdAt,
+  });
 
   final String id;
   final String name;
@@ -22,18 +27,19 @@ class Family {
   final DateTime createdAt;
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'name': name,
-        'createdBy': createdBy,
-        'createdAt': writeDate(createdAt),
-      };
+    'id': id,
+    'name': name,
+    'createdBy': createdBy,
+    'createdAt': writeDate(createdAt),
+  };
 
   factory Family.fromMap(String id, Map<String, Object?> m) => Family(
-        id: id,
-        name: m['name'] as String? ?? '',
-        createdBy: m['createdBy'] as String? ?? '',
-        createdAt: readDate(m['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-      );
+    id: id,
+    name: m['name'] as String? ?? '',
+    createdBy: m['createdBy'] as String? ?? '',
+    createdAt:
+        readDate(m['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+  );
 }
 
 /// Parent (accès complet) ou invité (nounou, mamie, crèche : accès limité).
@@ -66,19 +72,26 @@ class GuestScope {
     return until != null && now.isBefore(until);
   }
 
-  GuestScope copyWith({List<String>? childIds, bool? transmissions, bool? treatments, Map<String, DateTime>? appointmentAccess}) => GuestScope(
-        childIds: childIds ?? this.childIds,
-        transmissions: transmissions ?? this.transmissions,
-        treatments: treatments ?? this.treatments,
-        appointmentAccess: appointmentAccess ?? this.appointmentAccess,
-      );
+  GuestScope copyWith({
+    List<String>? childIds,
+    bool? transmissions,
+    bool? treatments,
+    Map<String, DateTime>? appointmentAccess,
+  }) => GuestScope(
+    childIds: childIds ?? this.childIds,
+    transmissions: transmissions ?? this.transmissions,
+    treatments: treatments ?? this.treatments,
+    appointmentAccess: appointmentAccess ?? this.appointmentAccess,
+  );
 
   Map<String, Object?> toMap() => {
-        'childIds': childIds,
-        'transmissions': transmissions,
-        'treatments': treatments,
-        'appointmentAccess': appointmentAccess.map((k, v) => MapEntry(k, writeDate(v))),
-      };
+    'childIds': childIds,
+    'transmissions': transmissions,
+    'treatments': treatments,
+    'appointmentAccess': appointmentAccess.map(
+      (k, v) => MapEntry(k, writeDate(v)),
+    ),
+  };
 
   factory GuestScope.fromMap(Map<String, Object?>? m) {
     if (m == null) return const GuestScope();
@@ -135,26 +148,28 @@ class Member {
   String get label => displayName.isNotEmpty ? displayName : role.label;
 
   Map<String, Object?> toMap() => {
-        'uid': uid,
-        'displayName': displayName,
-        'role': role.name,
-        'color': colorValue,
-        'joinedAt': writeDate(joinedAt),
-        'kind': kind.name,
-        if (scope != null) 'scope': scope!.toMap(),
-        if (inviteCode != null) 'inviteCode': inviteCode,
-      };
+    'uid': uid,
+    'displayName': displayName,
+    'role': role.name,
+    'color': colorValue,
+    'joinedAt': writeDate(joinedAt),
+    'kind': kind.name,
+    if (scope != null) 'scope': scope!.toMap(),
+    if (inviteCode != null) 'inviteCode': inviteCode,
+  };
 
   factory Member.fromMap(String uid, Map<String, Object?> m) => Member(
-        uid: uid,
-        displayName: m['displayName'] as String? ?? '',
-        role: readEnum(ParentRole.values, m['role'], ParentRole.parent),
-        colorValue: readInt(m['color']) ?? 0xFF87A96B,
-        joinedAt: readDate(m['joinedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-        kind: readEnum(MemberKind.values, m['kind'], MemberKind.parent),
-        scope: m['scope'] is Map ? GuestScope.fromMap((m['scope'] as Map).cast<String, Object?>()) : null,
-        inviteCode: m['inviteCode'] as String?,
-      );
+    uid: uid,
+    displayName: m['displayName'] as String? ?? '',
+    role: readEnum(ParentRole.values, m['role'], ParentRole.parent),
+    colorValue: readInt(m['color']) ?? 0xFF87A96B,
+    joinedAt: readDate(m['joinedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    kind: readEnum(MemberKind.values, m['kind'], MemberKind.parent),
+    scope: m['scope'] is Map
+        ? GuestScope.fromMap((m['scope'] as Map).cast<String, Object?>())
+        : null,
+    inviteCode: m['inviteCode'] as String?,
+  );
 }
 
 /// `invites/{code}` : code d'invitation (second parent ou invité), valable 7 jours,
@@ -185,23 +200,26 @@ class Invite {
   bool isValidAt(DateTime now) => usedBy == null && now.isBefore(expiresAt);
 
   Map<String, Object?> toMap() => {
-        'familyId': familyId,
-        'createdBy': createdBy,
-        'expiresAt': writeDate(expiresAt),
-        'kind': kind.name,
-        'label': label,
-        if (scope != null) 'scope': scope!.toMap(),
-        'usedBy': usedBy,
-      };
+    'familyId': familyId,
+    'createdBy': createdBy,
+    'expiresAt': writeDate(expiresAt),
+    'kind': kind.name,
+    'label': label,
+    if (scope != null) 'scope': scope!.toMap(),
+    'usedBy': usedBy,
+  };
 
   factory Invite.fromMap(String code, Map<String, Object?> m) => Invite(
-        code: code,
-        familyId: m['familyId'] as String? ?? '',
-        createdBy: m['createdBy'] as String? ?? '',
-        expiresAt: readDate(m['expiresAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-        kind: readEnum(MemberKind.values, m['kind'], MemberKind.parent),
-        label: m['label'] as String? ?? '',
-        scope: m['scope'] is Map ? GuestScope.fromMap((m['scope'] as Map).cast<String, Object?>()) : null,
-        usedBy: m['usedBy'] as String?,
-      );
+    code: code,
+    familyId: m['familyId'] as String? ?? '',
+    createdBy: m['createdBy'] as String? ?? '',
+    expiresAt:
+        readDate(m['expiresAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    kind: readEnum(MemberKind.values, m['kind'], MemberKind.parent),
+    label: m['label'] as String? ?? '',
+    scope: m['scope'] is Map
+        ? GuestScope.fromMap((m['scope'] as Map).cast<String, Object?>())
+        : null,
+    usedBy: m['usedBy'] as String?,
+  );
 }
