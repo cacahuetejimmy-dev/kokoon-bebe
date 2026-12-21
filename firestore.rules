@@ -46,7 +46,8 @@ service cloud.firestore {
         // Créateur de la famille, ou personne qui rejoint avec un code valide
         // dont le type et le périmètre sont recopiés tels quels.
         allow create: if signedIn() && request.auth.uid == uid && (
-          (get(/databases/$(database)/documents/families/$(fid)).data.createdBy == request.auth.uid
+          // getAfter : la famille est créée dans le même lot que ce premier membre.
+          (getAfter(/databases/$(database)/documents/families/$(fid)).data.createdBy == request.auth.uid
             && request.resource.data.kind == 'parent')
           || (request.resource.data.inviteCode is string
             && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.familyId == fid

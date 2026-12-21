@@ -8,6 +8,7 @@ import '../agenda/appointment_screen.dart';
 import '../agenda/pediatric_builder.dart';
 import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
+import '../family/family_screen.dart';
 import '../../core/models/pediatric.dart';
 import '../questions/add_question_sheet.dart';
 
@@ -178,6 +179,11 @@ class _ChildHeader extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Famille et invitations',
+                  icon: const Icon(Icons.group_outlined),
+                  onPressed: () => openFamilyScreen(context),
                 ),
               ],
             ),

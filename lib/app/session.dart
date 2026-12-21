@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/data/draft_service.dart';
 import '../core/data/entity_repository.dart';
+import '../core/data/family_service.dart';
 import '../core/data/pending_write.dart';
 import '../core/models/child.dart';
 import '../core/models/entity.dart';
@@ -19,7 +20,14 @@ class AppSession {
     required this.drafts,
     required this.errors,
     DateTime Function()? clock,
+    this.signOut,
   }) : clock = clock ?? DateTime.now {
+    family = FamilyService(
+      firestore: firestore,
+      uid: me.uid,
+      errors: errors,
+      clock: this.clock,
+    );
     EntityRepository<T> repo<T extends Entity>(
       String c,
       EntityDecoder<T> d, [
@@ -48,6 +56,10 @@ class AppSession {
   final WriteErrorReporter errors;
   final DateTime Function() clock;
 
+  /// Déconnexion (absente en démo).
+  final Future<void> Function()? signOut;
+
+  late final FamilyService family;
   late final EntityRepository<Child> children;
   late final EntityRepository<Practitioner> practitioners;
   late final EntityRepository<Appointment> appointments;
