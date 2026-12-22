@@ -193,9 +193,9 @@ Future<void> openDemo(BuildContext context) async {
 /// Tient la démo et permet de passer de Maman à Papa ou à la nounou, sur les
 /// mêmes données partagées.
 class DemoHost extends StatefulWidget {
-  const DemoHost({super.key, required this.first, required this.onExit});
+  const DemoHost({super.key, required this.first, this.onExit});
   final AppSession first;
-  final VoidCallback onExit;
+  final VoidCallback? onExit;
 
   @override
   State<DemoHost> createState() => _DemoHostState();

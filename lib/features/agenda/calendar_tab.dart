@@ -152,12 +152,14 @@ class _CalendarTabState extends State<CalendarTab> {
               ),
             ),
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            heroTag: 'fab-cal',
-            onPressed: () => showEventSheet(context, data: data),
-            icon: const Icon(Icons.add),
-            label: const Text('Événement'),
-          ),
+          floatingActionButton: _month
+              ? null
+              : FloatingActionButton.extended(
+                  heroTag: 'fab-cal',
+                  onPressed: () => showEventSheet(context, data: data),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Événement'),
+                ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
             children: [

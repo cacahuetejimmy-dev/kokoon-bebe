@@ -5,9 +5,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'app/app.dart';
 import 'app/auth_gate.dart';
 import 'core/data/auth_gateway.dart';
+import 'features/settings/settings_screen.dart';
 import 'demo/demo_session.dart';
 import 'firebase_options.dart';
 
@@ -18,7 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final options = DefaultFirebaseOptions.currentPlatform;
   if (_demo || options == null) {
-    runApp(KokoonApp(session: await createDemoSession()));
+    runApp(DemoHost(first: await createDemoSession()));
     return;
   }
   await Firebase.initializeApp(options: options);
