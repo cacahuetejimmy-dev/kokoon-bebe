@@ -29,11 +29,21 @@ android {
         versionName = flutter.versionName
     }
 
+    // Clé fixe de la famille : chaque nouvel APK s'installe par-dessus le
+    // précédent (avec une clé générée à chaque build, Android refuse la mise à jour).
+    // Dépôt privé, application installée seulement sur les téléphones du foyer.
+    signingConfigs {
+        create("famille") {
+            storeFile = file("kokoon-family.jks")
+            storePassword = "kokoonfamille"
+            keyAlias = "kokoon"
+            keyPassword = "kokoonfamille"
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("famille")
         }
     }
 }
