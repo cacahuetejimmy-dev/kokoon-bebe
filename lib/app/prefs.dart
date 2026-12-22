@@ -61,6 +61,13 @@ class AppPrefs extends ChangeNotifier {
   bool get remindRdv => _p.getBool(_k('remindRdv')) ?? true;
   set remindRdv(bool v) => _setBool('remindRdv', v);
 
+  /// Vibrations de confirmation : 0 = aucune, 1 = légères, 2 = marquées.
+  int get haptics => _p.getInt(_k('haptics')) ?? 1;
+  set haptics(int v) {
+    _p.setInt(_k('haptics'), v);
+    notifyListeners();
+  }
+
   bool get animations => _p.getBool(_k('animations')) ?? true;
   set animations(bool v) => _setBool('animations', v);
 
@@ -74,11 +81,22 @@ class AppPrefs extends ChangeNotifier {
     sharp: sharpCorners,
     textScale: textScale,
     animations: animations,
+    depth: depth,
   );
+
+  bool get depth => _p.getBool(_k('depth')) ?? true;
+  set depth(bool v) => _setBool('depth', v);
 
   /// Remet l'apparence par défaut.
   void resetLook() {
-    for (final k in ['accent2', 'palette', 'font', 'sharp', 'textScale']) {
+    for (final k in [
+      'accent2',
+      'palette',
+      'font',
+      'sharp',
+      'textScale',
+      'depth',
+    ]) {
       _p.remove(_k(k));
     }
     notifyListeners();
@@ -107,6 +125,10 @@ class AppPrefs extends ChangeNotifier {
   KokoTone get kokoTone =>
       KokoTone.values[(_p.getInt(_k('kokoTone')) ?? 0).clamp(0, 2)];
   set kokoTone(KokoTone v) => _set('kokoTone', v.index);
+
+  /// Koko accompagne aussi les autres pages (bulle flottante).
+  bool get kokoFollow => _p.getBool(_k('kokoFollow')) ?? true;
+  set kokoFollow(bool v) => _setBool('kokoFollow', v);
 
   bool get kokoOnHome => _p.getBool(_k('kokoOnHome')) ?? true;
   set kokoOnHome(bool v) => _setBool('kokoOnHome', v);

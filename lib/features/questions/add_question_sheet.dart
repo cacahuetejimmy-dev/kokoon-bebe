@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
 import '../agenda/agenda_logic.dart';
 import 'frequent_questions.dart';
+import '../../app/haptics.dart';
 
 /// Ajout (ou modification) d'une question. Le texte est gardé en brouillon
 /// à chaque frappe : rien n'est perdu si l'app se ferme.
@@ -115,7 +116,9 @@ class _QuestionSheetState extends State<_QuestionSheet> {
       });
     }
     await s.drafts.discard(_draftKey);
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    Haptics.success(context);
+    Navigator.pop(context);
   }
 
   @override

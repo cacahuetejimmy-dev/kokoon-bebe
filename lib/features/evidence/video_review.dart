@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/media/playable.dart';
+import '../../app/haptics.dart';
 
 /// Ce que la personne décide après avoir revu sa vidéo.
 enum VideoReview { keep, retake }
@@ -171,8 +172,10 @@ class _VideoReviewScreenState extends State<VideoReviewScreen> {
                             foregroundColor: Colors.white,
                             minimumSize: const Size(48, 54),
                           ),
-                          onPressed: () =>
-                              Navigator.pop(context, VideoReview.keep),
+                          onPressed: () {
+                            Haptics.success(context);
+                            Navigator.pop(context, VideoReview.keep);
+                          },
                           icon: const Icon(Icons.check_circle),
                           label: const Text('Valider la vidéo'),
                         ),

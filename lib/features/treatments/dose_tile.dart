@@ -4,6 +4,7 @@ import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/treatment.dart';
 import '../family_data/family_data.dart';
+import '../../app/haptics.dart';
 
 /// Une prise à cocher. Cochée une fois, elle l'est pour toute la famille.
 class DoseTile extends StatelessWidget {
@@ -60,7 +61,10 @@ class DoseTile extends StatelessWidget {
             d.done ? Icons.check_circle : Icons.radio_button_unchecked,
             color: d.done ? KColors.sageDark : KColors.muted,
           ),
-          onPressed: () => markDose(context, d, given: !d.done),
+          onPressed: () {
+            if (!d.done) Haptics.success(context);
+            markDose(context, d, given: !d.done);
+          },
         ),
       ),
     );

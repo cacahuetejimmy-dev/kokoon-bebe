@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/journal.dart';
@@ -381,6 +382,7 @@ class _MealSheetState extends State<_MealSheet> {
         ),
       );
     }
+    Haptics.success(context);
     Navigator.pop(context);
   }
 
@@ -389,6 +391,7 @@ class _MealSheetState extends State<_MealSheet> {
     final s = SessionScope.of(context);
     final now = s.clock();
     if (current == null) {
+      Haptics.success(context);
       s.journal.create(
         FeedingSession(
           s.journal.newMeta(),
@@ -399,6 +402,7 @@ class _MealSheetState extends State<_MealSheet> {
       );
       return;
     }
+    Haptics.tap(context);
     final segs = [
       for (final g in current.segments)
         g.end == null
@@ -438,6 +442,7 @@ class _MealSheetState extends State<_MealSheet> {
               .toMap(),
       ],
     });
+    Haptics.done(context);
     Navigator.pop(context);
   }
 
@@ -690,11 +695,14 @@ class _DiaperSheetState extends State<_DiaperSheet> {
             height: 52,
             child: FilledButton(
               onPressed: _pee || _stool
-                  ? () => Navigator.pop(context, (
-                      _pee,
-                      _stool,
-                      _stool ? _aspect : null,
-                    ))
+                  ? () {
+                      Haptics.success(context);
+                      Navigator.pop(context, (
+                        _pee,
+                        _stool,
+                        _stool ? _aspect : null,
+                      ));
+                    }
                   : null,
               child: const Text('Noter'),
             ),

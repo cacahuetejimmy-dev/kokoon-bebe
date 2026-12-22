@@ -7,6 +7,7 @@ import '../agenda/agenda_logic.dart';
 import '../agenda/pediatric_builder.dart';
 import 'add_question_sheet.dart';
 import 'frequent_questions.dart';
+import '../koko/koko_help.dart';
 
 /// La boîte à questions pour le pédiatre, partagée entre les deux parents.
 class QuestionsScreen extends StatefulWidget {
@@ -32,7 +33,10 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
         int count(QuestionStatus st) =>
             o.questions.where((q) => q.status == st).length;
         return Scaffold(
-          appBar: AppBar(title: const Text('Boîte à questions')),
+          appBar: AppBar(
+            title: const Text('Boîte à questions'),
+            actions: const [KokoHelpButton(HelpTopic.questions)],
+          ),
           floatingActionButton: FloatingActionButton.extended(
             heroTag: 'fab-questions',
             backgroundColor: KColors.accent,

@@ -7,6 +7,7 @@ import '../../core/models/family.dart';
 import '../../core/models/treatment.dart';
 import '../family_data/family_data.dart';
 import 'month_summary.dart';
+import '../koko/koko_help.dart';
 
 const _weekdays = [
   'Lundi',
@@ -83,6 +84,7 @@ class CareTab extends StatelessWidget {
                   icon: const Icon(Icons.bar_chart),
                   label: const Text('Bilan du mois'),
                 ),
+                KokoHelpButton(HelpTopic.garde),
               ],
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(52),

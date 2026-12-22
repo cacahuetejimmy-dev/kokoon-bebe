@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kokoon_widget_label">Kokoon · Aujourd\'hui</string>
+    <string name="kokoon_widget_description">Garde du jour, heure de départ, prochain RDV et prises</string>
+</resources>

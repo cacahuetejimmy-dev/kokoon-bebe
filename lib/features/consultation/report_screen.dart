@@ -16,6 +16,7 @@ import '../agenda/pediatric_builder.dart';
 import 'answer_sheet.dart';
 import 'consultation_screen.dart';
 import 'measure_sheet.dart';
+import '../../app/haptics.dart';
 
 /// Ouvre le compte-rendu d'un RDV (à compléter ou déjà validé).
 Future<void> openReport(BuildContext context, String appointmentId) =>
@@ -104,6 +105,7 @@ class ReportScreen extends StatelessWidget {
                     .ignore();
               }
               final messenger = ScaffoldMessenger.of(context);
+              Haptics.done(context);
               Navigator.of(context).popUntil((route) => route.isFirst);
               if (!r.validated) {
                 messenger.showSnackBar(

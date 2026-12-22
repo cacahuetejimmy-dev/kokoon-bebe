@@ -8,6 +8,7 @@ import '../consultation/consultation_screen.dart';
 import '../questions/add_question_sheet.dart';
 import '../questions/questions_screen.dart';
 import 'pediatric_builder.dart';
+import '../../app/haptics.dart';
 
 /// Mémo automatique des RDV avec vaccin (expérience d'Elodie).
 const vaccinePrep = [
@@ -244,6 +245,7 @@ Future<void> _delete(
     ),
   );
   if (ok != true || !context.mounted) return;
+  Haptics.warn(context);
   final s = SessionScope.of(context);
   final moved = [
     for (final q in qs)

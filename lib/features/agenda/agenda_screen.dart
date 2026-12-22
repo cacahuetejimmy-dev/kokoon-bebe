@@ -8,6 +8,7 @@ import 'calendar_tab.dart';
 import 'care_tab.dart';
 import 'pediatric_builder.dart';
 import 'month_summary.dart';
+import '../koko/koko_help.dart';
 
 /// Onglet Agenda : rendez-vous, calendrier familial, garde.
 class AgendaScreen extends StatefulWidget {
@@ -213,6 +214,7 @@ class _AppointmentsTab extends StatelessWidget {
                 icon: const Icon(Icons.bar_chart),
                 label: const Text('Bilan du mois'),
               ),
+              KokoHelpButton(HelpTopic.rdv),
             ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(52),

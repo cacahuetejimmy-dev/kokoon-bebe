@@ -26,6 +26,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rappels et assistant'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      150,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.enterText(find.byType(TextField), 'Plume');
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));

@@ -170,8 +170,12 @@ class KLook {
     this.sharp = false,
     this.textScale = 1,
     this.animations = true,
+    this.depth = true,
   });
   final bool animations;
+
+  /// Cartes en relief (ombre douce) plutôt qu'à plat.
+  final bool depth;
   final String palette;
   final Color? accent;
   final KFont? font;
@@ -191,10 +195,11 @@ class KLook {
       other.font == font &&
       other.sharp == sharp &&
       other.textScale == textScale &&
-      other.animations == animations;
+      other.animations == animations &&
+      other.depth == depth;
   @override
   int get hashCode =>
-      Object.hash(palette, accent, font, sharp, textScale, animations);
+      Object.hash(palette, accent, font, sharp, textScale, animations, depth);
 }
 
 ThemeData kokoonTheme([KLook look = const KLook()]) {
@@ -236,11 +241,18 @@ ThemeData kokoonTheme([KLook look = const KLook()]) {
     cardTheme: CardThemeData(
       color: p.card,
       surfaceTintColor: Colors.transparent,
-      elevation: 0,
+      elevation: look.depth ? 4 : 0,
+      shadowColor: look.depth
+          ? (KColors.dark ? Colors.black : p.ink).withValues(
+              alpha: KColors.dark ? 0.6 : 0.22,
+            )
+          : null,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(r),
-        side: BorderSide(color: p.line),
+        side: BorderSide(
+          color: look.depth ? p.line.withValues(alpha: 0.5) : p.line,
+        ),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(

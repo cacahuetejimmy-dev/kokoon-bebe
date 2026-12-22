@@ -4,6 +4,7 @@ import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
 import '../family_data/family_data.dart';
+import '../../app/haptics.dart';
 
 /// Question toute prête, conseillée pour une tranche d'âge (en mois).
 class FrequentQuestion {
@@ -259,6 +260,7 @@ class _FrequentSheetState extends State<_FrequentSheet> {
         ),
       );
     }
+    Haptics.success(context);
     Navigator.pop(context, _picked.length);
   }
 

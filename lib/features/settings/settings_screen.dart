@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/app.dart';
+import '../../app/haptics.dart';
 import '../../app/person_pill.dart';
 import '../../app/prefs.dart';
 import '../../demo/demo_session.dart';
@@ -9,6 +10,10 @@ import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../dossier/child_sheet.dart';
 import '../reminders/reminder_service.dart';
+import '../widgets/home_widget_sync.dart';
+
+import 'package:home_widget/home_widget.dart';
+
 import '../welcome/welcome.dart';
 
 /// Réglages de la personne : couleur, taille du texte, menu, assistant.
@@ -135,7 +140,37 @@ class SettingsScreen extends StatelessWidget {
                     selected: {p.sharpCorners},
                     onSelectionChanged: (v) => p.sharpCorners = v.first,
                   ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Cartes en relief'),
+                    subtitle: const Text('Ombre douce sous chaque carte'),
+                    value: p.depth,
+                    onChanged: (v) => p.depth = v,
+                  ),
                   const SizedBox(height: 8),
+                  const SectionLabel('Vibrations'),
+                  const SizedBox(height: 6),
+                  SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: 0, label: Text('Aucune')),
+                      ButtonSegment(value: 1, label: Text('Légères')),
+                      ButtonSegment(value: 2, label: Text('Marquées')),
+                    ],
+                    selected: {p.haptics},
+                    onSelectionChanged: (v) {
+                      p.haptics = v.first;
+                      Haptics.success(context);
+                    },
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 8),
+                    child: Text(
+                      'Le téléphone vibre quand une action est validée : '
+                      'prise cochée, repas noté, RDV terminé…',
+                      style: TextStyle(color: KColors.muted, fontSize: 12),
+                    ),
+                  ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Animations'),
@@ -328,12 +363,55 @@ class _AssistantTabState extends State<_AssistantTab> {
               label: const Text('Tester une notification'),
             ),
           ),
+        if (HomeWidgetSync.supported) ...[
+          const SizedBox(height: 16),
+          const SectionLabel('Widget écran d’accueil'),
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 6),
+            child: Text(
+              'Garde du jour (qui dépose, qui récupère, heure de départ), '
+              'prochain RDV et prises, sans ouvrir l’appli.',
+              style: TextStyle(color: KColors.muted),
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: () async {
+              Haptics.tap(context);
+              final ok = await HomeWidget.isRequestPinWidgetSupported();
+              if (ok == true) {
+                await HomeWidget.requestPinWidget(
+                  qualifiedAndroidName:
+                      'fr.kokoonbebe.kokoon_bebe.KokoonWidget',
+                );
+              } else if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Appui long sur l’écran d’accueil > Widgets > Kokoon.',
+                    ),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.widgets_outlined),
+            label: const Text('Ajouter le widget'),
+          ),
+        ],
         const Divider(height: 28),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Afficher l’assistant sur l’accueil'),
           value: p.kokoOnHome,
           onChanged: (v) => p.kokoOnHome = v,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('L’assistant me suit sur les pages'),
+          subtitle: const Text(
+            'Il se déplace sur Questions, RDV et Dossier et propose une action',
+          ),
+          value: p.kokoFollow,
+          onChanged: (v) => p.kokoFollow = v,
         ),
         const SizedBox(height: 8),
         TextField(

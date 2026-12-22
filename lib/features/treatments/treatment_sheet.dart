@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/treatment.dart';
+import '../../app/haptics.dart';
 
 /// Ajouter ou modifier un traitement : médicament, dose, moments, qui donne,
 /// durée.
@@ -110,6 +111,7 @@ class _TreatmentSheetState extends State<_TreatmentSheet> {
         'notes': notes.isEmpty ? null : notes,
       });
     }
+    Haptics.success(context);
     Navigator.pop(context);
   }
 

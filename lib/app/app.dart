@@ -4,10 +4,13 @@ import '../features/agenda/agenda_screen.dart';
 import '../features/consultation/consultation_screen.dart';
 import '../features/dossier/dossier_screen.dart';
 import '../features/guest/guest_home.dart';
+import '../features/koko/koko_buddy.dart';
 import '../features/home/home_screen.dart';
 import '../features/questions/questions_screen.dart';
 import '../features/sos/sos_screen.dart';
 import '../features/reminders/reminder_sync.dart';
+import '../features/widgets/home_widget_sync.dart';
+import 'haptics.dart';
 import 'prefs.dart';
 import 'session.dart';
 import 'theme.dart';
@@ -174,8 +177,31 @@ class _Shell extends StatefulWidget {
   State<_Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<_Shell> {
+class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
   String _tab = 'home';
+
+  /// Glissement de la page quand on change d'onglet (-1 gauche, 1 droite).
+  late final _slide = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+  double _dir = 0;
+
+  void _go(List<String> order, String to) {
+    if (to == _tab) return;
+    final a = order.indexOf(_tab), b = order.indexOf(to);
+    _dir = a < 0 || b < 0 ? 0 : (b > a ? 1 : -1);
+    Haptics.tap(context);
+    setState(() => _tab = to);
+    if (SessionScope.of(context).prefs.animations) _slide.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -284,17 +310,19 @@ class _ShellState extends State<_Shell> {
       final d = t.$3;
       return Expanded(
         child: InkResponse(
-          onTap: () => setState(() => _tab = t.$1),
+          onTap: () => _go([for (final t in tabs) t.$1], t.$1),
           child: Semantics(
             selected: selected,
             button: true,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 3,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutBack,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: selected ? 16 : 12,
+                    vertical: selected ? 4 : 3,
                   ),
                   decoration: BoxDecoration(
                     color: selected
@@ -304,9 +332,17 @@ class _ShellState extends State<_Shell> {
                         : null,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: IconTheme(
-                    data: IconThemeData(color: KColors.ink, size: 24),
-                    child: selected ? (d.selectedIcon ?? d.icon) : d.icon,
+                  child: AnimatedScale(
+                    scale: selected ? 1.3 : 1,
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutBack,
+                    child: IconTheme(
+                      data: IconThemeData(
+                        color: selected ? KColors.accent : KColors.ink,
+                        size: 22,
+                      ),
+                      child: selected ? (d.selectedIcon ?? d.icon) : d.icon,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -332,8 +368,36 @@ class _ShellState extends State<_Shell> {
     return Scaffold(
       body: Stack(
         children: [
-          IndexedStack(index: index, children: [for (final t in tabs) t.$2]),
+          GestureDetector(
+            // Glisser à gauche / à droite pour passer d'un onglet à l'autre.
+            onHorizontalDragEnd: (e) {
+              final v = e.primaryVelocity ?? 0;
+              if (v.abs() < 500) return;
+              final next = index + (v < 0 ? 1 : -1);
+              if (next < 0 || next >= tabs.length) return;
+              _go([for (final t in tabs) t.$1], tabs[next].$1);
+            },
+            child: AnimatedBuilder(
+              animation: _slide,
+              builder: (context, child) {
+                final t = Curves.easeOutCubic.transform(_slide.value);
+                return Opacity(
+                  opacity: 0.4 + 0.6 * t,
+                  child: FractionalTranslation(
+                    translation: Offset(_dir * 0.12 * (1 - t), 0),
+                    child: child,
+                  ),
+                );
+              },
+              child: IndexedStack(
+                index: index,
+                children: [for (final t in tabs) t.$2],
+              ),
+            ),
+          ),
+          Positioned.fill(child: KokoBuddy(page: tabs[index].$1)),
           Offstage(child: ReminderSync(demo: widget.demo)),
+          Offstage(child: HomeWidgetSync(demo: widget.demo)),
         ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,

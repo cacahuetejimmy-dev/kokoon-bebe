@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/person_pill.dart';
+import '../../app/reveal.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
@@ -39,7 +40,7 @@ class HomeScreen extends StatelessWidget {
               builder: (context, o, pending) {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
-                  children: [
+                  children: revealAll([
                     _ChildHeader(kids: kids, pending: pending),
                     const SizedBox(height: 14),
                     if (kids
@@ -94,7 +95,7 @@ class HomeScreen extends StatelessWidget {
                           trailing: const Icon(Icons.chevron_right),
                         ),
                       ),
-                  ],
+                  ]),
                 );
               },
             );

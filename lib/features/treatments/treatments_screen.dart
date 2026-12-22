@@ -7,6 +7,7 @@ import '../../core/models/treatment.dart';
 import '../family_data/family_data.dart';
 import 'dose_tile.dart';
 import 'treatment_sheet.dart';
+import '../koko/koko_help.dart';
 
 Future<void> openTreatments(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => const TreatmentsScreen()));
@@ -31,7 +32,10 @@ class _TreatmentsScreenState extends State<TreatmentsScreen> {
           final name = data.child(childId)?.firstName ?? '';
           final today = DateTime(data.now.year, data.now.month, data.now.day);
           return Scaffold(
-            appBar: AppBar(title: Text('Traitements · $name')),
+            appBar: AppBar(
+              title: Text('Traitements · $name'),
+              actions: const [KokoHelpButton(HelpTopic.traitements)],
+            ),
             floatingActionButton: childId == null
                 ? null
                 : FloatingActionButton.extended(

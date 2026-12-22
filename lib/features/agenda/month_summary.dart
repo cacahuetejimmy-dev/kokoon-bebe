@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
 import '../../core/models/treatment.dart';
 import '../family_data/family_data.dart';
+import '../koko/koko_help.dart';
 
 /// Chiffres d'un mois pour un enfant : jours de garde par personne,
 /// RDV par type, événements du calendrier.
@@ -145,7 +146,10 @@ class _MonthSummaryScreenState extends State<MonthSummaryScreen> {
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Bilan du mois')),
+      appBar: AppBar(
+        title: const Text('Bilan du mois'),
+        actions: const [KokoHelpButton(HelpTopic.bilan)],
+      ),
       body: ValueListenableBuilder<String?>(
         valueListenable: s.selectedChildId,
         builder: (context, childId, _) => FamilyDataBuilder(
