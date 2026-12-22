@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/childcare.dart';
+import '../../core/models/family.dart';
 import '../../core/models/treatment.dart';
 import '../family_data/family_data.dart';
 
@@ -201,7 +202,12 @@ class CareTab extends StatelessWidget {
     int weekday,
   ) async {
     final s = SessionScope.of(context);
-    final updated = await showModalBottomSheet<CareDay>(
+    final members = await s.family
+        .watchMembers(s.familyId)
+        .first
+        .catchError((_) => <Member>[]);
+    if (!context.mounted) return;
+    final updated = await showModalBottomSheet<(CareDay, Set<int>)>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -209,11 +215,15 @@ class CareTab extends StatelessWidget {
       builder: (_) => _DaySheet(
         weekday: weekday,
         day: days[weekday]!,
-        people: ['Maman', 'Papa', 'Mamie', 'Nounou', s.me.label],
+        days: days,
+        people: carePeople(members, s.me),
       ),
     );
     if (updated != null) {
-      saveCarePlan(s, childId, plan, {...days, weekday: updated});
+      saveCarePlan(s, childId, plan, {
+        ...days,
+        for (final d in {weekday, ...updated.$2}) d: updated.$1,
+      });
     }
   }
 }
@@ -267,14 +277,44 @@ class _DayCard extends StatelessWidget {
   }
 }
 
+/// Personnes proposées pour déposer / récupérer : chaque membre une seule
+/// fois, sous son prénom (« Jimy » remplace « Papa » s'il s'est déclaré papa).
+List<String> carePeople(List<Member> members, Member me) {
+  final all = {
+    for (final m in [me, ...members]) m.uid: m,
+  }.values.toList();
+  final out = <String>[];
+  void add(String name) {
+    final n = name.trim();
+    if (n.isEmpty) return;
+    if (out.any((o) => o.toLowerCase() == n.toLowerCase())) return;
+    out.add(n);
+  }
+
+  for (final role in [ParentRole.maman, ParentRole.papa]) {
+    final m = all.where((x) => x.isParent && x.role == role).firstOrNull;
+    add(m?.label ?? role.label);
+  }
+  for (final m in all) {
+    add(m.label);
+  }
+  bool has(String word) =>
+      out.any((o) => o.toLowerCase().contains(word.toLowerCase()));
+  if (!has('mamie')) add('Mamie');
+  if (!has('nounou')) add('Nounou');
+  return out;
+}
+
 class _DaySheet extends StatefulWidget {
   const _DaySheet({
     required this.weekday,
     required this.day,
+    required this.days,
     required this.people,
   });
   final int weekday;
   final CareDay day;
+  final Map<int, CareDay> days;
   final List<String> people;
   @override
   State<_DaySheet> createState() => _DaySheetState();
@@ -286,6 +326,27 @@ class _DaySheetState extends State<_DaySheet> {
   late String? _pickBy = widget.day.pickBy;
   late int _drop = widget.day.dropMinutes ?? 8 * 60 + 30;
   late int _pick = widget.day.pickMinutes ?? 17 * 60 + 30;
+
+  /// Autres jours qui recevront la même organisation.
+  final Set<int> _alsoDays = {};
+
+  /// Jour précédent (en remontant la semaine) où l'enfant est gardé.
+  (int, CareDay)? get _previous {
+    for (var i = 1; i < 7; i++) {
+      final d = (widget.weekday - 1 - i) % 7 + 1;
+      final day = widget.days[d];
+      if (day != null && day.away) return (d, day);
+    }
+    return null;
+  }
+
+  void _copy(CareDay d) => setState(() {
+    _keeper = d.keeper;
+    _dropBy = d.dropBy;
+    _pickBy = d.pickBy;
+    _drop = d.dropMinutes ?? _drop;
+    _pick = d.pickMinutes ?? _pick;
+  });
 
   Future<int?> _time(int m) async {
     final t = await showTimePicker(
@@ -319,6 +380,17 @@ class _DaySheetState extends State<_DaySheet> {
             _weekdays[widget.weekday - 1],
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
           ),
+          if (_previous case (final pd, final prev)?) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _copy(prev),
+              icon: const Icon(Icons.content_copy, size: 18),
+              label: Text(
+                'Comme ${_weekdays[pd - 1].toLowerCase()} : ${prev.keeper.label}, '
+                '${hm(prev.dropMinutes)}–${hm(prev.pickMinutes)}',
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           const SectionLabel('Qui garde'),
           Wrap(
@@ -362,12 +434,37 @@ class _DaySheetState extends State<_DaySheet> {
             ),
             _people(_pickBy, (p) => setState(() => _pickBy = p)),
           ],
+          const SizedBox(height: 14),
+          const SectionLabel('Pareil pour les autres jours'),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              ActionChip(
+                label: const Text('Lun → ven'),
+                onPressed: () => setState(
+                  () => _alsoDays
+                    ..clear()
+                    ..addAll([1, 2, 3, 4, 5]..remove(widget.weekday)),
+                ),
+              ),
+              for (var d = 1; d <= 7; d++)
+                if (d != widget.weekday)
+                  FilterChip(
+                    label: Text(_weekdays[d - 1].substring(0, 3)),
+                    selected: _alsoDays.contains(d),
+                    onSelected: (v) => setState(
+                      () => v ? _alsoDays.add(d) : _alsoDays.remove(d),
+                    ),
+                  ),
+            ],
+          ),
           const SizedBox(height: 18),
           SizedBox(
             height: 52,
             child: FilledButton(
-              onPressed: () => Navigator.pop(
-                context,
+              onPressed: () => Navigator.pop(context, (
                 away
                     ? CareDay(
                         keeper: _keeper,
@@ -377,8 +474,13 @@ class _DaySheetState extends State<_DaySheet> {
                         pickMinutes: _pick,
                       )
                     : const CareDay(),
+                _alsoDays,
+              )),
+              child: Text(
+                _alsoDays.isEmpty
+                    ? 'Enregistrer'
+                    : 'Enregistrer pour ${_alsoDays.length + 1} jours',
               ),
-              child: const Text('Enregistrer'),
             ),
           ),
         ],
