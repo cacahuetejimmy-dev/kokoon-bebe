@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
+import '../../core/models/family.dart';
 import '../agenda/agenda_logic.dart';
 import '../agenda/appointment_screen.dart';
 import '../agenda/pediatric_builder.dart';
@@ -382,6 +383,11 @@ class _ReportReminders extends StatelessWidget {
           final a = o.byId(r.id);
           if (a == null) continue;
           final running = r.inProgress;
+          final other = r.meta.createdBy != s.me.uid;
+          if (running && other) {
+            cards.add(_LiveConsultation(report: r, appointment: a, o: o));
+            continue;
+          }
           cards.add(
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -432,6 +438,81 @@ class _ReportReminders extends StatelessWidget {
           );
         }
         return Column(children: cards);
+      },
+    );
+  }
+}
+
+/// L'autre parent est au cabinet : ne pas appeler, mais lui glisser une
+/// question qui apparaît dans sa liste, sans sonnerie.
+class _LiveConsultation extends StatelessWidget {
+  const _LiveConsultation({
+    required this.report,
+    required this.appointment,
+    required this.o,
+  });
+  final ConsultationReport report;
+  final Appointment appointment;
+  final PediatricOverview o;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    return StreamBuilder<List<Member>>(
+      stream: s.family.watchMembers(s.familyId),
+      builder: (context, snap) {
+        final who =
+            (snap.data ?? const <Member>[])
+                .where((m) => m.uid == report.meta.createdBy)
+                .firstOrNull
+                ?.label ??
+            'L’autre parent';
+        final start = report.startedAt ?? s.clock();
+        final mins = s.clock().difference(start).inMinutes;
+        final asked = askedDuring(o, appointment).length;
+        final open = o.openFor(appointment).length;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Card(
+            color: KColors.ink,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$who est en consultation · évitez d’appeler',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                  Text(
+                    'Depuis $mins min · $asked question${asked > 1 ? 's' : ''} posée${asked > 1 ? 's' : ''}, $open à poser',
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => showQuestionSheet(
+                        context,
+                        overview: o,
+                        childId: appointment.childId,
+                        targetAppointmentId: appointment.id,
+                      ),
+                      icon: const Icon(Icons.bolt),
+                      label: const Text('Glisser une question en direct'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
       },
     );
   }

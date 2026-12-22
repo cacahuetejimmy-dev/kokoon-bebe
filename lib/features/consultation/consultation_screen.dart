@@ -327,7 +327,14 @@ class _QuestionsStepState extends State<_QuestionsStep> {
     final recording =
         widget.report.consent == RecordingConsent.accepted &&
         (_mic == _Mic.on || _mic == _Mic.starting);
-    final open = o.openFor(a);
+    final start = widget.report.startedAt;
+    // Questions glissées en direct par l'autre parent : en tête de liste.
+    bool live(PediatricQuestion q) =>
+        start != null &&
+        q.meta.createdAt.isAfter(start) &&
+        q.meta.createdBy != s.me.uid;
+    final open = [...o.openFor(a)]
+      ..sort((x, y) => (live(y) ? 1 : 0) - (live(x) ? 1 : 0));
     final asked = askedDuring(o, a);
     final e = _elapsed(s.clock());
     final mm = e.inMinutes.toString().padLeft(2, '0');
@@ -407,7 +414,22 @@ class _QuestionsStepState extends State<_QuestionsStep> {
           for (final q in open)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: _AskCard(question: q, appointment: a),
+              child: live(q)
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          '⚡ En direct, envoyée pendant la consultation',
+                          style: TextStyle(
+                            color: KColors.important,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
+                        ),
+                        _AskCard(question: q, appointment: a),
+                      ],
+                    )
+                  : _AskCard(question: q, appointment: a),
             ),
           if (asked.isNotEmpty) ...[
             const SizedBox(height: 10),
