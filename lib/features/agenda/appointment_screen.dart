@@ -52,7 +52,25 @@ class AppointmentScreen extends StatelessWidget {
         final qs = o.openFor(a);
         final pro = o.practitionerOf(a);
         return Scaffold(
-          appBar: AppBar(title: const Text('Fiche du RDV')),
+          appBar: AppBar(
+            title: const Text('Fiche du RDV'),
+            actions: [
+              PopupMenuButton<String>(
+                tooltip: 'Plus',
+                onSelected: (v) => _delete(context, a, qs),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.delete_outline),
+                      title: Text('Supprimer ce RDV'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
@@ -195,6 +213,64 @@ class AppointmentScreen extends StatelessWidget {
 /// « Qui accompagne ? » : confier le RDV à la nounou ou à mamie. Elle voit
 /// alors ce RDV et ses questions (jamais le reste du dossier) jusqu'au
 /// lendemain, ou jusqu'à la validation du compte-rendu.
+/// Supprime un RDV saisi par erreur, en double ou inutile.
+/// Les questions rattachées repassent sur « Prochain pédiatre ».
+/// Récupérable : « Annuler » juste après, ou la corbeille de l'app.
+Future<void> _delete(
+  BuildContext context,
+  Appointment a,
+  List<PediatricQuestion> qs,
+) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Supprimer ce RDV ?'),
+      content: Text(
+        qs.isEmpty
+            ? 'Erreur de saisie, doublon ou RDV inutile : il disparaît de l’agenda.'
+            : 'Il disparaît de l’agenda. ${qs.length} question${qs.length > 1 ? 's' : ''} rattachée${qs.length > 1 ? 's' : ''} repasse${qs.length > 1 ? 'nt' : ''} sur « Prochain pédiatre ».',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text('Garder'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: KColors.alert),
+          onPressed: () => Navigator.pop(c, true),
+          child: const Text('Supprimer'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final s = SessionScope.of(context);
+  final moved = [
+    for (final q in qs)
+      if (q.appointmentId == a.id) q,
+  ];
+  for (final q in moved) {
+    s.questions.update(q, {'appointmentId': null});
+  }
+  s.appointments.softDelete(a);
+  final messenger = ScaffoldMessenger.of(context);
+  Navigator.of(context).pop();
+  messenger.showSnackBar(
+    SnackBar(
+      content: const Text('RDV supprimé.'),
+      action: SnackBarAction(
+        label: 'Annuler',
+        onPressed: () {
+          s.appointments.restore(a);
+          for (final q in moved) {
+            s.questions.update(q, {'appointmentId': a.id});
+          }
+        },
+      ),
+    ),
+  );
+}
+
 class _Escort extends StatelessWidget {
   const _Escort({required this.appointment});
   final Appointment appointment;

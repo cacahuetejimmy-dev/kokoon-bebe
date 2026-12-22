@@ -10,6 +10,7 @@ import '../../core/models/treatment.dart';
 import '../family_data/family_data.dart';
 import 'appointment_screen.dart';
 import 'event_sheet.dart';
+import 'month_summary.dart';
 
 /// Une ligne du calendrier familial : un RDV ou un événement, un jour donné.
 class CalendarItem {
@@ -144,6 +145,13 @@ class _CalendarTabState extends State<CalendarTab> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Agenda'),
+            actions: [
+              TextButton.icon(
+                onPressed: () => openMonthSummary(context),
+                icon: const Icon(Icons.bar_chart),
+                label: const Text('Bilan du mois'),
+              ),
+            ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(52),
               child: Padding(

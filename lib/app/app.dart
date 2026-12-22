@@ -310,13 +310,16 @@ class _ShellState extends State<_Shell> {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  d.label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: KColors.ink,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    d.label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: KColors.ink,
+                    ),
                   ),
                 ),
               ],

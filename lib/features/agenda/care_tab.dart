@@ -6,6 +6,7 @@ import '../../core/models/childcare.dart';
 import '../../core/models/family.dart';
 import '../../core/models/treatment.dart';
 import '../family_data/family_data.dart';
+import 'month_summary.dart';
 
 const _weekdays = [
   'Lundi',
@@ -76,6 +77,13 @@ class CareTab extends StatelessWidget {
           return Scaffold(
             appBar: AppBar(
               title: const Text('Agenda'),
+              actions: [
+                TextButton.icon(
+                  onPressed: () => openMonthSummary(context),
+                  icon: const Icon(Icons.bar_chart),
+                  label: const Text('Bilan du mois'),
+                ),
+              ],
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(52),
                 child: Padding(

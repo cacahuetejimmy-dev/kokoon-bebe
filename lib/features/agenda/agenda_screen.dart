@@ -7,6 +7,7 @@ import 'appointment_screen.dart';
 import 'calendar_tab.dart';
 import 'care_tab.dart';
 import 'pediatric_builder.dart';
+import 'month_summary.dart';
 
 /// Onglet Agenda : rendez-vous, calendrier familial, garde.
 class AgendaScreen extends StatefulWidget {
@@ -206,6 +207,13 @@ class _AppointmentsTab extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Agenda'),
+            actions: [
+              TextButton.icon(
+                onPressed: () => openMonthSummary(context),
+                icon: const Icon(Icons.bar_chart),
+                label: const Text('Bilan du mois'),
+              ),
+            ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(52),
               child: Padding(
