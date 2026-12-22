@@ -11,7 +11,6 @@ import '../agenda/pediatric_builder.dart';
 import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
 import '../agenda/care_tab.dart';
-import '../dossier/child_sheet.dart';
 import '../journal/journal_card.dart';
 import '../koko/koko_card.dart';
 import '../settings/settings_screen.dart';
@@ -39,7 +38,7 @@ class HomeScreen extends StatelessWidget {
             return PediatricBuilder(
               builder: (context, o, pending) {
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
                   children: [
                     _ChildHeader(kids: kids, pending: pending),
                     const SizedBox(height: 14),
@@ -188,12 +187,6 @@ class _ChildHeader extends StatelessWidget {
                         onTap: () => s.selectedChildId.value = k.id,
                       ),
                     ),
-                  ActionChip(
-                    avatar: const Icon(Icons.add, size: 18),
-                    label: const Text('Enfant'),
-                    shape: StadiumBorder(side: BorderSide(color: KColors.line)),
-                    onPressed: () => showChildSheet(context),
-                  ),
                 ],
               ),
             ),
@@ -675,6 +668,7 @@ class _CareTodayCard extends StatelessWidget {
         builder: (context, data) {
           if (childId == null) return const SizedBox.shrink();
           final day = data.careDay(childId, data.now);
+          if (!careCardVisible(day, data.now)) return const SizedBox.shrink();
           final reminder = data.planOf(childId)?.leaveReminderMinutes ?? 40;
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),

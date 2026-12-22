@@ -12,6 +12,7 @@ enum JournalKind {
   temperature,
   medication,
   note,
+  meal,
 }
 
 enum Breast { left, right }
@@ -144,6 +145,15 @@ sealed class JournalEntry extends Entity {
           name: m['name'] as String? ?? '',
           dose: m['dose'] as String? ?? '',
           treatmentId: m['treatmentId'] as String?,
+        );
+      case JournalKind.meal:
+        return SolidMeal(
+          meta,
+          childId: childId,
+          startedAt: startedAt,
+          comment: comment,
+          food: m['food'] as String? ?? '',
+          amount: m['amount'] as String?,
         );
       case JournalKind.note:
         return JournalNote(
@@ -313,4 +323,26 @@ class JournalNote extends JournalEntry {
 
   @override
   Map<String, Object?> kindFields() => const {};
+}
+
+/// Vrai repas (diversification) : ce qui a été mangé et la quantité.
+class SolidMeal extends JournalEntry {
+  const SolidMeal(
+    super.meta, {
+    required super.childId,
+    required super.startedAt,
+    super.comment,
+    required this.food,
+    this.amount,
+  });
+  final String food;
+
+  /// « Tout », « La moitié », « Un peu », « Refusé ».
+  final String? amount;
+
+  @override
+  JournalKind get kind => JournalKind.meal;
+
+  @override
+  Map<String, Object?> kindFields() => {'food': food, 'amount': amount};
 }

@@ -34,9 +34,12 @@ Future<SharedPreferences> _prefs() async {
 /// en mémoire remplie d'exemples (Lou, 4 mois, et sa grande sœur Emma).
 /// Sert pour la démo web tant que le projet Firebase n'existe pas.
 /// Avec [asGuest], la session est celle de la nounou (Sarah).
-Future<AppSession> createDemoSession({bool asGuest = false}) async {
+Future<AppSession> createDemoSession({
+  bool asGuest = false,
+  DateTime Function()? clock,
+}) async {
   final db = FakeFirebaseFirestore();
-  final now = DateTime.now();
+  final now = (clock ?? DateTime.now)();
   const familyId = 'demo';
   final me = Member(
     uid: 'maman',
@@ -52,6 +55,7 @@ Future<AppSession> createDemoSession({bool asGuest = false}) async {
     drafts: DraftService(await _prefs()),
     errors: WriteErrorReporter(),
     ai: DemoAi(),
+    clock: clock,
   );
 
   EntityMeta meta(String id, {String by = 'maman', DateTime? at}) =>

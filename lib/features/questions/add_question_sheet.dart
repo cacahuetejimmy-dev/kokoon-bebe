@@ -4,6 +4,7 @@ import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
 import '../agenda/agenda_logic.dart';
+import 'frequent_questions.dart';
 
 /// Ajout (ou modification) d'une question. Le texte est gardé en brouillon
 /// à chaque frappe : rien n'est perdu si l'app se ferme.
@@ -166,6 +167,25 @@ class _QuestionSheetState extends State<_QuestionSheet> {
                 hintText: 'Ex. Il respire bruyamment la nuit, est-ce normal ?',
               ),
             ),
+            if (widget.editing == null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final nav = Navigator.of(context);
+                    final n = await showFrequentQuestions(
+                      context,
+                      childId: widget.childId,
+                      existing: widget.overview.questions,
+                    );
+                    if (n != null && n > 0 && _text.text.trim().isEmpty) {
+                      nav.pop();
+                    }
+                  },
+                  icon: const Icon(Icons.playlist_add_check, size: 20),
+                  label: const Text('Choisir parmi les questions fréquentes'),
+                ),
+              ),
             const SizedBox(height: 14),
             const Text('Thème', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),

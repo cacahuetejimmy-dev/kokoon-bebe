@@ -273,8 +273,59 @@ class _ShellState extends State<_Shell> {
         ),
       ),
     ];
+    // « Consulter » n'est plus un onglet : gros bouton rond au centre.
+    tabs.removeWhere((t) => t.$1 == 'consult');
     var index = tabs.indexWhere((t) => t.$1 == _tab);
     if (index < 0) index = 0;
+    final half = (tabs.length + 1) ~/ 2;
+    Widget item(int i) {
+      final t = tabs[i];
+      final selected = i == index;
+      final d = t.$3;
+      return Expanded(
+        child: InkResponse(
+          onTap: () => setState(() => _tab = t.$1),
+          child: Semantics(
+            selected: selected,
+            button: true,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? KColors.accent.withValues(
+                            alpha: KColors.dark ? 0.45 : 0.16,
+                          )
+                        : null,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: IconTheme(
+                    data: IconThemeData(color: KColors.ink, size: 24),
+                    child: selected ? (d.selectedIcon ?? d.icon) : d.icon,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  d.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: KColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: Stack(
         children: [
@@ -282,16 +333,57 @@ class _ShellState extends State<_Shell> {
           Offstage(child: ReminderSync(demo: widget.demo)),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: (i) {
-          if (tabs[i].$1 == 'consult') {
-            startConsultationFromShortcut(context);
-            return;
-          }
-          setState(() => _tab = tabs[i].$1);
-        },
-        destinations: [for (final t in tabs) t.$3],
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 76,
+              height: 76,
+              child: FloatingActionButton(
+                heroTag: 'consulter',
+                shape: const CircleBorder(),
+                elevation: 4,
+                backgroundColor: KColors.alert,
+                foregroundColor: KColors.dark ? KColors.cream : Colors.white,
+                tooltip: 'Consulter',
+                onPressed: () => startConsultationFromShortcut(context),
+                child: const Icon(Icons.mic, size: 38),
+              ),
+            ),
+            const SizedBox(height: 2),
+            GestureDetector(
+              onTap: () => startConsultationFromShortcut(context),
+              child: Text(
+                'Consulter',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: KColors.alert,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomAppBar(
+        color: KColors.card,
+        surfaceTintColor: Colors.transparent,
+        height: 72,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 6,
+        child: Row(
+          children: [
+            for (var i = 0; i < half; i++) item(i),
+            const SizedBox(width: 92),
+            for (var i = half; i < tabs.length; i++) item(i),
+            // Même nombre de cases de chaque côté pour un bouton bien centré.
+            if (tabs.length.isOdd) const Spacer(),
+          ],
+        ),
       ),
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
@@ -28,8 +30,14 @@ class JournalCard extends StatelessWidget {
             .whereType<SleepSession>()
             .where((e) => e.endedAt == null)
             .firstOrNull;
+        final feeding = mine
+            .whereType<FeedingSession>()
+            .where((e) => e.endedAt == null)
+            .firstOrNull;
         final meals = today
-            .where((e) => e is BottleFeed || e is FeedingSession)
+            .where(
+              (e) => e is BottleFeed || e is FeedingSession || e is SolidMeal,
+            )
             .length;
         final changes = today.whereType<DiaperChange>().length;
         var sleep = Duration.zero;
@@ -39,7 +47,9 @@ class JournalCard extends StatelessWidget {
           if (b.isAfter(a)) sleep += b.difference(a);
         }
         final lastMeal = mine
-            .where((e) => e is BottleFeed || e is FeedingSession)
+            .where(
+              (e) => e is BottleFeed || e is FeedingSession || e is SolidMeal,
+            )
             .firstOrNull;
         final summary = [
           '$meals repas',
@@ -59,7 +69,14 @@ class JournalCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
                   child: Row(
                     children: [
-                      _Big('🍼', 'Repas', () => _meal(context)),
+                      _Big(
+                        '🍼',
+                        feeding == null
+                            ? 'Repas'
+                            : 'Tétée ${_clock(feeding.totalAt(now))}',
+                        () => _meal(context),
+                        highlight: feeding != null,
+                      ),
                       _Big(
                         sleeping == null ? '😴' : '🌞',
                         sleeping == null
@@ -125,12 +142,16 @@ class JournalCard extends StatelessWidget {
     );
   }
 
+  static String _clock(Duration d) =>
+      '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
   static String _ago(Duration d) => d.inMinutes < 60
       ? '${d.inMinutes} min'
       : '${d.inHours} h ${(d.inMinutes % 60).toString().padLeft(2, '0')}';
 
   static String _emoji(JournalEntry e) => switch (e) {
     BottleFeed() || FeedingSession() => '🍼',
+    SolidMeal() => '🥣',
     SleepSession() => '😴',
     DiaperChange() => '🧷',
     TemperatureReading() => '🌡️',
@@ -156,6 +177,8 @@ class JournalCard extends StatelessWidget {
         TemperatureReading(:final celsius) =>
           '${celsius.toStringAsFixed(1).replaceAll('.', ',')} °C',
         MedicationDose(:final name, :final dose) => '$name · $dose',
+        SolidMeal(:final food, :final amount) =>
+          'Repas · $food${amount == null ? '' : ' ($amount)'}',
         JournalNote(:final comment) => comment ?? 'Note',
       } +
       (e.comment != null && e is! JournalNote ? ' · ${e.comment}' : '');
@@ -310,16 +333,35 @@ class _MealSheet extends StatefulWidget {
   State<_MealSheet> createState() => _MealSheetState();
 }
 
+enum _Meal { tetee, biberon, repas }
+
 class _MealSheetState extends State<_MealSheet> {
-  bool _bottle = true;
+  _Meal _type = _Meal.biberon;
   int _ml = 120;
-  Breast _breast = Breast.left;
-  int _minutes = 10;
+  final _food = TextEditingController();
+  String? _amount = 'Tout';
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    // Le chrono se met à jour chaque seconde pendant une tétée.
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _type == _Meal.tetee) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _food.dispose();
+    super.dispose();
+  }
 
   void _save() {
     final s = SessionScope.of(context);
     final now = s.clock();
-    if (_bottle) {
+    if (_type == _Meal.biberon) {
       s.journal.create(
         BottleFeed(
           s.journal.newMeta(),
@@ -329,91 +371,256 @@ class _MealSheetState extends State<_MealSheet> {
         ),
       );
     } else {
-      final start = now.subtract(Duration(minutes: _minutes));
       s.journal.create(
-        FeedingSession(
+        SolidMeal(
           s.journal.newMeta(),
           childId: widget.childId,
-          startedAt: start,
-          endedAt: now,
-          segments: [FeedingSegment(breast: _breast, start: start, end: now)],
+          startedAt: now,
+          food: _food.text.trim().isEmpty ? 'Repas' : _food.text.trim(),
+          amount: _amount,
         ),
       );
     }
     Navigator.pop(context);
   }
 
+  // Tétée : un document « en cours » partagé, mis à jour à chaque changement.
+  void _startBreast(Breast b, FeedingSession? current) {
+    final s = SessionScope.of(context);
+    final now = s.clock();
+    if (current == null) {
+      s.journal.create(
+        FeedingSession(
+          s.journal.newMeta(),
+          childId: widget.childId,
+          startedAt: now,
+          segments: [FeedingSegment(breast: b, start: now)],
+        ),
+      );
+      return;
+    }
+    final segs = [
+      for (final g in current.segments)
+        g.end == null
+            ? FeedingSegment(breast: g.breast, start: g.start, end: now)
+            : g,
+      FeedingSegment(breast: b, start: now),
+    ];
+    s.journal.update(current, {
+      'segments': [for (final g in segs) g.toMap()],
+    });
+  }
+
+  void _pause(FeedingSession current) {
+    final s = SessionScope.of(context);
+    final now = s.clock();
+    s.journal.update(current, {
+      'segments': [
+        for (final g in current.segments)
+          (g.end == null
+                  ? FeedingSegment(breast: g.breast, start: g.start, end: now)
+                  : g)
+              .toMap(),
+      ],
+    });
+  }
+
+  void _finish(FeedingSession current) {
+    final s = SessionScope.of(context);
+    final now = s.clock();
+    s.journal.update(current, {
+      'endedAt': now,
+      'segments': [
+        for (final g in current.segments)
+          (g.end == null
+                  ? FeedingSegment(breast: g.breast, start: g.start, end: now)
+                  : g)
+              .toMap(),
+      ],
+    });
+    Navigator.pop(context);
+  }
+
+  static String _mmss(Duration d) =>
+      '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  Widget _breastFeeding(BuildContext context) {
+    final s = SessionScope.of(context);
+    return StreamBuilder<List<JournalEntry>>(
+      stream: s.journal.watchItems(),
+      builder: (context, snap) {
+        final now = s.clock();
+        final current = (snap.data ?? const <JournalEntry>[])
+            .whereType<FeedingSession>()
+            .where((e) => e.childId == widget.childId && e.endedAt == null)
+            .firstOrNull;
+        final active = current?.segments
+            .where((g) => g.end == null)
+            .firstOrNull;
+        Widget side(Breast b, String label) {
+          final on = active?.breast == b;
+          final total = current?.breastAt(b, now) ?? Duration.zero;
+          return Expanded(
+            child: SizedBox(
+              height: 110,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: on ? KColors.accent : KColors.card,
+                  foregroundColor: on ? Colors.white : KColors.ink,
+                  side: BorderSide(color: KColors.accent, width: 2),
+                ),
+                onPressed: on ? null : () => _startBreast(b, current),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(label),
+                    const SizedBox(height: 4),
+                    Text(
+                      _mmss(total),
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    if (on)
+                      const Text('en cours', style: TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              current == null
+                  ? 'Touchez le sein pour lancer le chrono'
+                  : 'Tétée · ${_mmss(current.totalAt(now))}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                side(Breast.left, 'Sein gauche'),
+                const SizedBox(width: 12),
+                side(Breast.right, 'Sein droit'),
+              ],
+            ),
+            if (current != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: active == null ? null : () => _pause(current),
+                      icon: const Icon(Icons.pause),
+                      label: const Text('Pause'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () => _finish(current),
+                      icon: const Icon(Icons.check),
+                      label: const Text('Terminer'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Le chrono continue si vous fermez l’appli, et l’autre '
+                'parent le voit.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: KColors.muted, fontSize: 12),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          20 + MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<bool>(
+            SegmentedButton<_Meal>(
               showSelectedIcon: false,
               segments: const [
-                ButtonSegment(value: true, label: Text('Biberon')),
-                ButtonSegment(value: false, label: Text('Tétée')),
+                ButtonSegment(value: _Meal.tetee, label: Text('Tétée')),
+                ButtonSegment(value: _Meal.biberon, label: Text('Biberon')),
+                ButtonSegment(value: _Meal.repas, label: Text('Vrai repas')),
               ],
-              selected: {_bottle},
-              onSelectionChanged: (v) => setState(() => _bottle = v.first),
+              selected: {_type},
+              onSelectionChanged: (v) => setState(() => _type = v.first),
             ),
             const SizedBox(height: 14),
-            if (_bottle) ...[
-              Text(
-                '$_ml ml bus',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
+            if (_type == _Meal.tetee)
+              _breastFeeding(context)
+            else ...[
+              if (_type == _Meal.biberon) ...[
+                Text(
+                  '$_ml ml bus',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Slider(
+                  value: _ml.toDouble(),
+                  min: 10,
+                  max: 300,
+                  divisions: 29,
+                  label: '$_ml ml',
+                  onChanged: (v) => setState(() => _ml = v.round()),
+                ),
+              ] else ...[
+                TextField(
+                  controller: _food,
+                  decoration: const InputDecoration(
+                    labelText: 'Ce qu’il a mangé',
+                    hintText: 'Purée carottes, compote…',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final a in ['Tout', 'La moitié', 'Un peu', 'Refusé'])
+                      ChoiceChip(
+                        label: Text(a),
+                        selected: _amount == a,
+                        onSelected: (_) => setState(() => _amount = a),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  onPressed: _save,
+                  child: const Text('Noter'),
                 ),
               ),
-              Slider(
-                value: _ml.toDouble(),
-                min: 10,
-                max: 300,
-                divisions: 29,
-                label: '$_ml ml',
-                onChanged: (v) => setState(() => _ml = v.round()),
-              ),
-            ] else ...[
-              Wrap(
-                spacing: 6,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final (b, l) in [
-                    (Breast.left, 'Sein gauche'),
-                    (Breast.right, 'Sein droit'),
-                  ])
-                    ChoiceChip(
-                      label: Text(l),
-                      selected: _breast == b,
-                      onSelected: (_) => setState(() => _breast = b),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final m in [5, 10, 15, 20, 30])
-                    ChoiceChip(
-                      label: Text('$m min'),
-                      selected: _minutes == m,
-                      onSelected: (_) => setState(() => _minutes = m),
-                    ),
-                ],
-              ),
             ],
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 52,
-              child: FilledButton(onPressed: _save, child: const Text('Noter')),
-            ),
           ],
         ),
       ),

@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "fr.kokoonbebe.kokoon_bebe"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // flutter_local_notifications et androidx.core 1.19
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

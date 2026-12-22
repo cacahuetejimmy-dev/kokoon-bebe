@@ -7,6 +7,7 @@ import '../../app/prefs.dart';
 import '../../demo/demo_session.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import '../dossier/child_sheet.dart';
 import '../reminders/reminder_service.dart';
 import '../welcome/welcome.dart';
 
@@ -227,6 +228,18 @@ class SettingsScreen extends StatelessWidget {
                     title: const Text('Dossier'),
                     value: p.showDossier,
                     onChanged: (v) => p.showDossier = v,
+                  ),
+                  const SizedBox(height: 12),
+                  const SectionLabel('Enfants'),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.child_care_outlined),
+                    title: const Text('Ajouter un enfant'),
+                    subtitle: const Text(
+                      'Aussi possible depuis l’onglet Dossier',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showChildSheet(context),
                   ),
                 ],
               ),

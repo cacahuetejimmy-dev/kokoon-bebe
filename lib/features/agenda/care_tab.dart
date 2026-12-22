@@ -490,6 +490,14 @@ class _DaySheetState extends State<_DaySheet> {
 }
 
 // Utilisé par l'accueil : résumé de la garde du jour.
+/// L'encart « Garde aujourd'hui » disparaît de l'accueil une fois l'heure
+/// de récupération passée (le bébé est rentré, l'info ne sert plus).
+bool careCardVisible(CareDay d, DateTime now) {
+  final pick = d.pickMinutes;
+  if (!d.away || pick == null) return true;
+  return now.hour * 60 + now.minute < pick;
+}
+
 String careSummary(CareDay d, int reminder) {
   if (!d.away) return 'À la maison aujourd’hui';
   final leave = leaveAt(d, reminder);

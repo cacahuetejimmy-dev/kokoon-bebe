@@ -6,6 +6,7 @@ import '../../core/models/pediatric.dart';
 import '../agenda/agenda_logic.dart';
 import '../agenda/pediatric_builder.dart';
 import 'add_question_sheet.dart';
+import 'frequent_questions.dart';
 
 /// La boîte à questions pour le pédiatre, partagée entre les deux parents.
 class QuestionsScreen extends StatefulWidget {
@@ -72,6 +73,33 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                 onSelectionChanged: (v) => setState(() => _tab = v.first),
               ),
               const SizedBox(height: 12),
+              if (_tab == QuestionStatus.pending)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: () async {
+                      final n = await showFrequentQuestions(
+                        context,
+                        childId: s.selectedChildId.value!,
+                        existing: o.questions,
+                      );
+                      if (n != null && n > 0 && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '$n question${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}.',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.playlist_add_check),
+                    label: const Text('Questions fréquentes, prêtes à cocher'),
+                  ),
+                ),
               if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(24),
