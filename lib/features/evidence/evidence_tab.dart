@@ -12,6 +12,8 @@ import '../../core/models/pediatric.dart';
 import 'evidence_service.dart';
 import 'evidence_viewer.dart';
 import 'video_review.dart';
+import '../../app/koko_snack.dart';
+import '../agenda/pediatric_builder.dart';
 
 /// Preuves d'un enfant : photos, vidéos, sons. Ce qui est pris ici ne va
 /// jamais dans la galerie du téléphone.
@@ -100,15 +102,69 @@ class _EvidenceTabState extends State<EvidenceTab> {
                 ),
               )
             else
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 6,
-                crossAxisSpacing: 6,
-                children: [
-                  for (final e in items) _Thumb(evidence: e, all: items),
-                ],
+              // Rangées par RDV : chaque preuve dit pour quel RDV elle est.
+              PediatricBuilder(
+                builder: (context, o, _) {
+                  final groups = <String?, List<ClinicalEvidence>>{};
+                  for (final e in items) {
+                    final id = o.byId(e.appointmentId) == null
+                        ? null
+                        : e.appointmentId;
+                    groups.putIfAbsent(id, () => []).add(e);
+                  }
+                  final keys = groups.keys.toList()
+                    ..sort((a, b) {
+                      if (a == null) return 1;
+                      if (b == null) return -1;
+                      return o
+                          .byId(b)!
+                          .scheduledAt
+                          .compareTo(o.byId(a)!.scheduledAt);
+                    });
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final k in keys) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 6),
+                          child: Row(
+                            children: [
+                              Icon(
+                                k == null
+                                    ? Icons.event_busy_outlined
+                                    : Icons.event_available,
+                                size: 18,
+                                color: KColors.accent,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  k == null
+                                      ? 'Sans RDV (${groups[k]!.length})'
+                                      : '${evidenceRdvLabel(o.byId(k)!, o.whoOf(o.byId(k)!))} (${groups[k]!.length})',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        GridView.count(
+                          crossAxisCount: 3,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 6,
+                          crossAxisSpacing: 6,
+                          children: [
+                            for (final e in groups[k]!)
+                              _Thumb(evidence: e, all: items),
+                          ],
+                        ),
+                      ],
+                    ],
+                  );
+                },
               ),
           ],
         );
@@ -174,7 +230,7 @@ class _EvidenceTabState extends State<EvidenceTab> {
         return;
       }
       messenger.showSnackBar(
-        SnackBar(
+        KokoSnackBar(
           content: Text(
             e == null
                 ? 'Fichier trop lourd pour être gardé ici.'
@@ -183,7 +239,7 @@ class _EvidenceTabState extends State<EvidenceTab> {
         ),
       );
     } catch (err) {
-      messenger.showSnackBar(SnackBar(content: Text('$err')));
+      messenger.showSnackBar(KokoSnackBar(content: Text('$err')));
     }
   }
 
@@ -246,7 +302,7 @@ class _EvidenceTabState extends State<EvidenceTab> {
     );
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        KokoSnackBar(
           duration: Duration(seconds: 6),
           content: Text(
             'Copie rangée dans Kokoon. Vous pouvez supprimer l’original de votre galerie.',
@@ -361,6 +417,10 @@ class _NoteDialogState extends State<_NoteDialog> {
   );
 }
 
+/// « RDV du 9 janv. · Dr Martin » (ou « RDV imprévu … »).
+String evidenceRdvLabel(Appointment a, String who) =>
+    'RDV du ${frDayShort(a.scheduledAt)} · $who';
+
 class _Thumb extends StatelessWidget {
   const _Thumb({required this.evidence, required this.all});
   final ClinicalEvidence evidence;
@@ -406,8 +466,14 @@ class _Thumb extends StatelessWidget {
                 color: Colors.black45,
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Text(
-                  frDayShort(e.capturedAt),
-                  style: const TextStyle(color: Colors.white, fontSize: 11),
+                  '${frDayShort(e.capturedAt)} · ${frTime(e.capturedAt)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),

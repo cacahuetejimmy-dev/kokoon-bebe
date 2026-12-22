@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../app/session.dart';
+import '../agenda/agenda_logic.dart';
+import '../agenda/pediatric_builder.dart';
+import 'evidence_tab.dart';
 import '../../core/media/playable.dart';
 import '../../core/models/evidence.dart';
 import 'evidence_service.dart';
@@ -21,6 +24,9 @@ class EvidenceViewer extends StatefulWidget {
 
 class _EvidenceViewerState extends State<EvidenceViewer> {
   late int _i = widget.index;
+
+  /// RDV choisi pendant la visionneuse ('' = aucun), avant mise à jour.
+  final _rdv = <String, String>{};
   late final _pages = PageController(initialPage: widget.index);
 
   @override
@@ -68,6 +74,37 @@ class _EvidenceViewerState extends State<EvidenceViewer> {
           Container(
             width: double.infinity,
             color: Colors.black,
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+            child: PediatricBuilder(
+              builder: (context, o, _) {
+                final id = _rdv[e.id] ?? e.appointmentId;
+                final a = id == null || id.isEmpty ? null : o.byId(id);
+                return TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    alignment: Alignment.centerLeft,
+                  ),
+                  onPressed: () async {
+                    final id = await _attach(context, e, o);
+                    if (id != null && mounted) setState(() => _rdv[e.id] = id);
+                  },
+                  icon: Icon(
+                    a == null
+                        ? Icons.event_busy_outlined
+                        : Icons.event_available,
+                  ),
+                  label: Text(
+                    a == null
+                        ? 'Rattacher à un RDV'
+                        : '${evidenceRdvLabel(a, o.whoOf(a))} · changer',
+                  ),
+                );
+              },
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            color: Colors.black,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: Text(
               [
@@ -83,6 +120,56 @@ class _EvidenceViewerState extends State<EvidenceViewer> {
       ),
     );
   }
+}
+
+/// Choisir le RDV que concerne la preuve (à venir ou passé).
+Future<String?> _attach(
+  BuildContext context,
+  ClinicalEvidence e,
+  PediatricOverview o,
+) async {
+  final s = SessionScope.of(context);
+  final list = [
+    ...o.upcoming,
+    ...o.past.take(6),
+  ].where((a) => a.childId == e.childId).toList();
+  final picked = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              'Cette preuve concerne quel RDV ?',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+          ),
+          for (final a in list)
+            ListTile(
+              leading: Icon(
+                a.id == e.appointmentId
+                    ? Icons.check_circle
+                    : Icons.event_outlined,
+              ),
+              title: Text(evidenceRdvLabel(a, o.whoOf(a))),
+              subtitle: Text(o.reasonOf(a)),
+              onTap: () => Navigator.pop(c, a.id),
+            ),
+          ListTile(
+            leading: const Icon(Icons.event_busy_outlined),
+            title: const Text('Aucun RDV'),
+            onTap: () => Navigator.pop(c, ''),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (picked == null) return null;
+  s.evidence.update(e, {'appointmentId': picked.isEmpty ? null : picked});
+  return picked;
 }
 
 class _Media extends StatefulWidget {

@@ -12,6 +12,7 @@ import '../ai/consultation_ai.dart';
 import '../agenda/pediatric_builder.dart';
 import '../family_data/family_data.dart';
 import 'journal_digest.dart';
+import '../../app/koko_snack.dart';
 
 Future<void> openPrepSummary(BuildContext context, String appointmentId) =>
     Navigator.of(context).push(
@@ -39,7 +40,7 @@ class _PrepSummaryScreenState extends State<PrepSummaryScreen> {
     final messenger = ScaffoldMessenger.of(context);
     if (ai == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('L’IA n’est pas activée.')),
+        KokoSnackBar(content: Text('L’IA n’est pas activée.')),
       );
       return;
     }
@@ -53,7 +54,7 @@ class _PrepSummaryScreenState extends State<PrepSummaryScreen> {
       Haptics.success(context);
       setState(() => _ai = r);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(aiErrorText(e))));
+      messenger.showSnackBar(KokoSnackBar(content: Text(aiErrorText(e))));
     }
   }
 

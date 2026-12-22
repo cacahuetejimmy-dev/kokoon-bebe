@@ -16,7 +16,11 @@ class WidgetContent {
     required this.leave,
     required this.rdv,
     required this.doses,
+    required this.baby,
   });
+
+  /// « Le mot de bébé » : la phrase fun du petit widget.
+  final String baby;
   final String title;
   final String care;
   final String leave;
@@ -29,6 +33,7 @@ class WidgetContent {
     'kk_leave': leave,
     'kk_rdv': rdv,
     'kk_doses': doses,
+    'kk_baby': baby,
   };
 }
 
@@ -67,14 +72,35 @@ WidgetContent widgetContent(FamilyData data, String childId, DateTime now) {
         ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
   final rdv = next.isEmpty
       ? 'Aucun RDV prévu'
-      : 'RDV ${frDayShort(next.first.scheduledAt)} ${frTime(next.first.scheduledAt)} · ${data.practitionerOf(next.first)?.name ?? 'Pédiatre'}';
+      : 'RDV ${frDayShort(next.first.scheduledAt)} ${frTime(next.first.scheduledAt)} · ${next.first.whoLabel(data.practitionerOf(next.first))}';
 
   final todo = data.dosesOn(childId, today).where((d) => !d.done).toList();
   final doses = todo.isEmpty
       ? 'Aucune prise à donner aujourd’hui'
       : '${todo.length} prise${todo.length > 1 ? 's' : ''} à donner · prochaine ${frTime(todo.first.due)} ${todo.first.treatment.medication}';
 
+  final name = kid?.firstName ?? 'Bébé';
+  final todayCare = data.careDay(childId, today);
+  final pickToday = todayCare.pickMinutes;
+  final String baby;
+  if (todayCare.away && pickToday != null && mins < pickToday) {
+    baby =
+        'Ce soir, c’est ${todayCare.pickBy ?? 'quelqu’un'} qui vient me chercher '
+        '${todayCare.keeper == Giver.creche ? 'à la crèche ' : 'chez ${todayCare.keeper.label.toLowerCase()} '}'
+        'à ${hm(pickToday)} ! 🎉';
+  } else if (day.away) {
+    baby =
+        'Demain, ${day.dropBy ?? 'on'} me dépose '
+        '${day.keeper == Giver.creche ? 'à la crèche' : 'chez ${day.keeper.label.toLowerCase()}'}'
+        '${day.dropMinutes == null ? '' : ' à ${hm(day.dropMinutes)}'}. Bonne nuit ! 🌙';
+  } else if (label == 'Demain') {
+    baby = 'Demain, je reste avec vous à la maison ! 🏡';
+  } else {
+    baby = 'Aujourd’hui, je reste avec vous à la maison ! 🏡';
+  }
+
   return WidgetContent(
+    baby: '$name : « $baby »',
     title: kid == null ? 'Kokoon Bébé' : 'Kokoon · ${kid.firstName}',
     care: care,
     leave: leave,
@@ -88,8 +114,11 @@ class HomeWidgetSync extends StatelessWidget {
   const HomeWidgetSync({super.key, required this.demo});
   final bool demo;
 
+  /// Coupé pendant les tests (aucun widget natif à piloter).
+  static bool disabled = false;
+
   static bool get supported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !disabled && !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   Widget build(BuildContext context) {
@@ -117,9 +146,15 @@ class HomeWidgetSync extends StatelessWidget {
       for (final e in m.entries) {
         await HomeWidget.saveWidgetData<String>(e.key, e.value);
       }
-      await HomeWidget.updateWidget(
-        qualifiedAndroidName: 'fr.kokoonbebe.kokoon_bebe.KokoonWidget',
-      );
+      for (final w in [
+        'KokoonWidget',
+        'KokoonQuickWidget',
+        'KokoonBabyWidget',
+      ]) {
+        await HomeWidget.updateWidget(
+          qualifiedAndroidName: 'fr.kokoonbebe.kokoon_bebe.$w',
+        );
+      }
     } catch (_) {
       // Pas de widget posé, ou plateforme sans widget : rien à faire.
     }

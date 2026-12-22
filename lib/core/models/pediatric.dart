@@ -383,3 +383,18 @@ class GrowthMeasurement extends Entity {
         appointmentId: m['appointmentId'] as String?,
       );
 }
+
+const unplannedPlaces = ['Médecin de garde', 'Urgences', 'Autre'];
+
+extension AppointmentWhere on Appointment {
+  /// Lieu d'un RDV imprévu hors pédiatre (« Médecin de garde », « Urgences »,
+  /// « Autre »), lu dans le motif ; null sinon.
+  String? get unplannedPlace {
+    final parts = (reasonDetail ?? '').split(' · ');
+    if (parts.length < 2 || parts.first != 'RDV imprévu') return null;
+    return unplannedPlaces.contains(parts[1]) ? parts[1] : null;
+  }
+
+  /// Nom affiché du soignant : praticien, sinon lieu de l'imprévu.
+  String whoLabel(Practitioner? p) => p?.name ?? unplannedPlace ?? 'Pédiatre';
+}

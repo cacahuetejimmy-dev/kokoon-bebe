@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/agenda/agenda_screen.dart';
@@ -6,15 +9,18 @@ import '../features/dossier/dossier_screen.dart';
 import '../features/guest/guest_home.dart';
 import '../features/koko/koko_buddy.dart';
 import '../features/home/home_screen.dart';
+import '../features/journal/journal_card.dart';
 import '../features/questions/questions_screen.dart';
 import '../features/sos/sos_screen.dart';
 import '../features/reminders/reminder_sync.dart';
+import '../features/welcome/demo_tour.dart';
 import '../features/widgets/home_widget_sync.dart';
 import 'haptics.dart';
 import 'stethoscope_icon.dart';
 import 'prefs.dart';
 import 'session.dart';
 import 'theme.dart';
+import 'koko_snack.dart';
 
 class KokoonApp extends StatelessWidget {
   const KokoonApp({super.key, required this.session, this.onExitDemo});
@@ -181,6 +187,9 @@ class _Shell extends StatefulWidget {
 class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
   String _tab = 'home';
 
+  /// Visite guidée pas à pas, proposée à l'ouverture de la démo.
+  late bool _tour = widget.demo && DemoTour.enabled;
+
   /// Glissement de la page quand on change d'onglet (-1 gauche, 1 droite).
   late final _slide = AnimationController(
     vsync: this,
@@ -198,8 +207,26 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
     if (SessionScope.of(context).prefs.animations) _slide.forward(from: 0);
   }
 
+  StreamSubscription<Uri?>? _widgetTaps;
+
+  /// Raccourcis des widgets : kokoon://consult, meal, sleep, diaper.
+  Future<void> _fromWidget(Uri? uri) async {
+    if (uri == null || !mounted) return;
+    final s = SessionScope.of(context);
+    final child = s.selectedChildId.value;
+    switch (uri.host) {
+      case 'consult':
+        startConsultationFromShortcut(context);
+      case 'meal' || 'sleep' || 'diaper':
+        if (child == null) return;
+        setState(() => _tab = 'home');
+        await journalShortcut(context, child, uri.host);
+    }
+  }
+
   @override
   void dispose() {
+    _widgetTaps?.cancel();
     _slide.dispose();
     super.dispose();
   }
@@ -208,10 +235,19 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (HomeWidgetSync.supported && !widget.demo) {
+        HomeWidget.initiallyLaunchedFromHomeWidget()
+            .then(_fromWidget)
+            .catchError((_) {});
+        _widgetTaps = HomeWidget.widgetClicked.listen(
+          _fromWidget,
+          onError: (Object _) {},
+        );
+      }
       SessionScope.of(context).errors.errors.listen((e) {
         if (mounted) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(e.message)));
+              .showSnackBar(KokoSnackBar(content: Text(e.message)));
         }
       });
     });
@@ -311,6 +347,9 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
       final d = t.$3;
       return Expanded(
         child: InkResponse(
+          radius: 30,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
           onTap: () => _go([for (final t in tabs) t.$1], t.$1),
           child: Semantics(
             selected: selected,
@@ -318,31 +357,48 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutBack,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: selected ? 16 : 12,
-                    vertical: selected ? 4 : 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? KColors.accent.withValues(
-                            alpha: KColors.dark ? 0.45 : 0.16,
-                          )
-                        : null,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: AnimatedScale(
-                    scale: selected ? 1.3 : 1,
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutBack,
-                    child: IconTheme(
-                      data: IconThemeData(
-                        color: selected ? KColors.accent : KColors.ink,
-                        size: 22,
+                // L'onglet actif devient un grand rond, de la taille du
+                // bouton Consulter, qui sort de la barre.
+                SizedBox(
+                  height: 30,
+                  child: OverflowBox(
+                    maxHeight: 120,
+                    maxWidth: 120,
+                    alignment: Alignment.bottomCenter,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 320),
+                      // Pas d'effet rebond ici : il donnerait une ombre négative.
+                      curve: Curves.easeOutCubic,
+                      width: selected ? 62 : 44,
+                      height: selected ? 62 : 30,
+                      transform: Matrix4.translationValues(
+                        0,
+                        selected ? -4 : 0,
+                        0,
                       ),
-                      child: selected ? (d.selectedIcon ?? d.icon) : d.icon,
+                      transformAlignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected ? KColors.accent : Colors.transparent,
+                        borderRadius: BorderRadius.circular(selected ? 31 : 15),
+                        boxShadow: selected
+                            ? [
+                                BoxShadow(
+                                  color: KColors.accent.withValues(alpha: 0.4),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Center(
+                        child: IconTheme(
+                          data: IconThemeData(
+                            color: selected ? Colors.white : KColors.ink,
+                            size: selected ? 32 : 22,
+                          ),
+                          child: selected ? (d.selectedIcon ?? d.icon) : d.icon,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -355,7 +411,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: KColors.ink,
+                      color: selected ? KColors.accent : KColors.ink,
                     ),
                   ),
                 ),
@@ -396,7 +452,18 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
               ),
             ),
           ),
-          Positioned.fill(child: KokoBuddy(page: tabs[index].$1)),
+          if (!_tour) Positioned.fill(child: KokoBuddy(page: tabs[index].$1)),
+          if (_tour)
+            Positioned.fill(
+              child: DemoTour(
+                onTab: (t) {
+                  if (tabs.any((x) => x.$1 == t)) {
+                    _go([for (final x in tabs) x.$1], t);
+                  }
+                },
+                onClose: () => setState(() => _tour = false),
+              ),
+            ),
           Offstage(child: ReminderSync(demo: widget.demo)),
           Offstage(child: HomeWidgetSync(demo: widget.demo)),
         ],
@@ -446,7 +513,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
         child: Row(
           children: [
             for (var i = 0; i < half; i++) item(i),
-            const SizedBox(width: 92),
+            const SizedBox(width: 96),
             for (var i = half; i < tabs.length; i++) item(i),
             // Même nombre de cases de chaque côté pour un bouton bien centré.
             if (tabs.length.isOdd) const Spacer(),

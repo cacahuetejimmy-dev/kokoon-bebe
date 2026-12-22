@@ -5,6 +5,7 @@ import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
 import '../../core/models/family.dart';
+import '../../app/koko_snack.dart';
 
 Future<void> openFamilyScreen(BuildContext context) =>
     Navigator.of(context)
@@ -268,7 +269,7 @@ class _InviteCodeSheet extends StatelessWidget {
             onPressed: () {
               Clipboard.setData(ClipboardData(text: message));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
+                KokoSnackBar(
                   content: Text('Message copié, à coller dans un SMS.'),
                 ),
               );

@@ -12,6 +12,7 @@ import '../../core/models/pediatric.dart';
 import '../agenda/agenda_logic.dart';
 import '../evidence/evidence_service.dart';
 import 'ai_progress.dart';
+import '../../app/koko_snack.dart';
 
 /// Écoute l'enregistrement avec l'IA et propose réponses, mesures, conclusion
 /// et consignes. Rien n'est enregistré sans validation des parents.
@@ -27,7 +28,7 @@ Future<void> summarizeWithAi(
   final ai = s.ai;
   if (ai == null) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('L’IA n’est pas activée.')),
+      KokoSnackBar(content: Text('L’IA n’est pas activée.')),
     );
     return;
   }
@@ -67,7 +68,7 @@ Future<void> summarizeWithAi(
   if (!context.mounted) context = host;
   if (!context.mounted) return;
   if (result == null) {
-    messenger.showSnackBar(SnackBar(content: Text(aiErrorText(error))));
+    messenger.showSnackBar(KokoSnackBar(content: Text(aiErrorText(error))));
     return;
   }
   await showModalBottomSheet<void>(
@@ -149,9 +150,7 @@ class _ProposalState extends State<_Proposal> {
     if (changes.isNotEmpty) s.consultations.update(widget.report, changes);
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ajouté au compte-rendu. Tout reste modifiable.'),
-      ),
+      KokoSnackBar(content: Text('C’est ajouté au compte-rendu ✅')),
     );
   }
 

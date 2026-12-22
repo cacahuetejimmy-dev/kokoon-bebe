@@ -68,7 +68,8 @@ MonthSummary monthSummary(FamilyData data, String childId, DateTime month) {
   final kept = appts.where((a) => a.status != AppointmentStatus.cancelled);
   final byKind = <String, int>{};
   for (final a in kept) {
-    final label = data.practitionerOf(a)?.kind.label ?? 'Autre';
+    final label =
+        a.unplannedPlace ?? data.practitionerOf(a)?.kind.label ?? 'Autre';
     byKind[label] = (byKind[label] ?? 0) + 1;
   }
 

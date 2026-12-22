@@ -59,8 +59,7 @@ List<CalendarItem> calendarItems(
       CalendarItem(
         day: d,
         time: a.scheduledAt,
-        title:
-            '${data.child(a.childId)?.firstName ?? ''} · ${p?.name ?? 'Pédiatre'}',
+        title: '${data.child(a.childId)?.firstName ?? ''} · ${a.whoLabel(p)}',
         subtitle: [?a.reasonDetail, if (a.withVaccine) 'vaccin'].join(' · '),
         color: data.colorOf(a.childId),
         appointment: a,

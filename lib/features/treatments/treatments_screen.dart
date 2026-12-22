@@ -9,6 +9,7 @@ import 'dose_tile.dart';
 import 'treatment_sheet.dart';
 import '../koko/koko_help.dart';
 import '../../app/confirm.dart';
+import '../../app/koko_snack.dart';
 
 Future<void> openTreatments(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => const TreatmentsScreen()));
@@ -174,7 +175,7 @@ class _WhoGives extends StatelessWidget {
                             ),
                           );
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
+                            KokoSnackBar(
                               content: Text(
                                 'Message pour ${e.key.label.toLowerCase()} copié.',
                               ),

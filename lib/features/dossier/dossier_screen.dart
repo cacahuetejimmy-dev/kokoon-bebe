@@ -10,8 +10,10 @@ import '../consultation/measure_sheet.dart';
 import '../evidence/evidence_tab.dart';
 import 'child_sheet.dart';
 import 'documents_tab.dart';
+import 'consultations_tab.dart';
 import 'vaccines_tab.dart';
 import 'growth_chart.dart';
+import '../../app/koko_snack.dart';
 
 /// Dossier de l'enfant : fiche et croissance. Onglets internes pour éviter
 /// de faire défiler.
@@ -31,7 +33,7 @@ class DossierScreen extends StatelessWidget {
             final child =
                 kids.where((k) => k.id == id).firstOrNull ?? kids.firstOrNull;
             return DefaultTabController(
-              length: 5,
+              length: 6,
               child: Scaffold(
                 appBar: AppBar(
                   title: Text(
@@ -70,6 +72,7 @@ class DossierScreen extends StatelessWidget {
                           tabAlignment: TabAlignment.start,
                           tabs: [
                             Tab(text: 'Fiche'),
+                            Tab(text: 'Consultations'),
                             Tab(text: 'Croissance'),
                             Tab(text: 'Vaccins'),
                             Tab(text: 'Documents'),
@@ -85,6 +88,7 @@ class DossierScreen extends StatelessWidget {
                     : TabBarView(
                         children: [
                           _ChildCard(child: child),
+                          ConsultationsTab(child: child),
                           _GrowthTab(child: child),
                           VaccinesTab(child: child),
                           DocumentsTab(child: child),
@@ -272,7 +276,7 @@ class _GrowthTabState extends State<_GrowthTab> {
         }
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Mesure retirée de la courbe.')),
+            KokoSnackBar(content: Text('Mesure retirée de la courbe.')),
           );
         }
     }

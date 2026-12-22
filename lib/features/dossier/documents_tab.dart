@@ -9,6 +9,7 @@ import '../../core/models/evidence.dart';
 import '../ai/prescription_ai.dart';
 import '../evidence/evidence_service.dart';
 import '../evidence/evidence_viewer.dart';
+import '../../app/koko_snack.dart';
 
 const docCategories = <(String, String, IconData)>[
   ('ordonnance', 'Ordonnances', Icons.receipt_long_outlined),
@@ -134,7 +135,7 @@ class DocumentsTab extends StatelessWidget {
       context: info.$3.isEmpty ? null : info.$3,
     );
     messenger.showSnackBar(
-      const SnackBar(content: Text('Document rangé dans le dossier.')),
+      KokoSnackBar(content: Text('Document rangé dans le dossier.')),
     );
   }
 }

@@ -2,4 +2,8 @@
 <resources>
     <string name="kokoon_widget_label">Kokoon · Aujourd\'hui</string>
     <string name="kokoon_widget_description">Garde du jour, heure de départ, prochain RDV et prises</string>
+    <string name="kokoon_widget_quick_label">Kokoon · Raccourcis</string>
+    <string name="kokoon_widget_quick_description">Consulter, repas, dodo et change en un geste</string>
+    <string name="kokoon_widget_baby_label">Kokoon · Le mot de bébé</string>
+    <string name="kokoon_widget_baby_description">Bébé vous dit qui vient le chercher ce soir</string>
 </resources>

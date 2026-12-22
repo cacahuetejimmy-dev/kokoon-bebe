@@ -7,6 +7,7 @@ import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/journal.dart';
 import '../consultation/measure_sheet.dart';
+import '../../app/koko_snack.dart';
 
 /// Journal du jour sur l'accueil : 4 gros boutons et un résumé replié.
 class JournalCard extends StatelessWidget {
@@ -725,4 +726,34 @@ class _DiaperSheetState extends State<_DiaperSheet> {
       ),
     ),
   );
+}
+
+/// Raccourcis du widget d'écran d'accueil : repas, dodo/réveil, change.
+Future<void> journalShortcut(
+  BuildContext context,
+  String childId,
+  String action,
+) async {
+  final card = JournalCard(childId: childId);
+  switch (action) {
+    case 'meal':
+      await card._meal(context);
+    case 'diaper':
+      await card._diaper(context);
+    case 'sleep':
+      final s = SessionScope.of(context);
+      final all = await s.journal.watchItems().first;
+      if (!context.mounted) return;
+      final sleeping = all
+          .whereType<SleepSession>()
+          .where((e) => e.childId == childId && e.endedAt == null)
+          .firstOrNull;
+      card._sleep(context, sleeping);
+      Haptics.success(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        KokoSnackBar(
+          content: Text(sleeping == null ? 'Dodo noté 😴' : 'Réveil noté 🌞'),
+        ),
+      );
+  }
 }

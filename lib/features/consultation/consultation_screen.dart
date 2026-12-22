@@ -662,7 +662,7 @@ Future<void> startConsultationFromShortcut(BuildContext context) async {
                   ),
                   subtitle: Text(
                     [
-                      pros[a.practitionerId]?.name ?? 'Pédiatre',
+                      a.whoLabel(pros[a.practitionerId]),
                       if (a.reasonDetail != null) a.reasonDetail!,
                     ].join(' · '),
                   ),

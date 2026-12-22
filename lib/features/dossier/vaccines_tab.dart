@@ -36,6 +36,8 @@ class VaccinesTab extends StatelessWidget {
                 .toList()
               ..sort((a, b) => a.date.compareTo(b.date));
         // Associe chaque dose faite à une étape du calendrier, dans l'ordre.
+        // Calculé une seule fois ici : la liste se reconstruit au défilement,
+        // et un calcul fait pendant l'affichage faisait disparaître les coches.
         final used = <Vaccination>{};
         Vaccination? match(String name) {
           final v = done
@@ -45,6 +47,11 @@ class VaccinesTab extends StatelessWidget {
           return v;
         }
 
+        final matched = [
+          for (final (_, _, names) in vaccineSchedule)
+            [for (final n in names) (n, match(n))],
+        ];
+
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
@@ -53,7 +60,7 @@ class VaccinesTab extends StatelessWidget {
               style: TextStyle(color: KColors.muted, fontSize: 12),
             ),
             const SizedBox(height: 8),
-            for (final (months, label, names) in vaccineSchedule) ...[
+            for (final (si, (months, label, _)) in vaccineSchedule.indexed) ...[
               Builder(
                 builder: (context) {
                   final due = DateTime(
@@ -61,7 +68,7 @@ class VaccinesTab extends StatelessWidget {
                     child.birthDate.month + months,
                     child.birthDate.day,
                   );
-                  final rows = [for (final n in names) (n, match(n))];
+                  final rows = matched[si];
                   final allDone = rows.every((r) => r.$2 != null);
                   final late =
                       !allDone &&

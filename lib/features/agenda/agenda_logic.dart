@@ -38,8 +38,9 @@ class PediatricOverview {
       a.practitionerId == null ? null : practitioners[a.practitionerId];
 
   bool isPediatric(Appointment a) =>
+      a.unplannedPlace == null &&
       (practitionerOf(a)?.kind ?? PractitionerKind.pediatre) ==
-      PractitionerKind.pediatre;
+          PractitionerKind.pediatre;
 
   /// Prochain RDV chez le pédiatre : cible par défaut des questions sans RDV précis.
   Appointment? get nextPediatric => upcoming.where(isPediatric).firstOrNull;
@@ -65,7 +66,7 @@ class PediatricOverview {
 
   String whoOf(Appointment a) {
     final p = practitionerOf(a);
-    if (p == null) return 'Pédiatre';
+    if (p == null) return a.unplannedPlace ?? 'Pédiatre';
     return p.kind == PractitionerKind.autre
         ? p.name
         : '${p.name} · ${p.kind.label}';

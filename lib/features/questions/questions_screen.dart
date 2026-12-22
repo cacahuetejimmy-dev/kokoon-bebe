@@ -10,6 +10,7 @@ import 'frequent_questions.dart';
 import '../journal/prep_summary_screen.dart';
 import '../koko/koko_help.dart';
 import '../../app/confirm.dart';
+import '../../app/koko_snack.dart';
 
 /// La boîte à questions pour le pédiatre, partagée entre les deux parents.
 class QuestionsScreen extends StatefulWidget {
@@ -94,7 +95,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                       );
                       if (n != null && n > 0 && context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
+                          KokoSnackBar(
                             content: Text(
                               '$n question${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}.',
                             ),

@@ -4,6 +4,7 @@ import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
 import 'agenda_logic.dart';
+import '../../app/koko_snack.dart';
 
 /// Nouveau RDV (souvent pris des mois à l'avance).
 Future<void> showAppointmentSheet(
@@ -87,7 +88,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
     );
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      KokoSnackBar(
         content: Text('RDV ajouté pour le ${frDay(at)} à ${frTime(at)}.'),
       ),
     );

@@ -15,6 +15,7 @@ import '../widgets/home_widget_sync.dart';
 import 'package:home_widget/home_widget.dart';
 
 import '../welcome/welcome.dart';
+import '../../app/koko_snack.dart';
 
 /// Réglages de la personne : couleur, taille du texte, menu, assistant.
 /// Chaque parent a les siens, sur son téléphone.
@@ -350,7 +351,7 @@ class _AssistantTabState extends State<_AssistantTab> {
                 final messenger = ScaffoldMessenger.of(context);
                 final ok = await ReminderService.instance.test();
                 messenger.showSnackBar(
-                  SnackBar(
+                  KokoSnackBar(
                     content: Text(
                       ok
                           ? 'Notification d’essai dans 5 secondes.'
@@ -365,7 +366,7 @@ class _AssistantTabState extends State<_AssistantTab> {
           ),
         if (HomeWidgetSync.supported) ...[
           const SizedBox(height: 16),
-          const SectionLabel('Widget écran d’accueil'),
+          const SectionLabel('Widgets écran d’accueil (3 au choix)'),
           Padding(
             padding: const EdgeInsets.only(top: 4, bottom: 6),
             child: Text(
@@ -374,28 +375,55 @@ class _AssistantTabState extends State<_AssistantTab> {
               style: TextStyle(color: KColors.muted),
             ),
           ),
-          OutlinedButton.icon(
-            onPressed: () async {
-              Haptics.tap(context);
-              final ok = await HomeWidget.isRequestPinWidgetSupported();
-              if (ok == true) {
-                await HomeWidget.requestPinWidget(
-                  qualifiedAndroidName:
-                      'fr.kokoonbebe.kokoon_bebe.KokoonWidget',
-                );
-              } else if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Appui long sur l’écran d’accueil > Widgets > Kokoon.',
-                    ),
-                  ),
-                );
-              }
-            },
-            icon: const Icon(Icons.widgets_outlined),
-            label: const Text('Ajouter le widget'),
-          ),
+          for (final (cls, emoji, title, sub) in const [
+            (
+              'KokoonWidget',
+              '🚼',
+              'Aujourd’hui',
+              'Garde, heure de départ, RDV, prises + bouton Consulter',
+            ),
+            (
+              'KokoonQuickWidget',
+              '🩺',
+              'Raccourcis',
+              'Consulter, Repas, Dodo, Change en un geste',
+            ),
+            (
+              'KokoonBabyWidget',
+              '👶',
+              'Le mot de bébé',
+              '« Ce soir, c’est Papa qui vient me chercher ! »',
+            ),
+          ])
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: Text(emoji, style: const TextStyle(fontSize: 28)),
+                title: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(sub),
+                trailing: const Icon(Icons.add_to_home_screen),
+                onTap: () async {
+                  Haptics.tap(context);
+                  final ok = await HomeWidget.isRequestPinWidgetSupported();
+                  if (ok == true) {
+                    await HomeWidget.requestPinWidget(
+                      qualifiedAndroidName: 'fr.kokoonbebe.kokoon_bebe.$cls',
+                    );
+                  } else if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      KokoSnackBar(
+                        content: Text(
+                          'Appui long sur l’écran d’accueil > Widgets > Kokoon.',
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
         ],
         const Divider(height: 28),
         SwitchListTile(

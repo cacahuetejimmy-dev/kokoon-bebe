@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../core/models/child.dart';
 import '../../core/models/transmission.dart';
 import '../evidence/evidence_service.dart';
+import '../../app/koko_snack.dart';
 
 /// Envoyer une transmission aux parents (nounou, mamie, crèche).
 Future<void> showTransmissionSheet(
@@ -80,7 +81,7 @@ class _TransmissionSheetState extends State<_TransmissionSheet> {
     );
     Navigator.pop(context);
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Envoyé aux parents.')));
+        .showSnackBar(KokoSnackBar(content: Text('Envoyé aux parents.')));
   }
 
   @override

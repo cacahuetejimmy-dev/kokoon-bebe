@@ -34,6 +34,8 @@ void main() {
     expect(find.text('Dossier de Lou'), findsOneWidget);
     expect(find.text('Garçon'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Croissance'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Croissance'));
     await tester.pumpAndSettle();
     expect(find.textContaining('6,18 kg'), findsWidgets);
@@ -73,6 +75,8 @@ void main() {
       scrollable: list,
     );
 
+    await tester.ensureVisible(find.text('Vaccins'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vaccins'));
     await tester.pumpAndSettle();
     expect(find.textContaining('2 mois'), findsWidgets);

@@ -17,6 +17,7 @@ import 'answer_sheet.dart';
 import 'consultation_screen.dart';
 import 'measure_sheet.dart';
 import '../../app/haptics.dart';
+import '../../app/koko_snack.dart';
 
 /// Ouvre le compte-rendu d'un RDV (à compléter ou déjà validé).
 Future<void> openReport(BuildContext context, String appointmentId) =>
@@ -109,10 +110,8 @@ class ReportScreen extends StatelessWidget {
               Navigator.of(context).popUntil((route) => route.isFirst);
               if (!r.validated) {
                 messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'RDV terminé et compte-rendu validé. Il reste modifiable.',
-                    ),
+                  KokoSnackBar(
+                    content: Text('RDV terminé, compte-rendu validé ✅'),
                   ),
                 );
               }
@@ -220,6 +219,9 @@ class ReportScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // L'ordonnance d'abord, tout en haut : RDV prévu ou imprévu.
+                  const SizedBox(height: 12),
+                  _PrescriptionSection(appointment: a),
                   if (!r.validated && todo > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
@@ -286,8 +288,6 @@ class ReportScreen extends StatelessWidget {
                     field: 'instructions',
                     label: 'Consignes (traitement, examens, prochain RDV)',
                   ),
-                  const SizedBox(height: 18),
-                  _PrescriptionSection(appointment: a),
                   const SizedBox(height: 12),
                   if (!r.validated) ...[
                     const SizedBox(height: 6),

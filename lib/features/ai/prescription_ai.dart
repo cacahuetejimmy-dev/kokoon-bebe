@@ -9,6 +9,7 @@ import '../evidence/evidence_service.dart';
 import '../treatments/treatments_screen.dart';
 import 'ai_progress.dart';
 import 'consultation_ai.dart';
+import '../../app/koko_snack.dart';
 
 /// Lit une ordonnance photographiée et propose les traitements, à valider.
 Future<void> readPrescriptionWithAi(
@@ -20,7 +21,7 @@ Future<void> readPrescriptionWithAi(
   final ai = s.ai;
   if (ai == null) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('L’IA n’est pas activée.')),
+      KokoSnackBar(content: Text('L’IA n’est pas activée.')),
     );
     return;
   }
@@ -44,7 +45,7 @@ Future<void> readPrescriptionWithAi(
   if (!context.mounted) return;
   if (meds == null || meds.isEmpty) {
     messenger.showSnackBar(
-      SnackBar(
+      KokoSnackBar(
         content: Text(
           meds == null ? aiErrorText(error) : 'Aucun médicament lu.',
         ),

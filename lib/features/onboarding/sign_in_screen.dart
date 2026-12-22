@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../core/data/auth_gateway.dart';
+import '../../app/koko_snack.dart';
 
 /// Connexion ou création de compte (e-mail et mot de passe).
 class SignInScreen extends StatefulWidget {
@@ -67,7 +68,9 @@ class _SignInScreenState extends State<SignInScreen> {
       await widget.auth.sendPasswordReset(email);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('E-mail de réinitialisation envoyé à $email.')),
+        KokoSnackBar(
+          content: Text('E-mail de réinitialisation envoyé à $email.'),
+        ),
       );
     } on AuthFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
