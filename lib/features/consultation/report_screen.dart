@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models/evidence.dart';
 import '../agenda/agenda_logic.dart';
 import '../ai/consultation_ai.dart';
+import '../ai/prescription_ai.dart';
+import '../evidence/evidence_service.dart';
 import '../evidence/evidence_viewer.dart';
 
 import '../../app/session.dart';
@@ -84,7 +86,56 @@ class ReportScreen extends StatelessWidget {
                 .where((m) => r.toFields()[m.field] == null)
                 .length;
             final todo = missingAnswers + missingMeasures;
+            void finish() {
+              if (!r.validated) {
+                s.consultations.update(r, {
+                  'validated': true,
+                  'endedAt': r.endedAt ?? s.clock(),
+                });
+                s.appointments.update(a, {
+                  'status': AppointmentStatus.done.name,
+                });
+                // L'accès de la nounou ou de mamie à ce RDV se ferme.
+                s.family
+                    .closeAppointmentForGuests(
+                      familyId: s.familyId,
+                      appointmentId: a.id,
+                    )
+                    .ignore();
+              }
+              final messenger = ScaffoldMessenger.of(context);
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              if (!r.validated) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'RDV terminé et compte-rendu validé. Il reste modifiable.',
+                    ),
+                  ),
+                );
+              }
+            }
+
             return Scaffold(
+              bottomNavigationBar: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: SizedBox(
+                    height: 54,
+                    child: FilledButton.icon(
+                      icon: Icon(
+                        r.validated ? Icons.home_outlined : Icons.verified,
+                      ),
+                      label: Text(
+                        r.validated
+                            ? 'Retour à l’accueil'
+                            : 'Valider et terminer le RDV',
+                      ),
+                      onPressed: finish,
+                    ),
+                  ),
+                ),
+              ),
               appBar: AppBar(
                 title: const Text('Compte-rendu'),
                 actions: [
@@ -233,38 +284,9 @@ class ReportScreen extends StatelessWidget {
                     field: 'instructions',
                     label: 'Consignes (traitement, examens, prochain RDV)',
                   ),
-                  const SizedBox(height: 20),
-                  if (!r.validated)
-                    SizedBox(
-                      height: 54,
-                      child: FilledButton.icon(
-                        icon: const Icon(Icons.verified_outlined),
-                        label: const Text('Valider le compte-rendu'),
-                        onPressed: () {
-                          s.consultations.update(r, {
-                            'validated': true,
-                            'endedAt': r.endedAt ?? s.clock(),
-                          });
-                          s.appointments.update(a, {
-                            'status': AppointmentStatus.done.name,
-                          });
-                          // L'accès de la nounou ou de mamie à ce RDV se ferme.
-                          s.family
-                              .closeAppointmentForGuests(
-                                familyId: s.familyId,
-                                appointmentId: a.id,
-                              )
-                              .ignore();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Compte-rendu validé. Il reste modifiable.',
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+                  const SizedBox(height: 18),
+                  _PrescriptionSection(appointment: a),
+                  const SizedBox(height: 12),
                   if (!r.validated) ...[
                     const SizedBox(height: 6),
                     TextButton(
@@ -471,6 +493,113 @@ class _Recordings extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Ordonnance du RDV : photo ou import, rangée dans le dossier, puis lue par
+/// l'IA pour proposer les traitements.
+class _PrescriptionSection extends StatelessWidget {
+  const _PrescriptionSection({required this.appointment});
+  final Appointment appointment;
+
+  Future<void> _add(BuildContext context, {required bool camera}) async {
+    final s = SessionScope.of(context);
+    final r = await pickMedia(context, video: false, camera: camera);
+    if (r == null || !context.mounted) return;
+    final doc = await saveEvidence(
+      s,
+      childId: appointment.childId,
+      type: EvidenceType.document,
+      bytes: r.$1,
+      ext: r.$2,
+      mime: r.$3,
+      source: camera ? EvidenceSource.inApp : EvidenceSource.imported,
+      category: 'ordonnance',
+      title: 'Ordonnance du ${frDayShort(appointment.scheduledAt)}',
+      appointmentId: appointment.id,
+    );
+    if (doc == null || !context.mounted) return;
+    await readPrescriptionWithAi(context, doc);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    return StreamBuilder<List<ClinicalEvidence>>(
+      stream: s.evidence.watchItems(),
+      builder: (context, snap) {
+        final docs = (snap.data ?? const <ClinicalEvidence>[])
+            .where(
+              (e) =>
+                  e.appointmentId == appointment.id &&
+                  e.category == 'ordonnance',
+            )
+            .toList();
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.receipt_long_outlined, color: KColors.sageDark),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        docs.isEmpty
+                            ? 'Une ordonnance ?'
+                            : 'Ordonnance (${docs.length})',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Photographiez-la : elle est rangée dans le dossier et '
+                  'l’IA propose les traitements et les prises, à valider.',
+                  style: TextStyle(color: KColors.muted, height: 1.35),
+                ),
+                for (final d in docs)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(d.title ?? 'Ordonnance'),
+                    trailing: TextButton(
+                      onPressed: () => readPrescriptionWithAi(context, d),
+                      child: const Text('Lire avec l’IA'),
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => _add(context, camera: true),
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: const Text('Photographier'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _add(context, camera: false),
+                        icon: const Icon(Icons.upload_file),
+                        label: const Text('Importer'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },

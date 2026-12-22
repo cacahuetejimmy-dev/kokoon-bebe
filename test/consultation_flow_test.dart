@@ -56,7 +56,6 @@ void main() {
       // Compte-rendu : mesures vides, à compléter à la roue.
       expect(find.text('Compte-rendu'), findsOneWidget);
       expect(find.text('À compléter'), findsWidgets);
-      expect(find.text('Oui, c’est fréquent à cet âge.'), findsOneWidget);
       await tester.tap(find.text('Poids'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Dernière mesure : 6,18 kg'), findsOneWidget);
@@ -65,6 +64,29 @@ void main() {
       await tester.tap(find.text('Enregistrer 6,19 kg'));
       await tester.pumpAndSettle();
       expect(find.text('6,19 kg'), findsOneWidget);
+
+      final list = find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .last;
+      await tester.scrollUntilVisible(
+        find.text('Oui, c’est fréquent à cet âge.'),
+        200,
+        scrollable: list,
+      );
+      // Ordonnance proposée, et un bouton toujours visible pour terminer.
+      await tester.scrollUntilVisible(
+        find.text('Une ordonnance ?'),
+        200,
+        scrollable: list,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Valider et terminer le RDV'));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(find.text('Compte-rendu'), findsNothing);
+      expect(find.textContaining('RDV terminé'), findsOneWidget);
     },
   );
 
