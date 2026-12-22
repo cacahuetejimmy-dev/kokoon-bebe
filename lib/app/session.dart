@@ -14,6 +14,7 @@ import '../core/models/pediatric.dart';
 import '../core/media/blob_store.dart';
 import 'prefs.dart';
 import '../core/models/evidence.dart';
+import '../core/models/journal.dart';
 import '../core/models/measurement.dart';
 import '../core/models/transmission.dart';
 import '../core/models/treatment.dart';
@@ -62,6 +63,7 @@ class AppSession {
     categories = repo('categories', CustomCategory.fromMap, (c) => c.label);
     transmissions = repo('transmissions', Transmission.fromMap, (t) => t.text);
     measures = repo('measures', Measurement.fromMap);
+    journal = repo('journal', JournalEntry.fromMap);
     evidence = repo('evidence', ClinicalEvidence.fromMap, (e) => e.title ?? '');
     blobs = BlobStore(firestore: firestore, familyId: familyId, uid: me.uid);
   }
@@ -89,6 +91,7 @@ class AppSession {
   late final EntityRepository<CustomCategory> categories;
   late final EntityRepository<Transmission> transmissions;
   late final EntityRepository<Measurement> measures;
+  late final EntityRepository<JournalEntry> journal;
   late final EntityRepository<ClinicalEvidence> evidence;
   late final BlobStore blobs;
 

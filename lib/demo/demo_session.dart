@@ -10,6 +10,7 @@ import '../core/models/family.dart';
 import '../core/models/childcare.dart';
 import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
+import '../core/models/journal.dart';
 import '../core/models/measurement.dart';
 import '../core/models/transmission.dart';
 import '../core/models/treatment.dart';
@@ -411,6 +412,33 @@ Future<AppSession> createDemoSession({bool asGuest = false}) async {
   ];
   for (final m in measures) {
     await f.collection('measures').doc(m.id).set(m.toMap());
+  }
+  final journal = <JournalEntry>[
+    BottleFeed(
+      meta('j1', at: day(0, 7)),
+      childId: 'lou',
+      startedAt: day(0, 7),
+      drunkMl: 150,
+    ),
+    SleepSession(
+      meta('j2', at: day(0, 9)),
+      childId: 'lou',
+      startedAt: day(0, 9),
+      endedAt: day(0, 10, 30),
+    ),
+    DiaperChange(
+      meta('j3', at: day(0, 10, 35)),
+      childId: 'lou',
+      startedAt: day(0, 10, 35),
+      pee: true,
+      stool: true,
+      stoolAspect: StoolAspect.normal,
+    ),
+  ];
+  for (final j in journal) {
+    if (!j.startedAt.isAfter(now)) {
+      await f.collection('journal').doc(j.id).set(j.toMap());
+    }
   }
   if (asGuest) {
     final guest = AppSession(

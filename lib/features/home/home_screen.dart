@@ -10,6 +10,7 @@ import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
 import '../agenda/care_tab.dart';
 import '../family/family_screen.dart';
+import '../journal/journal_card.dart';
 import '../koko/koko_card.dart';
 import '../settings/settings_screen.dart';
 import '../transmissions/transmissions_feed.dart';
@@ -73,6 +74,8 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    if (s.selectedChildId.value case final id?)
+                      JournalCard(childId: id),
                     const _CareTodayCard(),
                     TransmissionsFeed(childId: s.selectedChildId.value),
                     const _TreatmentsCard(),
