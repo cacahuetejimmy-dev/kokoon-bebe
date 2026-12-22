@@ -4,6 +4,7 @@ import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/treatment.dart';
 import '../../app/haptics.dart';
+import 'medication_names.dart';
 
 /// Ajouter ou modifier un traitement : médicament, dose, moments, qui donne,
 /// durée.
@@ -31,6 +32,27 @@ class _TreatmentSheet extends StatefulWidget {
 class _TreatmentSheetState extends State<_TreatmentSheet> {
   late final _name = TextEditingController(text: widget.existing?.medication);
   late final _dose = TextEditingController(text: widget.existing?.dose);
+
+  /// Médicaments déjà donnés dans la famille : proposés en premier.
+  List<String> _known = const [];
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    SessionScope.of(context).treatments.watchItems().first.then((all) {
+      if (!mounted) return;
+      setState(
+        () => _known = {
+          for (final t in all)
+            if (t.medication.trim().isNotEmpty) t.medication.trim(),
+        }.toList(),
+      );
+    }).ignore();
+  }
+
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late final Map<DoseSlot, DosePlan> _plans = {
     for (final p in widget.existing?.plans ?? const <DosePlan>[]) p.slot: p,
@@ -142,7 +164,43 @@ class _TreatmentSheetState extends State<_TreatmentSheet> {
             TextField(
               controller: _name,
               textCapitalization: TextCapitalization.sentences,
-              decoration: _dec('Médicament', 'Ex. Amoxicilline'),
+              decoration: _dec('Médicament', 'Tapez 2 lettres : Dol, Amox…'),
+              onChanged: (_) => setState(() {}),
+            ),
+            Builder(
+              builder: (context) {
+                final known = _known;
+                final list = suggestMedications(_name.text, known: known);
+                if (list.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final m in list)
+                        ActionChip(
+                          avatar: Icon(
+                            known.contains(m)
+                                ? Icons.history
+                                : Icons.medication_outlined,
+                            size: 16,
+                          ),
+                          label: Text(m),
+                          onPressed: () {
+                            Haptics.tap(context);
+                            setState(() {
+                              _name.text = m;
+                              _name.selection = TextSelection.collapsed(
+                                offset: m.length,
+                              );
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 10),
             TextField(

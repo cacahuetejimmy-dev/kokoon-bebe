@@ -17,7 +17,7 @@ void main() {
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
 
-    expect(find.text('Koko, votre assistant'), findsOneWidget);
+    expect(find.text('Koko, votre assistant'), findsWidgets);
     await tester.tap(find.byTooltip('Réglages'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Menu'));
@@ -36,7 +36,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Plume, votre assistant'), findsOneWidget);
+    expect(find.text('Plume, votre assistant'), findsWidgets);
     expect(session.prefs.showDossier, isFalse);
     expect(
       find.descendant(
@@ -58,7 +58,7 @@ void main() {
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Demander'));
+    await tester.tap(find.text('Demander').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Que dois-je emporter au RDV ?'));
     await tester.pump(const Duration(seconds: 1));

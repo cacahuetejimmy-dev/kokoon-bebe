@@ -76,7 +76,7 @@ void main() {
     await tester.tap(find.text('Vaccins'));
     await tester.pumpAndSettle();
     expect(find.textContaining('2 mois'), findsWidgets);
-    await tester.tap(find.text('Fait').first);
+    await tester.tap(find.byTooltip('Marquer comme fait').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
@@ -84,6 +84,17 @@ void main() {
       () => session.vaccinations.watchItems().first,
     );
     expect(v!.single.name, 'Hexavalent (DTCaP-Hib-HepB)');
+    // Coche verte, et la date se corrige.
+    await tester.tap(find.byTooltip('Modifier').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Modifier le vaccin'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'AB123');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    final v2 = await tester.runAsync(
+      () => session.vaccinations.watchItems().first,
+    );
+    expect(v2!.single.lot, 'AB123');
 
     await tester.tap(find.text('Ajouter un enfant'));
     await tester.pumpAndSettle();

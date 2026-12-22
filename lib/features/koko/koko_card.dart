@@ -60,143 +60,147 @@ class _KokoCardState extends State<KokoCard> {
                 if (mounted) setState(() => _celebrated = tip.id);
               });
             }
+            Widget card(KokoTip tip, int i) => Container(
+              key: ValueKey(tip.id),
+              decoration: BoxDecoration(
+                color: tip.celebration ? KColors.soft : KColors.warm,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: scheme.primary.withValues(alpha: 0.35),
+                  width: 1.5,
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(12, 12, 8, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      KokoAvatar(size: 52, happy: tip.celebration),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${p.kokoName}, votre assistant',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: scheme.primary,
+                                    ),
+                                  ),
+                                ),
+                                if (tips.length > 1)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: KColors.card,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      '${i + 1}/${tips.length}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              tip.text,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (tip.progress != null) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: tip.progress),
+                        duration: const Duration(milliseconds: 700),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, v, _) =>
+                            LinearProgressIndicator(value: v, minHeight: 8),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 2,
+                    children: [
+                      if (tips.length > 1)
+                        TextButton(
+                          onPressed: () => setState(() => _index++),
+                          child: const Text('Conseil suivant'),
+                        ),
+                      if (tip.id != 'calm')
+                        TextButton(
+                          onPressed: () => p.dismiss(tip.id),
+                          child: Text(tip.celebration ? 'Merci' : 'Plus tard'),
+                        ),
+                      if (s.ai != null)
+                        TextButton.icon(
+                          onPressed: () => openKokoChat(
+                            context,
+                            familyContext: _context(data),
+                          ),
+                          icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                          label: const Text('Demander'),
+                        ),
+                      if (tip.cta != null)
+                        FilledButton(
+                          onPressed: () => _act(context, tip),
+                          child: Text(tip.cta!),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 280),
-                    transitionBuilder: (c, a) => FadeTransition(
-                      opacity: a,
-                      child: ScaleTransition(
-                        scale: Tween(begin: 0.96, end: 1.0).animate(a),
-                        child: c,
-                      ),
-                    ),
-                    child: Container(
-                      key: ValueKey(tip.id),
-                      decoration: BoxDecoration(
-                        color: tip.celebration ? KColors.soft : KColors.warm,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: scheme.primary.withValues(alpha: 0.35),
-                          width: 1.5,
-                        ),
-                      ),
-                      padding: const EdgeInsets.fromLTRB(12, 12, 8, 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              KokoAvatar(size: 52, happy: tip.celebration),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            '${p.kokoName}, votre assistant',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                              color: scheme.primary,
-                                            ),
-                                          ),
-                                        ),
-                                        if (tips.length > 1)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: KColors.card,
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: Text(
-                                              '${_index % tips.length + 1}/${tips.length}',
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      tip.text,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        height: 1.35,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (tip.progress != null) ...[
-                            const SizedBox(height: 8),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: TweenAnimationBuilder<double>(
-                                tween: Tween(begin: 0, end: tip.progress),
-                                duration: const Duration(milliseconds: 700),
-                                curve: Curves.easeOutCubic,
-                                builder: (_, v, _) => LinearProgressIndicator(
-                                  value: v,
-                                  minHeight: 8,
-                                ),
+                  // Tous les conseils sont posés l'un sur l'autre : la carte
+                  // garde la taille du plus long, rien ne bouge en dessous.
+                  IntrinsicHeight(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        for (final (i, t) in tips.indexed)
+                          IgnorePointer(
+                            ignoring: t.id != tip.id,
+                            child: AnimatedOpacity(
+                              opacity: t.id == tip.id ? 1 : 0,
+                              duration: const Duration(milliseconds: 260),
+                              child: ExcludeSemantics(
+                                excluding: t.id != tip.id,
+                                child: card(t, i),
                               ),
                             ),
-                          ],
-                          const SizedBox(height: 4),
-                          Wrap(
-                            alignment: WrapAlignment.end,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 2,
-                            children: [
-                              if (tips.length > 1)
-                                TextButton(
-                                  onPressed: () => setState(() => _index++),
-                                  child: const Text('Conseil suivant'),
-                                ),
-                              if (tip.id != 'calm')
-                                TextButton(
-                                  onPressed: () => p.dismiss(tip.id),
-                                  child: Text(
-                                    tip.celebration ? 'Merci' : 'Plus tard',
-                                  ),
-                                ),
-                              if (s.ai != null)
-                                TextButton.icon(
-                                  onPressed: () => openKokoChat(
-                                    context,
-                                    familyContext: _context(data),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.chat_bubble_outline,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Demander'),
-                                ),
-                              if (tip.cta != null)
-                                FilledButton(
-                                  onPressed: () => _act(context, tip),
-                                  child: Text(tip.cta!),
-                                ),
-                            ],
                           ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
                   if (party && !MediaQuery.of(context).disableAnimations)

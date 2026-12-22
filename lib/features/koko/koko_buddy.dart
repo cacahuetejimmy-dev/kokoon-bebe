@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -67,7 +68,7 @@ List<BuddyTip> buddyTips(
                 ? '${pending.length} question${pending.length > 1 ? 's' : ''} prête${pending.length > 1 ? 's' : ''}. '
                       'Marquez la plus importante : elle passera en premier.'
                 : '${pending.length} question${pending.length > 1 ? 's' : ''} prête${pending.length > 1 ? 's' : ''} '
-                      'pour le ${frDayShort(next.scheduledAt)}. Le jour J, '
+                      'pour le RDV du ${frDayShort(next.scheduledAt).replaceAll('.', '')}. Le jour J, '
                       'tout est dans Consulter.',
           ),
         );
@@ -164,7 +165,22 @@ class KokoBuddy extends StatefulWidget {
   State<KokoBuddy> createState() => _KokoBuddyState();
 }
 
-class _KokoBuddyState extends State<KokoBuddy> {
+class _KokoBuddyState extends State<KokoBuddy>
+    with SingleTickerProviderStateMixin {
+  /// Saut de page en page : Koko suit la personne.
+  late final _hop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 750),
+    value: 1,
+  );
+  Alignment _from = Alignment.bottomRight;
+
+  static Alignment _spot(String page) => switch (page) {
+    'agenda' => Alignment.bottomLeft,
+    'dossier' => const Alignment(1, 0.6),
+    _ => Alignment.bottomRight,
+  };
+
   bool _open = true;
   int _i = 0;
   Timer? _hide;
@@ -180,6 +196,10 @@ class _KokoBuddyState extends State<KokoBuddy> {
   void didUpdateWidget(KokoBuddy old) {
     super.didUpdateWidget(old);
     if (old.page != widget.page) {
+      _from = KokoBuddy.pages.contains(old.page)
+          ? _spot(old.page)
+          : const Alignment(0, 1.4);
+      _hop.forward(from: 0);
       _i = 0;
       _open = !_closedPages.contains(widget.page);
       _arm();
@@ -195,6 +215,7 @@ class _KokoBuddyState extends State<KokoBuddy> {
 
   @override
   void dispose() {
+    _hop.dispose();
     _hide?.cancel();
     super.dispose();
   }
@@ -236,7 +257,7 @@ class _KokoBuddyState extends State<KokoBuddy> {
         p.kokoFollow &&
         KokoBuddy.pages.contains(widget.page);
     // Koko change de côté selon la page : il « se déplace » avec vous.
-    final right = widget.page != 'agenda';
+    final right = _spot(widget.page).x > 0;
     return ValueListenableBuilder<String?>(
       valueListenable: s.selectedChildId,
       builder: (context, childId, _) => PediatricBuilder(
@@ -257,10 +278,26 @@ class _KokoBuddyState extends State<KokoBuddy> {
             if (tips.isEmpty) return const SizedBox.shrink();
             final t = tips[_i % tips.length];
             final width = MediaQuery.sizeOf(context).width;
-            return AnimatedAlign(
-              duration: const Duration(milliseconds: 650),
-              curve: Curves.easeInOutBack,
-              alignment: right ? Alignment.bottomRight : Alignment.bottomLeft,
+            return AnimatedBuilder(
+              animation: _hop,
+              builder: (context, child) {
+                final t = _hop.value;
+                final e = Curves.easeInOut.transform(t);
+                // Arc de saut + petit écrasement à l'atterrissage.
+                final lift = -110 * math.sin(math.pi * t);
+                final squash = t > 0.85 ? 1 - (1 - t) * 0.8 : 1.0;
+                return Align(
+                  alignment: Alignment.lerp(_from, _spot(widget.page), e)!,
+                  child: Transform.translate(
+                    offset: Offset(0, lift),
+                    child: Transform(
+                      alignment: Alignment.bottomCenter,
+                      transform: Matrix4.diagonal3Values(2 - squash, squash, 1),
+                      child: child,
+                    ),
+                  ),
+                );
+              },
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
                 child: Column(

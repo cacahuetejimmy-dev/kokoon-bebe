@@ -11,6 +11,7 @@ import '../features/sos/sos_screen.dart';
 import '../features/reminders/reminder_sync.dart';
 import '../features/widgets/home_widget_sync.dart';
 import 'haptics.dart';
+import 'stethoscope_icon.dart';
 import 'prefs.dart';
 import 'session.dart';
 import 'theme.dart';
@@ -264,7 +265,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
           icon: CircleAvatar(
             radius: 22,
             backgroundColor: KColors.alert,
-            child: Icon(Icons.mic, color: Colors.white),
+            child: StethoscopeIcon(color: Colors.white),
           ),
           label: 'Consulter',
         ),
@@ -417,7 +418,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
                 foregroundColor: KColors.dark ? KColors.cream : Colors.white,
                 tooltip: 'Consulter',
                 onPressed: () => startConsultationFromShortcut(context),
-                child: const Icon(Icons.mic, size: 38),
+                child: const StethoscopeIcon(size: 40, color: Colors.white),
               ),
             ),
             const SizedBox(height: 2),

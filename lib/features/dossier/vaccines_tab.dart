@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
@@ -75,23 +76,56 @@ class VaccinesTab extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '$label · ${allDone ? 'fait' : (now.isBefore(due) ? 'vers le ${frDate(due)}' : 'à faire')}',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          Row(
+                            children: [
+                              if (allDone) ...[
+                                Icon(
+                                  Icons.check_circle,
+                                  size: 22,
+                                  color: _green,
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  allDone
+                                      ? label
+                                      : '$label · ${now.isBefore(due) ? 'vers le ${frDate(due)}' : 'à faire'}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              if (!allDone &&
+                                  rows.where((r) => r.$2 == null).length > 1 &&
+                                  now.isAfter(due))
+                                TextButton(
+                                  onPressed: () => _recordAll(context, [
+                                    for (final r in rows)
+                                      if (r.$2 == null) r.$1,
+                                  ], due),
+                                  child: const Text('Tout cocher'),
+                                ),
+                            ],
                           ),
                           for (final (n, v) in rows)
                             Row(
                               children: [
-                                Icon(
-                                  v == null
-                                      ? Icons.radio_button_unchecked
-                                      : Icons.check_circle,
-                                  size: 20,
-                                  color: v == null
-                                      ? KColors.muted
-                                      : KColors.sageDark,
+                                IconButton(
+                                  tooltip: v == null
+                                      ? 'Marquer comme fait'
+                                      : 'Modifier',
+                                  onPressed: () => v == null
+                                      ? _record(context, n, date: due)
+                                      : _edit(context, v),
+                                  icon: Icon(
+                                    v == null
+                                        ? Icons.radio_button_unchecked
+                                        : Icons.check_circle,
+                                    size: 26,
+                                    color: v == null ? KColors.muted : _green,
+                                  ),
                                 ),
-                                const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     v == null
@@ -99,17 +133,14 @@ class VaccinesTab extends StatelessWidget {
                                         : '$n · ${frDayShort(v.date)}${v.lot == null ? '' : ' · lot ${v.lot}'}',
                                   ),
                                 ),
-                                if (v == null)
-                                  TextButton(
-                                    onPressed: () => _record(context, n),
-                                    child: const Text('Fait'),
-                                  )
-                                else
+                                if (v != null)
                                   IconButton(
-                                    tooltip: 'Annuler',
-                                    icon: const Icon(Icons.undo, size: 18),
-                                    onPressed: () =>
-                                        s.vaccinations.softDelete(v),
+                                    tooltip: 'Modifier la date ou le lot',
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 18,
+                                    ),
+                                    onPressed: () => _edit(context, v),
                                   ),
                               ],
                             ),
@@ -128,9 +159,11 @@ class VaccinesTab extends StatelessWidget {
             ),
             for (final v in done.where((d) => !used.contains(d)))
               ListTile(
-                leading: Icon(Icons.vaccines_outlined, color: KColors.sageDark),
+                leading: Icon(Icons.check_circle, color: _green),
                 title: Text(v.name),
                 subtitle: Text(frDate(v.date)),
+                trailing: const Icon(Icons.edit_outlined, size: 18),
+                onTap: () => _edit(context, v),
               ),
           ],
         );
@@ -138,13 +171,25 @@ class VaccinesTab extends StatelessWidget {
     );
   }
 
-  Future<void> _record(BuildContext context, String? name) async {
+  static const _green = Color(0xFF2E9E5B);
+
+  Future<void> _record(
+    BuildContext context,
+    String? name, {
+    DateTime? date,
+  }) async {
     final s = SessionScope.of(context);
+    final now = s.clock();
     final r = await showDialog<(String, DateTime, String?)>(
       context: context,
-      builder: (_) => _VaccineDialog(name: name, now: s.clock()),
+      builder: (_) => _VaccineDialog(
+        name: name,
+        now: now,
+        date: date == null || date.isAfter(now) ? now : date,
+      ),
     );
-    if (r == null) return;
+    if (r == null || !context.mounted) return;
+    Haptics.success(context);
     s.vaccinations.create(
       Vaccination(
         s.vaccinations.newMeta(),
@@ -157,18 +202,81 @@ class VaccinesTab extends StatelessWidget {
   }
 }
 
+extension on VaccinesTab {
+  /// Corriger la date ou le lot d'un vaccin déjà noté, ou le retirer.
+  Future<void> _edit(BuildContext context, Vaccination v) async {
+    final s = SessionScope.of(context);
+    final r = await showDialog<(String, DateTime, String?)>(
+      context: context,
+      builder: (_) => _VaccineDialog(
+        name: v.name,
+        now: s.clock(),
+        date: v.date,
+        lot: v.lot,
+        editing: true,
+      ),
+    );
+    if (r == null || !context.mounted) return;
+    if (r.$1.isEmpty) {
+      Haptics.warn(context);
+      s.vaccinations.softDelete(v);
+      return;
+    }
+    Haptics.success(context);
+    s.vaccinations.update(v, {'name': r.$1, 'date': r.$2, 'lot': r.$3});
+  }
+
+  /// Rattraper une étape passée : tous ses vaccins d'un coup, même date.
+  Future<void> _recordAll(
+    BuildContext context,
+    List<String> names,
+    DateTime due,
+  ) async {
+    final s = SessionScope.of(context);
+    final now = s.clock();
+    final d = await showDatePicker(
+      context: context,
+      helpText: 'Date des ${names.length} vaccins',
+      initialDate: due.isAfter(now) ? now : due,
+      firstDate: DateTime(now.year - 18),
+      lastDate: now,
+    );
+    if (d == null || !context.mounted) return;
+    Haptics.success(context);
+    for (final n in names) {
+      s.vaccinations.create(
+        Vaccination(
+          s.vaccinations.newMeta(),
+          childId: child.id,
+          name: n,
+          date: d,
+        ),
+      );
+    }
+  }
+}
+
 class _VaccineDialog extends StatefulWidget {
-  const _VaccineDialog({this.name, required this.now});
+  const _VaccineDialog({
+    this.name,
+    required this.now,
+    this.date,
+    this.lot,
+    this.editing = false,
+  });
   final String? name;
   final DateTime now;
+  final DateTime? date;
+  final String? lot;
+  final bool editing;
   @override
   State<_VaccineDialog> createState() => _VaccineDialogState();
 }
 
 class _VaccineDialogState extends State<_VaccineDialog> {
   late final _name = TextEditingController(text: widget.name);
-  final _lot = TextEditingController();
-  late DateTime _date = widget.now;
+  late final _lot = TextEditingController(text: widget.lot);
+  late DateTime _date = widget.date ?? widget.now;
 
   @override
   void dispose() {
@@ -179,7 +287,7 @@ class _VaccineDialogState extends State<_VaccineDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Vaccin fait'),
+    title: Text(widget.editing ? 'Modifier le vaccin' : 'Vaccin fait'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -211,6 +319,11 @@ class _VaccineDialogState extends State<_VaccineDialog> {
       ],
     ),
     actions: [
+      if (widget.editing)
+        TextButton(
+          onPressed: () => Navigator.pop(context, ('', _date, null)),
+          child: Text('Retirer', style: TextStyle(color: KColors.alert)),
+        ),
       TextButton(
         onPressed: () => Navigator.pop(context),
         child: const Text('Annuler'),
