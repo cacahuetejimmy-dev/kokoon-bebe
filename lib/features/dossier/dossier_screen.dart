@@ -110,13 +110,10 @@ class _ChildCard extends StatelessWidget {
     final c = child;
     Widget row(IconData icon, String title, String value) => ListTile(
       leading: Icon(icon, color: KColors.sageDark),
-      title: Text(
-        title,
-        style: const TextStyle(color: KColors.muted, fontSize: 13),
-      ),
+      title: Text(title, style: TextStyle(color: KColors.muted, fontSize: 13)),
       subtitle: Text(
         value,
-        style: const TextStyle(
+        style: TextStyle(
           color: KColors.ink,
           fontSize: 16,
           fontWeight: FontWeight.w600,
@@ -231,7 +228,7 @@ class _GrowthTabState extends State<_GrowthTab> {
                     ),
                   )
                 else
-                  const Text(
+                  Text(
                     'Pas encore de mesure.',
                     style: TextStyle(color: KColors.muted),
                   ),
@@ -247,7 +244,7 @@ class _GrowthTabState extends State<_GrowthTab> {
                     ),
                   ),
                 ),
-                const Text(
+                Text(
                   'Zone verte : du 3e au 97e percentile (courbes OMS). '
                   'Une courbe se lit dans la durée, avec le pédiatre.',
                   style: TextStyle(color: KColors.muted, fontSize: 12),

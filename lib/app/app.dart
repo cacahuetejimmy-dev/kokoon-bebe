@@ -7,6 +7,7 @@ import '../features/guest/guest_home.dart';
 import '../features/home/home_screen.dart';
 import '../features/questions/questions_screen.dart';
 import '../features/sos/sos_screen.dart';
+import 'prefs.dart';
 import 'session.dart';
 import 'theme.dart';
 
@@ -21,12 +22,11 @@ class KokoonApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return SessionScope(
       session: session,
-      child: ListenableBuilder(
-        listenable: session.prefs,
-        builder: (context, _) => kokoonMaterialApp(
+      child: _LookListener(
+        prefs: session.prefs,
+        builder: (look) => kokoonMaterialApp(
           home: session.me.isParent ? const _Shell() : const GuestHome(),
-          accent: session.prefs.accentColor,
-          textScale: session.prefs.textScale,
+          look: look,
           onExitDemo: onExitDemo,
         ),
       ),
@@ -37,31 +37,33 @@ class KokoonApp extends StatelessWidget {
 /// MaterialApp commun (thème, français, largeur de téléphone sur grand écran).
 Widget kokoonMaterialApp({
   required Widget home,
-  Color accent = KColors.sageDark,
-  double textScale = 1,
+  KLook look = const KLook(),
   VoidCallback? onExitDemo,
 }) => MaterialApp(
   title: 'Kokoon Bébé',
   debugShowCheckedModeBanner: false,
-  theme: kokoonTheme(accent: accent),
+  theme: kokoonTheme(look),
   locale: const Locale('fr'),
   supportedLocales: const [Locale('fr')],
   localizationsDelegates: GlobalMaterialLocalizations.delegates,
   // Sur un grand écran (web), l'app garde une largeur de téléphone.
   builder: (context, child) => ColoredBox(
-    color: const Color(0xFFEFECE0),
+    color: KColors.frame,
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(look.textScale),
+            disableAnimations:
+                !look.animations || MediaQuery.of(context).disableAnimations,
+          ),
           child: onExitDemo == null
               ? child!
               : Column(
                   children: [
                     Material(
-                      color: KColors.ink,
+                      color: KColors.hero,
                       child: SafeArea(
                         bottom: false,
                         child: Padding(
@@ -105,6 +107,62 @@ Widget kokoonMaterialApp({
   ),
   home: home,
 );
+
+/// Reconstruit toute l'app quand l'apparence change (couleurs, police…),
+/// y compris les écrans déjà ouverts.
+class _LookListener extends StatefulWidget {
+  const _LookListener({required this.prefs, required this.builder});
+  final AppPrefs prefs;
+  final Widget Function(KLook look) builder;
+  @override
+  State<_LookListener> createState() => _LookListenerState();
+}
+
+class _LookListenerState extends State<_LookListener>
+    with WidgetsBindingObserver {
+  late KLook _look = _read();
+
+  KLook _read() => widget.prefs.look(
+    systemDark:
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+        Brightness.dark,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    widget.prefs.addListener(_changed);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    widget.prefs.removeListener(_changed);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => _changed();
+
+  void _changed() {
+    final next = _read();
+    if (next == _look) return;
+    setState(() => _look = next);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      void mark(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(mark);
+      }
+
+      (context as Element).visitChildren(mark);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_look);
+}
 
 class _Shell extends StatefulWidget {
   const _Shell();
@@ -172,7 +230,7 @@ class _ShellState extends State<_Shell> {
       (
         'consult',
         const SizedBox.shrink(),
-        const NavigationDestination(
+        NavigationDestination(
           icon: CircleAvatar(
             radius: 22,
             backgroundColor: KColors.alert,

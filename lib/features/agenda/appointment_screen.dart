@@ -76,15 +76,12 @@ class AppointmentScreen extends StatelessWidget {
                           if (pro?.address != null) pro!.address!,
                           o.reasonOf(a),
                         ].join(' · '),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: KColors.muted,
-                        ),
+                        style: TextStyle(fontSize: 13, color: KColors.muted),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         capitalize(relativeDay(a.scheduledAt, s.clock())),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
                           color: KColors.sageDark,
@@ -161,7 +158,7 @@ class AppointmentScreen extends StatelessWidget {
                 ],
               ),
               if (qs.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     'Pas encore de question pour ce RDV.',
@@ -177,9 +174,7 @@ class AppointmentScreen extends StatelessWidget {
               const SizedBox(height: 12),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: o.isToday(a)
-                      ? KColors.alert
-                      : const Color(0xFF9AA88E),
+                  backgroundColor: o.isToday(a) ? KColors.alert : KColors.muted,
                 ),
                 icon: const Icon(Icons.mic),
                 label: Text(
@@ -272,7 +267,7 @@ class _Escort extends StatelessWidget {
                   ],
                 ),
                 if (guests.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 4),
                     child: Text(
                       'Invitez la nounou ou mamie depuis Famille pour lui confier un RDV.',
@@ -284,10 +279,7 @@ class _Escort extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       '${escort.label} voit ce RDV et ses questions, pas le reste du dossier. Accès fermé à la validation du compte-rendu.',
-                      style: const TextStyle(
-                        color: KColors.muted,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: KColors.muted, fontSize: 13),
                     ),
                   ),
               ],

@@ -27,6 +27,7 @@ void main() {
           )
           .first,
     );
+    await tester.pumpAndSettle();
     expect(find.textContaining('PROCHAIN RDV'), findsOneWidget);
     expect(find.text('4 questions en attente'), findsOneWidget);
 

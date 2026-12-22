@@ -101,9 +101,9 @@ class _ConsentStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: KColors.ink,
+      backgroundColor: KColors.hero,
       appBar: AppBar(
-        backgroundColor: KColors.ink,
+        backgroundColor: KColors.hero,
         foregroundColor: Colors.white,
         title: const Text(
           'En consultation',
@@ -343,7 +343,7 @@ class _QuestionsStepState extends State<_QuestionsStep> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: KColors.ink,
+        backgroundColor: KColors.hero,
         foregroundColor: Colors.white,
         title: const Text(
           'En consultation',
@@ -386,7 +386,7 @@ class _QuestionsStepState extends State<_QuestionsStep> {
         children: [
           Text(
             'ÉTAPE 2 SUR 2 · QUESTIONS',
-            style: const TextStyle(
+            style: TextStyle(
               color: KColors.muted,
               fontWeight: FontWeight.w800,
               letterSpacing: 1,
@@ -405,7 +405,7 @@ class _QuestionsStepState extends State<_QuestionsStep> {
           const SizedBox(height: 12),
           SectionLabel('À poser (${open.length})'),
           if (open.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 10),
               child: Text(
                 'Toutes les questions ont été posées.',
@@ -419,7 +419,7 @@ class _QuestionsStepState extends State<_QuestionsStep> {
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           '⚡ En direct, envoyée pendant la consultation',
                           style: TextStyle(
                             color: KColors.important,
@@ -461,7 +461,7 @@ class _QuestionsStepState extends State<_QuestionsStep> {
             height: 56,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: KColors.ink,
+                backgroundColor: KColors.hero,
                 textStyle: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
@@ -494,7 +494,7 @@ class _AskCard extends StatelessWidget {
     final q = question;
     final done = q.status == QuestionStatus.asked;
     return Material(
-      color: done ? KColors.soft : Colors.white,
+      color: done ? KColors.soft : KColors.card,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -514,7 +514,7 @@ class _AskCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (q.important && !done)
-                      const Text(
+                      Text(
                         'IMPORTANT',
                         style: TextStyle(
                           color: KColors.important,
@@ -636,7 +636,7 @@ Future<void> startConsultationFromShortcut(BuildContext context) async {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Le jour J, ce bouton ouvre directement la consultation. Vous pouvez aussi en démarrer une maintenant :',
               style: TextStyle(color: KColors.muted, height: 1.4),
             ),
@@ -655,7 +655,7 @@ Future<void> startConsultationFromShortcut(BuildContext context) async {
                       if (a.reasonDetail != null) a.reasonDetail!,
                     ].join(' · '),
                   ),
-                  trailing: const Icon(Icons.mic, color: KColors.alert),
+                  trailing: Icon(Icons.mic, color: KColors.alert),
                   onTap: () {
                     Navigator.pop(sheet);
                     openConsultation(context, a.id);

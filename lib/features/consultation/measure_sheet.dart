@@ -129,7 +129,7 @@ class _MeasureSheetState extends State<_MeasureSheet> {
           if (prev != null)
             Text(
               'Dernière mesure : ${spec.format(prev)} · écart ${spec.formatDiff(v - prev)}',
-              style: const TextStyle(color: KColors.muted),
+              style: TextStyle(color: KColors.muted),
             ),
           const SizedBox(height: 8),
           Row(
@@ -183,7 +183,7 @@ class _MeasureSheetState extends State<_MeasureSheet> {
           Text(
             'Faites tourner la roue, ou ± ${spec.format(spec.step)} avec les boutons.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, color: KColors.muted),
+            style: TextStyle(fontSize: 12.5, color: KColors.muted),
           ),
           const SizedBox(height: 12),
           SizedBox(

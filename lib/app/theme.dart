@@ -1,123 +1,354 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Couleurs de la charte Kokoon (personnalisables plus tard dans Réglages).
-class KColors {
-  static const sage = Color(0xFF87A96B);
-  static const sageDark = Color(0xFF5E7C46);
-  static const ink = Color(0xFF2F3A2A);
-  static const muted = Color(0xFF5B6652);
-  static const sand = Color(0xFFF5F5DC);
-  static const cream = Color(0xFFFDFBF7);
-  static const line = Color(0xFFECE8DA);
-  static const soft = Color(0xFFDDE6D2);
-  static const warm = Color(0xFFFBF3E4);
-  static const alert = Color(0xFFA3261C);
-  static const important = Color(0xFFA64B26);
+/// Une ambiance : fond, texte, cartes… La couleur principale se choisit à part.
+class KPalette {
+  const KPalette({
+    required this.label,
+    required this.dark,
+    required this.bg,
+    required this.card,
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.soft,
+    required this.warm,
+    required this.sand,
+    required this.frame,
+    required this.hero,
+    required this.alertSoft,
+    required this.defaultAccent,
+    required this.defaultFont,
+    this.alert = const Color(0xFFA3261C),
+    this.important = const Color(0xFFA64B26),
+  });
+  final String label;
+  final bool dark;
+  final Color bg, card, ink, muted, line, soft, warm, sand, frame, hero;
+  final Color alertSoft, alert, important, defaultAccent;
+  final KFont defaultFont;
 }
 
-ThemeData kokoonTheme({Color accent = KColors.sageDark}) {
+enum KFont { inter, nunito, system }
+
+extension KFontInfo on KFont {
+  String get label => switch (this) {
+    KFont.inter => 'Moderne',
+    KFont.nunito => 'Arrondie',
+    KFont.system => 'Du téléphone',
+  };
+  String? get family => switch (this) {
+    KFont.inter => 'Inter',
+    KFont.nunito => 'Nunito',
+    KFont.system => null,
+  };
+}
+
+/// Ambiances proposées dans Réglages > Apparence.
+const palettes = <String, KPalette>{
+  'pro': KPalette(
+    label: 'Pro',
+    dark: false,
+    bg: Color(0xFFF5F8FB),
+    card: Color(0xFFFFFFFF),
+    ink: Color(0xFF0F2540),
+    muted: Color(0xFF4B5D73),
+    line: Color(0xFFDCE4EC),
+    soft: Color(0xFFE3F2F1),
+    warm: Color(0xFFFFF1DA),
+    sand: Color(0xFFEEF3F8),
+    frame: Color(0xFFE2E9F0),
+    hero: Color(0xFF0F2540),
+    alertSoft: Color(0xFFFBE7E4),
+    defaultAccent: Color(0xFF12355B),
+    defaultFont: KFont.inter,
+  ),
+  'douce': KPalette(
+    label: 'Douce',
+    dark: false,
+    bg: Color(0xFFFDFBF7),
+    card: Color(0xFFFFFFFF),
+    ink: Color(0xFF2F3A2A),
+    muted: Color(0xFF5B6652),
+    line: Color(0xFFECE8DA),
+    soft: Color(0xFFDDE6D2),
+    warm: Color(0xFFFBF3E4),
+    sand: Color(0xFFF5F5DC),
+    frame: Color(0xFFEFECE0),
+    hero: Color(0xFF4A6638),
+    alertSoft: Color(0xFFFBEFE8),
+    defaultAccent: Color(0xFF5E7C46),
+    defaultFont: KFont.nunito,
+  ),
+  'lin': KPalette(
+    label: 'Lin',
+    dark: false,
+    bg: Color(0xFFFBF6F0),
+    card: Color(0xFFFFFFFF),
+    ink: Color(0xFF3A2A22),
+    muted: Color(0xFF6B5A4E),
+    line: Color(0xFFEDE1D6),
+    soft: Color(0xFFF3E3D6),
+    warm: Color(0xFFFBEBD9),
+    sand: Color(0xFFF5ECE2),
+    frame: Color(0xFFEFE4D8),
+    hero: Color(0xFF6E3A2A),
+    alertSoft: Color(0xFFFBE6E1),
+    defaultAccent: Color(0xFFB4533C),
+    defaultFont: KFont.nunito,
+  ),
+  'sombre': KPalette(
+    label: 'Sombre',
+    dark: true,
+    bg: Color(0xFF0E1824),
+    card: Color(0xFF172333),
+    ink: Color(0xFFE6EDF5),
+    muted: Color(0xFFA3B2C2),
+    line: Color(0xFF2A394B),
+    soft: Color(0xFF1D3836),
+    warm: Color(0xFF3A2E1C),
+    sand: Color(0xFF1B2838),
+    frame: Color(0xFF0A121B),
+    hero: Color(0xFF0A121B),
+    alertSoft: Color(0xFF3B2221),
+    alert: Color(0xFFFF8A80),
+    important: Color(0xFFFFB088),
+    defaultAccent: Color(0xFF0E6E6B),
+    defaultFont: KFont.inter,
+  ),
+};
+
+/// Couleurs en cours, mises à jour quand l'apparence change (voir [KColors.apply]).
+class KColors {
+  static Color sage = const Color(0xFF87A96B);
+  static Color sageDark = const Color(0xFF5E7C46);
+  static Color accent = const Color(0xFF5E7C46);
+  static Color ink = const Color(0xFF2F3A2A);
+  static Color muted = const Color(0xFF5B6652);
+  static Color sand = const Color(0xFFF5F5DC);
+  static Color cream = const Color(0xFFFDFBF7);
+  static Color card = Colors.white;
+  static Color line = const Color(0xFFECE8DA);
+  static Color soft = const Color(0xFFDDE6D2);
+  static Color warm = const Color(0xFFFBF3E4);
+  static Color frame = const Color(0xFFEFECE0);
+  static Color hero = const Color(0xFF4A6638);
+  static Color alert = const Color(0xFFA3261C);
+  static Color alertSoft = const Color(0xFFFBEFE8);
+  static Color important = const Color(0xFFA64B26);
+  static bool dark = false;
+
+  static void apply(KPalette p, Color accentColor) {
+    dark = p.dark;
+    accent = accentColor;
+    // Couleur principale utilisée en texte : éclaircie sur fond sombre.
+    sageDark = p.dark
+        ? Color.lerp(accentColor, Colors.white, 0.5)!
+        : accentColor;
+    sage = Color.lerp(accentColor, p.dark ? Colors.white : p.bg, 0.35)!;
+    ink = p.ink;
+    muted = p.muted;
+    sand = p.sand;
+    cream = p.bg;
+    card = p.card;
+    line = p.line;
+    soft = p.soft;
+    warm = p.warm;
+    frame = p.frame;
+    hero = p.hero;
+    alert = p.alert;
+    alertSoft = p.alertSoft;
+    important = p.important;
+  }
+}
+
+/// Tout ce qui fait l'apparence choisie par la personne.
+class KLook {
+  const KLook({
+    this.palette = 'pro',
+    this.accent,
+    this.font,
+    this.sharp = false,
+    this.textScale = 1,
+    this.animations = true,
+  });
+  final bool animations;
+  final String palette;
+  final Color? accent;
+  final KFont? font;
+  final bool sharp;
+  final double textScale;
+
+  KPalette get p => palettes[palette] ?? palettes['pro']!;
+  Color get accentColor => accent ?? p.defaultAccent;
+  KFont get fontOrDefault => font ?? p.defaultFont;
+  double get radius => sharp ? 10 : 20;
+
+  @override
+  bool operator ==(Object other) =>
+      other is KLook &&
+      other.palette == palette &&
+      other.accent == accent &&
+      other.font == font &&
+      other.sharp == sharp &&
+      other.textScale == textScale &&
+      other.animations == animations;
+  @override
+  int get hashCode =>
+      Object.hash(palette, accent, font, sharp, textScale, animations);
+}
+
+ThemeData kokoonTheme([KLook look = const KLook()]) {
+  final p = look.p;
+  final accent = look.accentColor;
+  KColors.apply(p, accent);
+  final r = look.radius;
   final scheme = ColorScheme.fromSeed(
     seedColor: accent,
-    primary: accent,
-    surface: KColors.cream,
+    brightness: p.dark ? Brightness.dark : Brightness.light,
+    primary: p.dark ? KColors.sageDark : accent,
+    onPrimary: p.dark ? const Color(0xFF0E1824) : Colors.white,
+    surface: p.bg,
+    onSurface: p.ink,
   );
-  return ThemeData(
+  final family = look.fontOrDefault.family;
+  final base = ThemeData(
+    brightness: p.dark ? Brightness.dark : Brightness.light,
     colorScheme: scheme,
-    scaffoldBackgroundColor: KColors.cream,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: KColors.cream,
-      foregroundColor: KColors.ink,
+    fontFamily: family,
+  );
+  return base.copyWith(
+    scaffoldBackgroundColor: p.bg,
+    canvasColor: p.bg,
+    dividerColor: p.line,
+    appBarTheme: AppBarTheme(
+      backgroundColor: p.bg,
+      foregroundColor: p.ink,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
+        fontFamily: family,
         fontSize: 20,
         fontWeight: FontWeight.w800,
-        color: KColors.ink,
+        color: p.ink,
       ),
     ),
     cardTheme: CardThemeData(
-      color: Colors.white,
+      color: p.card,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: KColors.line),
+        borderRadius: BorderRadius.circular(r),
+        side: BorderSide(color: p.line),
       ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.bg,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.card,
+      surfaceTintColor: Colors.transparent,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: accent,
+        foregroundColor: Colors.white,
         minimumSize: const Size(48, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(r * 0.8),
+        ),
+        textStyle: TextStyle(
+          fontFamily: family,
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: KColors.ink,
+        foregroundColor: p.ink,
         minimumSize: const Size(48, 48),
-        side: BorderSide(color: accent, width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+        side: BorderSide(color: KColors.sageDark, width: 1.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(r * 0.7),
+        ),
+        textStyle: TextStyle(
+          fontFamily: family,
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: KColors.sageDark),
+    ),
     chipTheme: ChipThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: p.card,
       selectedColor: accent,
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
+        fontFamily: family,
         fontWeight: FontWeight.w700,
-        color: KColors.ink,
+        color: p.ink,
       ),
-      secondaryLabelStyle: const TextStyle(
+      secondaryLabelStyle: TextStyle(
+        fontFamily: family,
         fontWeight: FontWeight.w700,
         color: Colors.white,
       ),
-      side: const BorderSide(color: Color(0xFFD9D5C3), width: 1.5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      side: BorderSide(color: p.line, width: 1.5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
       checkmarkColor: Colors.white,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: p.card,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFC9C5B2)),
+        borderRadius: BorderRadius.circular(r * 0.7),
+        borderSide: BorderSide(color: p.line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFC9C5B2), width: 1.5),
+        borderRadius: BorderRadius.circular(r * 0.7),
+        borderSide: BorderSide(color: p.line, width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: accent, width: 2),
+        borderRadius: BorderRadius.circular(r * 0.7),
+        borderSide: BorderSide(color: KColors.sageDark, width: 2),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: p.card,
+      surfaceTintColor: Colors.transparent,
       indicatorColor: Color.alphaBlend(
-        accent.withValues(alpha: 0.18),
-        Colors.white,
+        accent.withValues(alpha: p.dark ? 0.45 : 0.16),
+        p.card,
       ),
       labelTextStyle: WidgetStateProperty.all(
-        const TextStyle(
+        TextStyle(
+          fontFamily: family,
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: KColors.ink,
+          color: p.ink,
         ),
       ),
+      iconTheme: WidgetStateProperty.all(IconThemeData(color: p.ink)),
     ),
-    textTheme: const TextTheme(
-      bodyMedium: TextStyle(color: KColors.ink, fontSize: 15),
-      bodyLarge: TextStyle(color: KColors.ink, fontSize: 16),
-    ),
+    listTileTheme: ListTileThemeData(textColor: p.ink, iconColor: p.muted),
+    textTheme: base.textTheme
+        .apply(bodyColor: p.ink, displayColor: p.ink, fontFamily: family)
+        .copyWith(
+          bodyMedium: TextStyle(color: p.ink, fontSize: 15, fontFamily: family),
+          bodyLarge: TextStyle(color: p.ink, fontSize: 16, fontFamily: family),
+        ),
   );
 }
 
 /// Petit titre de section en capitales.
 class SectionLabel extends StatelessWidget {
-  const SectionLabel(this.text, {super.key, this.color = KColors.sageDark});
+  const SectionLabel(this.text, {super.key, this.color});
   final String text;
-  final Color color;
+  final Color? color;
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
@@ -125,7 +356,7 @@ class SectionLabel extends StatelessWidget {
       fontSize: 12,
       fontWeight: FontWeight.w800,
       letterSpacing: 0.4,
-      color: color,
+      color: color ?? KColors.sageDark,
     ),
   );
 }

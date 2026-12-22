@@ -66,7 +66,7 @@ class _EvidenceTabState extends State<EvidenceTab> {
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Pris ici, rien ne va dans votre galerie. Partagé avec l’autre parent, jamais avec la nounou.',
               style: TextStyle(color: KColors.muted, fontSize: 12),
             ),
@@ -89,7 +89,7 @@ class _EvidenceTabState extends State<EvidenceTab> {
             ),
             const SizedBox(height: 10),
             if (items.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Text(
                   'Une éruption, une toux, une selle inhabituelle ? '
@@ -457,7 +457,7 @@ class _SoundSheetState extends State<SoundSheet> {
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
           ),
           if (widget.hint != null)
-            Text(widget.hint!, style: const TextStyle(color: KColors.muted)),
+            Text(widget.hint!, style: TextStyle(color: KColors.muted)),
           const SizedBox(height: 16),
           Text(
             '${t.inMinutes}:${(t.inSeconds % 60).toString().padLeft(2, '0')}',
@@ -467,7 +467,7 @@ class _SoundSheetState extends State<SoundSheet> {
           LinearProgressIndicator(value: _on ? _level : 0, minHeight: 6),
           const SizedBox(height: 16),
           if (_denied)
-            const Text(
+            Text(
               'Le micro est refusé. Autorisez-le dans les réglages du téléphone.',
               style: TextStyle(color: KColors.alert),
             ),

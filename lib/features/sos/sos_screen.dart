@@ -26,7 +26,7 @@ class SosScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFBEFE8),
+              color: KColors.alertSoft,
               borderRadius: BorderRadius.circular(16),
             ),
             child: const Text(
@@ -39,7 +39,7 @@ class SosScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Material(
-                color: main ? KColors.alert : Colors.white,
+                color: main ? KColors.alert : KColors.card,
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),

@@ -47,7 +47,7 @@ class VaccinesTab extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
-            const Text(
+            Text(
               'Repères du calendrier vaccinal (France, 2025). Le carnet de santé et le pédiatre font foi.',
               style: TextStyle(color: KColors.muted, fontSize: 12),
             ),
@@ -69,7 +69,7 @@ class VaccinesTab extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 8),
                     color: allDone
                         ? KColors.soft
-                        : (late ? KColors.warm : Colors.white),
+                        : (late ? KColors.warm : KColors.card),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 10, 8, 6),
                       child: Column(
@@ -128,10 +128,7 @@ class VaccinesTab extends StatelessWidget {
             ),
             for (final v in done.where((d) => !used.contains(d)))
               ListTile(
-                leading: const Icon(
-                  Icons.vaccines_outlined,
-                  color: KColors.sageDark,
-                ),
+                leading: Icon(Icons.vaccines_outlined, color: KColors.sageDark),
                 title: Text(v.name),
                 subtitle: Text(frDate(v.date)),
               ),

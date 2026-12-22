@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kokoon_bebe/app/theme.dart';
 import 'package:kokoon_bebe/app/app.dart';
 import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,6 +63,23 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Réglages'));
+    await tester.pumpAndSettle();
+    // Apparence : changer d'ambiance reconstruit l'app en sombre.
+    await tester.tap(find.text('Sombre'));
+    await tester.pumpAndSettle();
+    expect(KColors.dark, isTrue);
+    await tester.tap(find.text('Pro'));
+    await tester.pumpAndSettle();
+    expect(KColors.dark, isFalse);
+    await tester.scrollUntilVisible(
+      find.text('Essayer la version démo'),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.text('Essayer la version démo'));

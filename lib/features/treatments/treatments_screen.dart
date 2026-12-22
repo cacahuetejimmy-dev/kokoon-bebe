@@ -93,7 +93,7 @@ class _Today extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
               'Aujourd’hui, garde : ${keeper.label}. Une prise cochée l’est pour toute la famille.',
-              style: const TextStyle(color: KColors.muted, height: 1.4),
+              style: TextStyle(color: KColors.muted, height: 1.4),
             ),
           ),
         for (final d in doses)
@@ -191,7 +191,7 @@ class _WhoGives extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       children: [
-        const Text(
+        Text(
           'Chacun ne reçoit que ses prises. Le message copié se colle dans un SMS pour la crèche ou la nounou.',
           style: TextStyle(color: KColors.muted, height: 1.4),
         ),
@@ -280,7 +280,7 @@ class _Empty extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: KColors.muted),
+        style: TextStyle(color: KColors.muted),
       ),
     ),
   );

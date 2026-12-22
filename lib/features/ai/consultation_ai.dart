@@ -176,7 +176,7 @@ class _ProposalState extends State<_Proposal> {
               'Proposé par l’IA',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
-            const Text(
+            Text(
               'À vérifier : décochez ce qui est faux. L’audio original reste dans le dossier.',
               style: TextStyle(color: KColors.muted),
             ),

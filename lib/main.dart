@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/auth_gate.dart';
 import 'core/data/auth_gateway.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/welcome/welcome.dart';
 import 'demo/demo_session.dart';
 import 'firebase_options.dart';
 
@@ -18,7 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final options = DefaultFirebaseOptions.currentPlatform;
   if (_demo || options == null) {
-    runApp(DemoHost(first: await createDemoSession()));
+    runApp(WelcomeGate(child: DemoHost(first: await createDemoSession())));
     return;
   }
   await Firebase.initializeApp(options: options);
@@ -29,10 +30,12 @@ Future<void> main() async {
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
   runApp(
-    AuthGate(
-      ai: GeminiAi(),
-      auth: FirebaseAuthGateway(FirebaseAuth.instance),
-      firestore: firestore,
+    WelcomeGate(
+      child: AuthGate(
+        ai: GeminiAi(),
+        auth: FirebaseAuthGateway(FirebaseAuth.instance),
+        firestore: firestore,
+      ),
     ),
   );
 }

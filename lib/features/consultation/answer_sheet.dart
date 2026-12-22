@@ -82,12 +82,12 @@ class _AnswerSheetState extends State<_AnswerSheet> {
             minLines: 2,
             maxLines: 5,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Réponse du médecin',
               hintText: 'Facultatif : vous pourrez compléter après le RDV',
               border: OutlineInputBorder(),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: KColors.card,
             ),
           ),
           const SizedBox(height: 14),

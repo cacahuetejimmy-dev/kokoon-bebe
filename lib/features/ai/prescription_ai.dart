@@ -128,7 +128,7 @@ class _MedsSheetState extends State<_MedsSheet> {
               'Lu sur l’ordonnance',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
-            const Text(
+            Text(
               'Comparez avec le papier. Les mots en orange sont incertains. '
               'Vous pourrez changer qui donne chaque prise ensuite.',
               style: TextStyle(color: KColors.muted),
@@ -164,7 +164,7 @@ class _MedsSheetState extends State<_MedsSheet> {
                               TextSpan(
                                 text:
                                     '\nÀ vérifier : ${m.uncertain.join(', ')}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: KColors.important,
                                   fontWeight: FontWeight.w700,
                                 ),

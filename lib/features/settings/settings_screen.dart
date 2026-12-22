@@ -6,6 +6,7 @@ import '../../app/prefs.dart';
 import '../../demo/demo_session.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import '../welcome/welcome.dart';
 
 /// Réglages de la personne : couleur, taille du texte, menu, assistant.
 /// Chaque parent a les siens, sur son téléphone.
@@ -35,11 +36,42 @@ class SettingsScreen extends StatelessWidget {
               ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const SectionLabel('Couleur'),
+                  _LookPreview(prefs: p),
+                  const SizedBox(height: 18),
+                  const SectionLabel('Ambiance'),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
                     children: [
+                      for (final e in [
+                        ...palettes.entries.map((e) => (e.key, e.value.label)),
+                        ('auto', 'Auto (jour/nuit)'),
+                      ])
+                        ChoiceChip(
+                          avatar: _Swatch(
+                            palette:
+                                palettes[e.$1 == 'auto' ? 'sombre' : e.$1]!,
+                            half: e.$1 == 'auto',
+                          ),
+                          label: Text(e.$2),
+                          selected: p.palette == e.$1,
+                          onSelected: (_) => p.palette = e.$1,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionLabel('Couleur principale'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Selon l’ambiance'),
+                        selected: p.accent < 0,
+                        onSelected: (_) => p.accent = -1,
+                      ),
                       for (final (i, (label, color)) in accentChoices.indexed)
                         ChoiceChip(
                           avatar: CircleAvatar(
@@ -53,7 +85,31 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 18),
+                  const SectionLabel('Police'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Selon l’ambiance'),
+                        selected: p.font < 0,
+                        onSelected: (_) => p.font = -1,
+                      ),
+                      for (final f in KFont.values)
+                        ChoiceChip(
+                          label: Text(
+                            f.label,
+                            style: TextStyle(fontFamily: f.family),
+                          ),
+                          selected: p.font == f.index,
+                          onSelected: (_) => p.font = f.index,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
                   const SectionLabel('Taille du texte'),
+                  const SizedBox(height: 8),
                   SegmentedButton<double>(
                     showSelectedIcon: false,
                     segments: const [
@@ -64,16 +120,48 @@ class SettingsScreen extends StatelessWidget {
                     selected: {p.textScale},
                     onSelectionChanged: (v) => p.textScale = v.first,
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Ces réglages ne changent que votre téléphone.',
-                    style: TextStyle(color: KColors.muted),
+                  const SizedBox(height: 18),
+                  const SectionLabel('Formes'),
+                  const SizedBox(height: 8),
+                  SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Arrondies')),
+                      ButtonSegment(value: true, label: Text('Nettes')),
+                    ],
+                    selected: {p.sharpCorners},
+                    onSelectionChanged: (v) => p.sharpCorners = v.first,
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Animations'),
+                    subtitle: const Text(
+                      'Koko qui bouge, confettis, transitions',
+                    ),
+                    value: p.animations,
+                    onChanged: (v) => p.animations = v,
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Ces réglages ne changent que votre téléphone.',
+                          style: TextStyle(color: KColors.muted),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: p.resetLook,
+                        child: const Text('Par défaut'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 24),
                   const SectionLabel('Découvrir'),
                   Card(
                     child: ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.play_circle_outline,
                         color: KColors.sageDark,
                       ),
@@ -84,12 +172,37 @@ class SettingsScreen extends StatelessWidget {
                       onTap: () => openDemo(context),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  Card(
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.sticky_note_2_outlined,
+                        color: KColors.sageDark,
+                      ),
+                      title: const Text('Revoir la présentation'),
+                      subtitle: const Text(
+                        'Les questions des parents, en post-it animés.',
+                      ),
+                      onTap: () =>
+                          Navigator.of(context, rootNavigator: true).push(
+                            MaterialPageRoute<void>(
+                              fullscreenDialog: true,
+                              builder: (c) => Theme(
+                                data: kokoonTheme(),
+                                child: IntroView(
+                                  onDone: () => Navigator.of(c).pop(),
+                                ),
+                              ),
+                            ),
+                          ),
+                    ),
+                  ),
                 ],
               ),
               ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const Text(
+                  Text(
                     'Accueil, Consulter et SOS restent toujours dans la barre du bas.',
                     style: TextStyle(color: KColors.muted),
                   ),
@@ -168,7 +281,7 @@ class _AssistantTabState extends State<_AssistantTab> {
           onSelectionChanged: (v) => p.kokoTone = v.first,
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'L’assistant aide à s’organiser (questions, prises, mesures). '
           'Il ne donne jamais d’avis médical.',
           style: TextStyle(color: KColors.muted),
@@ -218,4 +331,96 @@ class _DemoHostState extends State<DemoHost> {
       onExitDemo: widget.onExit,
     ),
   );
+}
+
+/// Pastille d'ambiance (moitié sombre pour « Auto »).
+class _Swatch extends StatelessWidget {
+  const _Swatch({required this.palette, this.half = false});
+  final KPalette palette;
+  final bool half;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 18,
+    height: 18,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: KColors.line),
+      gradient: LinearGradient(
+        colors: half
+            ? [palettes['pro']!.bg, palettes['pro']!.bg, palette.bg, palette.bg]
+            : [
+                palette.bg,
+                palette.bg,
+                palette.defaultAccent,
+                palette.defaultAccent,
+              ],
+        stops: const [0, 0.5, 0.5, 1],
+      ),
+    ),
+  );
+}
+
+/// Aperçu en direct de l'apparence choisie.
+class _LookPreview extends StatelessWidget {
+  const _LookPreview({required this.prefs});
+  final AppPrefs prefs;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: KColors.sand,
+        borderRadius: BorderRadius.circular(prefs.sharpCorners ? 10 : 20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Aperçu', style: TextStyle(color: KColors.muted, fontSize: 12)),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: KColors.accent,
+                      borderRadius: BorderRadius.circular(
+                        prefs.sharpCorners ? 8 : 14,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: const KokoonLogo(size: 26),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pédiatre · samedi 10 h',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '4 questions prêtes',
+                          style: TextStyle(color: KColors.sageDark),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          FilledButton(onPressed: () {}, child: const Text('Démarrer')),
+        ],
+      ),
+    );
+  }
 }

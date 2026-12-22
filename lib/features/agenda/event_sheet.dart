@@ -222,11 +222,11 @@ class _EventSheetState extends State<_EventSheet> {
             TextField(
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Titre (facultatif)',
                 border: OutlineInputBorder(),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: KColors.card,
               ),
             ),
             const SizedBox(height: 10),
@@ -284,17 +284,14 @@ class _EventSheetState extends State<_EventSheet> {
               ],
               onChanged: (g) => setState(() => _keeper = g),
             ),
-            const Text(
+            Text(
               'Les prises « selon la garde » suivent ce choix (ex. mamie quand la crèche est fermée).',
               style: TextStyle(fontSize: 12.5, color: KColors.muted),
             ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(color: KColors.alert),
-                ),
+                child: Text(_error!, style: TextStyle(color: KColors.alert)),
               ),
             const SizedBox(height: 16),
             SizedBox(

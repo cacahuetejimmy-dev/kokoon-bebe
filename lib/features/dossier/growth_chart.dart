@@ -69,7 +69,7 @@ class _GrowthPainter extends CustomPainter {
       text
         ..text = TextSpan(
           text: s,
-          style: const TextStyle(fontSize: 10, color: KColors.muted),
+          style: TextStyle(fontSize: 10, color: KColors.muted),
         )
         ..layout();
       text.paint(canvas, alignRight ? o - Offset(text.width, 0) : o);

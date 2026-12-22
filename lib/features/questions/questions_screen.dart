@@ -34,7 +34,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
           appBar: AppBar(title: const Text('Boîte à questions')),
           floatingActionButton: FloatingActionButton.extended(
             heroTag: 'fab-questions',
-            backgroundColor: KColors.sageDark,
+            backgroundColor: KColors.accent,
             foregroundColor: Colors.white,
             onPressed: () => showQuestionSheet(
               context,
@@ -80,7 +80,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                         ? 'Aucune question pour l’instant. Dès qu’une idée vous vient, notez-la ici : elle sera prête le jour du RDV.'
                         : 'Rien ici pour le moment.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: KColors.muted),
+                    style: TextStyle(color: KColors.muted),
                   ),
                 ),
               for (final q in list)
@@ -179,8 +179,7 @@ class QuestionTile extends StatelessWidget {
                         runSpacing: 4,
                         children: [
                           _Tag(q.category.label, KColors.soft),
-                          if (q.important)
-                            const _Tag('Important', Color(0xFFF6DDD0)),
+                          if (q.important) _Tag('Important', KColors.alertSoft),
                           if (target != null && q.isOpen)
                             _Tag(
                               'Pour le ${frDayShort(target.scheduledAt)}',
@@ -191,16 +190,13 @@ class QuestionTile extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         '${mine ? 'Vous' : 'L’autre parent'} · ${frDayShort(q.meta.createdAt)} à ${frTime(q.meta.createdAt)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: KColors.muted,
-                        ),
+                        style: TextStyle(fontSize: 12, color: KColors.muted),
                       ),
                       if (q.answer?.isNotEmpty == true) ...[
                         const SizedBox(height: 6),
                         Text(
                           'Réponse : ${q.answer}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             color: KColors.sageDark,
                             fontWeight: FontWeight.w700,

@@ -32,10 +32,8 @@ class PersonPill extends StatelessWidget {
     return Tooltip(
       message: sw == null ? 'Famille et invitations' : 'Changer de personne',
       child: Material(
-        color: Colors.white,
-        shape: const StadiumBorder(
-          side: BorderSide(color: KColors.line, width: 1.5),
-        ),
+        color: KColors.card,
+        shape: StadiumBorder(side: BorderSide(color: KColors.line, width: 1.5)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: () =>

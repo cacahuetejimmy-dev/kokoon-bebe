@@ -118,7 +118,7 @@ class _TreatmentSheetState extends State<_TreatmentSheet> {
     hintText: hint,
     border: const OutlineInputBorder(),
     filled: true,
-    fillColor: Colors.white,
+    fillColor: KColors.card,
   );
 
   @override
@@ -172,7 +172,7 @@ class _TreatmentSheetState extends State<_TreatmentSheet> {
                   ),
                 ),
               ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 4),
               child: Text(
                 '« Selon la garde » : la crèche, la nounou ou mamie pour midi et le goûter les jours où elles gardent l’enfant, les parents sinon.',
@@ -232,7 +232,7 @@ class _TreatmentSheetState extends State<_TreatmentSheet> {
               const SizedBox(height: 10),
               Text(
                 _error!,
-                style: const TextStyle(
+                style: TextStyle(
                   color: KColors.alert,
                   fontWeight: FontWeight.w700,
                 ),

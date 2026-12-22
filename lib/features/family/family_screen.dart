@@ -40,7 +40,7 @@ class FamilyScreen extends StatelessWidget {
               const SizedBox(height: 16),
               const SectionLabel('Nounou, mamie, crèche'),
               if (guests.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 8),
                   child: Text(
                     'Elles voient seulement les enfants confiés, leurs prises de traitement et les RDV que vous leur confiez. Jamais le dossier médical.',
@@ -244,7 +244,7 @@ class _InviteCodeSheet extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 18),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: KColors.card,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: KColors.sage, width: 2),
             ),
@@ -259,7 +259,7 @@ class _InviteCodeSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Sur l’autre téléphone : créer un compte, puis « Rejoindre avec un code ». Le code sert une seule fois et expire dans 7 jours.',
             style: TextStyle(color: KColors.muted, height: 1.4),
           ),

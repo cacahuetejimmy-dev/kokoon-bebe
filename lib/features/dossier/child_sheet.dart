@@ -113,11 +113,11 @@ class _ChildSheetState extends State<_ChildSheet> {
             TextField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Prénom',
                 border: OutlineInputBorder(),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: KColors.card,
               ),
             ),
             const SizedBox(height: 10),
@@ -149,11 +149,11 @@ class _ChildSheetState extends State<_ChildSheet> {
             const SizedBox(height: 10),
             DropdownButtonFormField<String?>(
               initialValue: _blood,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Groupe sanguin',
                 border: OutlineInputBorder(),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: KColors.card,
               ),
               items: [
                 const DropdownMenuItem(value: null, child: Text('Inconnu')),
@@ -174,11 +174,11 @@ class _ChildSheetState extends State<_ChildSheet> {
             const SizedBox(height: 10),
             TextField(
               controller: _allergies,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Allergies (séparées par des virgules)',
                 border: OutlineInputBorder(),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: KColors.card,
               ),
             ),
             const SizedBox(height: 10),
@@ -186,11 +186,11 @@ class _ChildSheetState extends State<_ChildSheet> {
               controller: _history,
               minLines: 2,
               maxLines: 5,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Antécédents, naissance, à savoir',
                 border: OutlineInputBorder(),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: KColors.card,
               ),
             ),
             const SizedBox(height: 14),

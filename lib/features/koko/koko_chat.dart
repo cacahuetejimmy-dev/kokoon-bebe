@@ -89,7 +89,7 @@ class _KokoChatState extends State<_KokoChat> {
                 ),
               ],
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 'Pour s’organiser et préparer les RDV. Pas un avis médical : en cas d’inquiétude, pédiatre ou 15.',
@@ -184,7 +184,7 @@ class _Bubble extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             constraints: const BoxConstraints(maxWidth: 300),
             decoration: BoxDecoration(
-              color: mine ? KColors.soft : Colors.white,
+              color: mine ? KColors.soft : KColors.card,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(16),
                 topRight: const Radius.circular(16),
@@ -241,7 +241,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
                           : 0),
                   0,
                 ),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: KColors.muted,
                   shape: BoxShape.circle,
                 ),

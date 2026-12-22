@@ -61,7 +61,7 @@ class DocumentsTab extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (docs.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Text(
                   'Photographiez une ordonnance, une prise de sang ou un courrier : '

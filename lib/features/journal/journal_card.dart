@@ -82,7 +82,7 @@ class JournalCard extends StatelessWidget {
                   subtitle: Text(summary),
                   children: [
                     if (today.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(bottom: 12),
                         child: Text(
                           'Rien de noté aujourd’hui.',

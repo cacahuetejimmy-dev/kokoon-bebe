@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'theme.dart';
+
 enum KokoTone { doux, pro, bref }
 
 extension KokoToneLabel on KokoTone {
@@ -11,8 +13,10 @@ extension KokoToneLabel on KokoTone {
   };
 }
 
-/// Couleurs proposées pour l'app (la charte reste sauge par défaut).
+/// Couleurs principales proposées (null = celle de l'ambiance).
 const accentChoices = <(String, Color)>[
+  ('Bleu nuit', Color(0xFF12355B)),
+  ('Vert d’eau', Color(0xFF0E6E6B)),
   ('Sauge', Color(0xFF5E7C46)),
   ('Lavande', Color(0xFF6B5B95)),
   ('Corail', Color(0xFFB4533C)),
@@ -29,10 +33,49 @@ class AppPrefs extends ChangeNotifier {
 
   String _k(String key) => 'prefs:$_uid:$key';
 
-  int get accent => _p.getInt(_k('accent')) ?? 0;
-  Color get accentColor =>
-      accentChoices[accent.clamp(0, accentChoices.length - 1)].$2;
-  set accent(int v) => _set('accent', v);
+  /// Couleur principale : -1 = celle de l'ambiance.
+  int get accent => _p.getInt(_k('accent2')) ?? -1;
+  set accent(int v) => _set('accent2', v);
+  Color? get accentOverride => accent < 0
+      ? null
+      : accentChoices[accent.clamp(0, accentChoices.length - 1)].$2;
+
+  /// Ambiance : pro, douce, lin, sombre, ou auto (suit le téléphone).
+  String get palette => _p.getString(_k('palette')) ?? 'pro';
+  set palette(String v) {
+    _p.setString(_k('palette'), v);
+    notifyListeners();
+  }
+
+  /// Police : -1 = celle de l'ambiance.
+  int get font => _p.getInt(_k('font')) ?? -1;
+  set font(int v) => _set('font', v);
+
+  bool get sharpCorners => _p.getBool(_k('sharp')) ?? false;
+  set sharpCorners(bool v) => _setBool('sharp', v);
+
+  bool get animations => _p.getBool(_k('animations')) ?? true;
+  set animations(bool v) => _setBool('animations', v);
+
+  /// Apparence complète ; [systemDark] sert à l'ambiance « auto ».
+  KLook look({bool systemDark = false}) => KLook(
+    palette: palette == 'auto' ? (systemDark ? 'sombre' : 'pro') : palette,
+    accent: accentOverride,
+    font: font < 0
+        ? null
+        : KFont.values[font.clamp(0, KFont.values.length - 1)],
+    sharp: sharpCorners,
+    textScale: textScale,
+    animations: animations,
+  );
+
+  /// Remet l'apparence par défaut.
+  void resetLook() {
+    for (final k in ['accent2', 'palette', 'font', 'sharp', 'textScale']) {
+      _p.remove(_k(k));
+    }
+    notifyListeners();
+  }
 
   /// 1.0, 1.15 ou 1.3.
   double get textScale => _p.getDouble(_k('textScale')) ?? 1.0;

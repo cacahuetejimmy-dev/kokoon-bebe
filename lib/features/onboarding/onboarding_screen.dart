@@ -149,7 +149,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     labelText: label,
     border: const OutlineInputBorder(),
     filled: true,
-    fillColor: Colors.white,
+    fillColor: KColors.card,
   );
 
   @override
@@ -183,7 +183,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             _join
                 ? 'L’autre parent (ou la famille) vous a donné un code à 6 caractères depuis l’écran Famille.'
                 : 'Vous créez l’espace de la famille. Vous inviterez ensuite l’autre parent avec un code.',
-            style: const TextStyle(color: KColors.muted, height: 1.4),
+            style: TextStyle(color: KColors.muted, height: 1.4),
           ),
           const SizedBox(height: 18),
           const SectionLabel('Vous'),
@@ -255,7 +255,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Un autre enfant ? Vous pourrez l’ajouter ensuite.',
               style: TextStyle(color: KColors.muted, fontSize: 13),
             ),
@@ -264,7 +264,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const SizedBox(height: 12),
             Text(
               _error!,
-              style: const TextStyle(
+              style: TextStyle(
                 color: KColors.alert,
                 fontWeight: FontWeight.w700,
               ),

@@ -48,6 +48,18 @@ class _KokoAvatarState extends State<KokoAvatar>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Réglages > Apparence > Animations (ou réglage du téléphone).
+    final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (still && _c.isAnimating) {
+      _c.stop();
+    } else if (!still && widget.animate && !_disabled && !_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(

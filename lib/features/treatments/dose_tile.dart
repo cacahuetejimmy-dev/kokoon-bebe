@@ -18,7 +18,7 @@ class DoseTile extends StatelessWidget {
     final late = !d.done && now.isAfter(d.due.add(const Duration(minutes: 30)));
     final viaGarde = d.plan.giver == Giver.selonGarde;
     return Material(
-      color: d.done ? KColors.soft : Colors.white,
+      color: d.done ? KColors.soft : KColors.card,
       borderRadius: BorderRadius.circular(16),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -31,7 +31,7 @@ class DoseTile extends StatelessWidget {
             ),
             Text(
               d.plan.slot.label,
-              style: const TextStyle(fontSize: 11, color: KColors.muted),
+              style: TextStyle(fontSize: 11, color: KColors.muted),
             ),
           ],
         ),

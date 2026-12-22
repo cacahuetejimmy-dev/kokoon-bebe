@@ -124,7 +124,7 @@ class _AppointmentsTab extends StatelessWidget {
                               ),
                               Text(
                                 '${frTime(a.scheduledAt)} · ${o.reasonOf(a)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   color: KColors.muted,
                                 ),
@@ -137,14 +137,14 @@ class _AppointmentsTab extends StatelessWidget {
                                     n == 0
                                         ? 'Aucune question'
                                         : '$n question${n > 1 ? 's' : ''}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,
                                       color: KColors.sageDark,
                                     ),
                                   ),
                                   if (a.withVaccine)
-                                    const Text(
+                                    Text(
                                       '· Vaccin : patchs + frigo',
                                       style: TextStyle(
                                         fontSize: 12,
@@ -157,7 +157,7 @@ class _AppointmentsTab extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right, color: KColors.muted),
+                        Icon(Icons.chevron_right, color: KColors.muted),
                       ],
                     ),
                   ),
@@ -176,7 +176,7 @@ class _AppointmentsTab extends StatelessWidget {
         }
         if (o.past.isNotEmpty) {
           children.add(
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(4, 18, 0, 6),
               child: SectionLabel('RDV passés', color: KColors.muted),
             ),
@@ -216,7 +216,7 @@ class _AppointmentsTab extends StatelessWidget {
           ),
           floatingActionButton: FloatingActionButton.extended(
             heroTag: 'fab-rdv',
-            backgroundColor: KColors.sageDark,
+            backgroundColor: KColors.accent,
             foregroundColor: Colors.white,
             onPressed: () => showAppointmentSheet(
               context,

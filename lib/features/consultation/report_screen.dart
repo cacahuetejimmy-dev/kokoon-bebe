@@ -143,7 +143,7 @@ class ReportScreen extends StatelessWidget {
                                   r.consent == RecordingConsent.accepted
                                       ? 'Enregistrement de ${_duration(r.recordedSeconds)}, audio original gardé'
                                       : 'Consultation sans enregistrement',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: KColors.muted,
                                     fontSize: 13,
                                   ),
@@ -172,7 +172,7 @@ class ReportScreen extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 10),
                       child: Text(
                         'Rien n’est perdu : ce qui manque peut être ajouté maintenant ou plus tard (rappel sur l’accueil). Chaque ajout est daté et signé dans l’historique.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: KColors.muted,
                           height: 1.4,
@@ -192,7 +192,7 @@ class ReportScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   SectionLabel('Réponses du médecin (${asked.length})'),
                   if (asked.isEmpty)
-                    const Text(
+                    Text(
                       'Aucune question posée pendant ce RDV.',
                       style: TextStyle(color: KColors.muted),
                     ),
@@ -401,7 +401,7 @@ class _AutoSaveFieldState extends State<_AutoSaveField> {
       labelText: widget.label,
       border: const OutlineInputBorder(),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: KColors.card,
     ),
     onChanged: (_) {
       _debounce?.cancel();

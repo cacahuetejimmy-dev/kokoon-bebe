@@ -100,13 +100,13 @@ class _GuestToday extends StatelessWidget {
                 kids.isEmpty
                     ? 'Aucun enfant ne vous est confié pour l’instant.'
                     : 'Vous gardez ${kids.map((k) => '${k.firstName} (${k.ageLabel(now)})').join(', ')}',
-                style: const TextStyle(color: KColors.muted),
+                style: TextStyle(color: KColors.muted),
               ),
               const SizedBox(height: 14),
               for (final k in kids)
                 Card(
                   child: ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.child_friendly_outlined,
                       color: KColors.sageDark,
                     ),
@@ -204,7 +204,7 @@ class _EntrustedAppointment extends StatelessWidget {
                   builder: (context, qs) {
                     final list = qs.data?.items ?? const <PediatricQuestion>[];
                     if (list.isEmpty) {
-                      return const Text(
+                      return Text(
                         'Pas de question des parents pour ce RDV.',
                         style: TextStyle(color: KColors.muted),
                       );

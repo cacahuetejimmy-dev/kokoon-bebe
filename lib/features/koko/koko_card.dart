@@ -116,7 +116,7 @@ class _KokoCardState extends State<KokoCard> {
                                               vertical: 2,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: Colors.white,
+                                              color: KColors.card,
                                               borderRadius:
                                                   BorderRadius.circular(10),
                                             ),
@@ -199,7 +199,7 @@ class _KokoCardState extends State<KokoCard> {
                       ),
                     ),
                   ),
-                  if (party)
+                  if (party && !MediaQuery.of(context).disableAnimations)
                     const Positioned.fill(
                       child: IgnorePointer(child: Confetti()),
                     ),

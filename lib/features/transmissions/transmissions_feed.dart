@@ -49,10 +49,7 @@ class TransmissionsFeed extends StatelessWidget {
             child: ExpansionTile(
               shape: const Border(),
               initiallyExpanded: items.any((t) => t.important),
-              leading: const Icon(
-                Icons.forum_outlined,
-                color: KColors.sageDark,
-              ),
+              leading: Icon(Icons.forum_outlined, color: KColors.sageDark),
               title: Text(
                 title ?? 'Transmissions (${items.length})',
                 style: const TextStyle(fontWeight: FontWeight.w800),

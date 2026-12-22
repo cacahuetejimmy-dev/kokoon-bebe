@@ -56,7 +56,7 @@ class HomeScreen extends StatelessWidget {
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           backgroundColor: KColors.sand,
-                          side: const BorderSide(color: KColors.sage, width: 2),
+                          side: BorderSide(color: KColors.sage, width: 2),
                           textStyle: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
@@ -143,7 +143,7 @@ class _ChildHeader extends StatelessWidget {
                     children: [
                       Text(
                         'KOKOON BÉBÉ · ${capitalize(frDay(s.clock())).toUpperCase()}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.6,
@@ -191,9 +191,7 @@ class _ChildHeader extends StatelessWidget {
                   ActionChip(
                     avatar: const Icon(Icons.add, size: 18),
                     label: const Text('Enfant'),
-                    shape: const StadiumBorder(
-                      side: BorderSide(color: Color(0xFFC9C5B2)),
-                    ),
+                    shape: StadiumBorder(side: BorderSide(color: KColors.line)),
                     onPressed: () => showChildSheet(context),
                   ),
                 ],
@@ -205,7 +203,7 @@ class _ChildHeader extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${current.firstName} · ${current.ageLabel(s.clock())}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: KColors.muted,
@@ -218,7 +216,7 @@ class _ChildHeader extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: pending ? const Color(0xFFF6E3B4) : KColors.soft,
+                    color: pending ? KColors.warm : KColors.soft,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -256,7 +254,7 @@ class _KidChip extends StatelessWidget {
     scale: selected ? 1.0 : 0.95,
     duration: const Duration(milliseconds: 180),
     child: Material(
-      color: selected ? color.withValues(alpha: 0.14) : Colors.white,
+      color: selected ? color.withValues(alpha: 0.14) : KColors.card,
       shape: StadiumBorder(
         side: BorderSide(
           color: selected ? color : KColors.line,
@@ -324,7 +322,7 @@ class _NextAppointmentCard extends StatelessWidget {
     final n = o.openFor(a).length;
     final ready = o.readiness(a, vaccineMemoDone: a.prepDone.length >= 2);
     return Material(
-      color: KColors.sageDark,
+      color: KColors.accent,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -366,8 +364,8 @@ class _NextAppointmentCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           '${o.whoOf(a)} · ${o.reasonOf(a)}',
-                          style: const TextStyle(
-                            color: KColors.soft,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
                             fontSize: 14,
                           ),
                         ),
@@ -549,7 +547,7 @@ class _LiveConsultation extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Card(
-            color: KColors.ink,
+            color: KColors.hero,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
               child: Column(
@@ -627,7 +625,7 @@ class _TreatmentsCard extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: ExpansionTile(
                 shape: const Border(),
-                leading: const Icon(
+                leading: Icon(
                   Icons.medication_outlined,
                   color: KColors.sageDark,
                 ),

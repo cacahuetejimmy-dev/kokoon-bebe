@@ -220,7 +220,7 @@ class _CalendarTabState extends State<CalendarTab> {
                   onPick: (d) => setState(() => _picked = d),
                 )
               else if (byDay.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(24),
                   child: Text(
                     'Rien de prévu dans les 2 prochains mois.',
@@ -264,7 +264,7 @@ class _Stat extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11.5, color: KColors.muted),
+              style: TextStyle(fontSize: 11.5, color: KColors.muted),
             ),
           ],
         ),
@@ -444,7 +444,7 @@ class _MonthView extends StatelessWidget {
                 child: Text(
                   d,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: KColors.muted,
@@ -476,7 +476,7 @@ class _MonthView extends StatelessWidget {
                   final isPicked = day == picked;
                   return Material(
                     color: ev == null
-                        ? Colors.white
+                        ? KColors.card
                         : ev.color.withValues(alpha: 0.45),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -516,7 +516,7 @@ class _MonthView extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: day.isBefore(today)
-                                        ? const Color(0xFF8C8A80)
+                                        ? KColors.muted
                                         : r.color,
                                   ),
                                 ),
@@ -561,7 +561,7 @@ class _MonthView extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 if (dayItems.isEmpty)
-                  const Text(
+                  Text(
                     'Rien de prévu ce jour-là.',
                     style: TextStyle(color: KColors.muted),
                   ),
@@ -571,7 +571,7 @@ class _MonthView extends StatelessWidget {
                     margin: const EdgeInsets.only(top: 6),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF7F6EE),
+                      color: KColors.sand,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(

@@ -143,11 +143,11 @@ class _TransmissionSheetState extends State<_TransmissionSheet> {
               minLines: 2,
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Ex. Il a bien mangé, sieste de 13h à 15h',
                 border: OutlineInputBorder(),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: KColors.card,
               ),
             ),
             const SizedBox(height: 8),

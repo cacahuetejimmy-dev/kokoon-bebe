@@ -85,14 +85,14 @@ class _SignInScreenState extends State<SignInScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.child_care, size: 56, color: KColors.sage),
+                  Icon(Icons.child_care, size: 56, color: KColors.sage),
                   const SizedBox(height: 8),
                   const Text(
                     'Kokoon Bébé',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
                   ),
-                  const Text(
+                  Text(
                     'Ne rien oublier pour le pédiatre',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: KColors.muted),
@@ -117,11 +117,11 @@ class _SignInScreenState extends State<SignInScreen> {
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Adresse e-mail',
                       border: OutlineInputBorder(),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: KColors.card,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -140,7 +140,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           : 'Mot de passe',
                       border: const OutlineInputBorder(),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: KColors.card,
                       suffixIcon: IconButton(
                         icon: Icon(
                           _hide ? Icons.visibility : Icons.visibility_off,
@@ -153,7 +153,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     const SizedBox(height: 10),
                     Text(
                       _error!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: KColors.alert,
                         fontWeight: FontWeight.w700,
                       ),

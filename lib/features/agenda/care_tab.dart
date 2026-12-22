@@ -176,7 +176,7 @@ class CareTab extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Text(
+                      Text(
                         'Les jours de vacances ou de fermeture ajoutés au calendrier remplacent la semaine type.',
                         style: TextStyle(
                           fontSize: 12.5,
@@ -253,7 +253,7 @@ class _DayCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     '⏰ Partir du travail à ${hm(leave)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: KColors.important,
                     ),
