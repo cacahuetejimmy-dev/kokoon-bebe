@@ -1,3 +1,5 @@
+import 'core/ai/gemini_ai.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -28,6 +30,7 @@ Future<void> main() async {
   );
   runApp(
     AuthGate(
+      ai: GeminiAi(),
       auth: FirebaseAuthGateway(FirebaseAuth.instance),
       firestore: firestore,
     ),

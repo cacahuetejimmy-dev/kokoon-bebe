@@ -11,8 +11,11 @@ import 'session.dart';
 import 'theme.dart';
 
 class KokoonApp extends StatelessWidget {
-  const KokoonApp({super.key, required this.session});
+  const KokoonApp({super.key, required this.session, this.onExitDemo});
   final AppSession session;
+
+  /// Renseigné en mode démo (ouvert depuis les Réglages) : bandeau « Quitter ».
+  final VoidCallback? onExitDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +27,7 @@ class KokoonApp extends StatelessWidget {
           home: session.me.isParent ? const _Shell() : const GuestHome(),
           accent: session.prefs.accentColor,
           textScale: session.prefs.textScale,
+          onExitDemo: onExitDemo,
         ),
       ),
     );
@@ -35,6 +39,7 @@ Widget kokoonMaterialApp({
   required Widget home,
   Color accent = KColors.sageDark,
   double textScale = 1,
+  VoidCallback? onExitDemo,
 }) => MaterialApp(
   title: 'Kokoon Bébé',
   debugShowCheckedModeBanner: false,
@@ -51,7 +56,49 @@ Widget kokoonMaterialApp({
         child: MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+          child: onExitDemo == null
+              ? child!
+              : Column(
+                  children: [
+                    Material(
+                      color: KColors.ink,
+                      child: SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                          child: Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Version démo : exemples, rien n’est enregistré',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: onExitDemo,
+                                child: const Text(
+                                  'Quitter',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: child!,
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     ),

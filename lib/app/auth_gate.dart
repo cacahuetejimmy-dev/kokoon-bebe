@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../core/ai/kokoon_ai.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,8 +23,10 @@ class AuthGate extends StatefulWidget {
     required this.auth,
     required this.firestore,
     this.prefs,
+    this.ai,
   });
   final AuthGateway auth;
+  final KokoonAi? ai;
   final FirebaseFirestore firestore;
   final SharedPreferences? prefs;
 
@@ -93,6 +97,7 @@ class _AuthGateState extends State<AuthGate> {
         drafts: DraftService(prefs),
         errors: errors,
         signOut: widget.auth.signOut,
+        ai: widget.ai,
       );
       if (me.isParent) {
         final kids = await session.children.watchItems().first;

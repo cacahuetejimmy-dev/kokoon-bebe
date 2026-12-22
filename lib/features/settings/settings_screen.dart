@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app.dart';
 import '../../app/prefs.dart';
+import '../../demo/demo_session.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 
@@ -65,6 +67,21 @@ class SettingsScreen extends StatelessWidget {
                   const Text(
                     'Ces réglages ne changent que votre téléphone.',
                     style: TextStyle(color: KColors.muted),
+                  ),
+                  const SizedBox(height: 24),
+                  const SectionLabel('Découvrir'),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.play_circle_outline,
+                        color: KColors.sageDark,
+                      ),
+                      title: const Text('Essayer la version démo'),
+                      subtitle: const Text(
+                        'Lou et Emma, avec RDV, traitements, preuves, nounou… Vos vraies données ne bougent pas.',
+                      ),
+                      onTap: () => openDemo(context),
+                    ),
                   ),
                 ],
               ),
@@ -158,4 +175,16 @@ class _AssistantTabState extends State<_AssistantTab> {
       ],
     );
   }
+}
+
+/// Ouvre l'app remplie d'exemples, par-dessus la vraie.
+Future<void> openDemo(BuildContext context) async {
+  final nav = Navigator.of(context, rootNavigator: true);
+  final demo = await createDemoSession();
+  await nav.push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => KokoonApp(session: demo, onExitDemo: nav.pop),
+    ),
+  );
 }

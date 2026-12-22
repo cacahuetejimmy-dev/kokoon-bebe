@@ -22,6 +22,7 @@ Future<ClinicalEvidence?> saveEvidence(
   String? context,
   String? appointmentId,
   double? durationSeconds,
+  String? category,
 }) async {
   final meta = s.evidence.newMeta();
   final name = '${meta.id}.$ext';
@@ -50,6 +51,7 @@ Future<ClinicalEvidence?> saveEvidence(
     title: title,
     mime: mime,
     byName: s.me.label,
+    category: category,
   );
   s.evidence.create(e);
   return e;

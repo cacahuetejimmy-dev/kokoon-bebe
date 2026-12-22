@@ -48,6 +48,18 @@ void main() {
     final m = await tester.runAsync(() => session.measures.watchItems().first);
     expect(m!.length, 4);
 
+    await tester.tap(find.text('Vaccins'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 mois'), findsWidgets);
+    await tester.tap(find.text('Fait').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    final v = await tester.runAsync(
+      () => session.vaccinations.watchItems().first,
+    );
+    expect(v!.single.name, 'Hexavalent (DTCaP-Hib-HepB)');
+
     await tester.tap(find.text('Ajouter un enfant'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Noé');

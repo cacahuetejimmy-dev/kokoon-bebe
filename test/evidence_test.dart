@@ -51,6 +51,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dossier'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Preuves'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Preuves'));
     await tester.pumpAndSettle();
     expect(find.text('Tout (1)'), findsOneWidget);

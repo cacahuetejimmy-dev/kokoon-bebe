@@ -34,6 +34,7 @@ class ClinicalEvidence extends Entity {
     this.title,
     this.mime,
     this.byName,
+    this.category,
   });
 
   final String childId;
@@ -65,6 +66,9 @@ class ClinicalEvidence extends Entity {
   /// Qui l'a pris (affiché aux autres membres).
   final String? byName;
 
+  /// Pour un document : ordonnance, analyse, courrier, autre.
+  final String? category;
+
   @override
   Map<String, Object?> toFields() => {
     'childId': childId,
@@ -85,6 +89,7 @@ class ClinicalEvidence extends Entity {
     'title': title,
     'mime': mime,
     'byName': byName,
+    'category': category,
   };
 
   static ClinicalEvidence fromMap(EntityMeta meta, Map<String, Object?> m) =>
@@ -112,5 +117,6 @@ class ClinicalEvidence extends Entity {
         title: m['title'] as String?,
         mime: m['mime'] as String?,
         byName: m['byName'] as String?,
+        category: m['category'] as String?,
       );
 }

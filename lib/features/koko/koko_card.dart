@@ -2,14 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import '../../core/models/treatment.dart';
 import '../../core/models/child.dart';
 import '../agenda/agenda_logic.dart';
+import '../agenda/agenda_screen.dart';
 import '../agenda/appointment_screen.dart';
 import '../dossier/dossier_screen.dart';
 import '../family_data/family_data.dart';
 import '../questions/add_question_sheet.dart';
 import '../treatments/treatments_screen.dart';
 import 'koko.dart';
+import 'koko_chat.dart';
 
 /// L'assistant sur l'accueil : un seul conseil à la fois, avec son action.
 class KokoCard extends StatelessWidget {
@@ -92,12 +95,25 @@ class KokoCard extends StatelessWidget {
                         alignment: WrapAlignment.end,
                         spacing: 4,
                         children: [
-                          TextButton(
-                            onPressed: () => p.dismiss(tip.id),
-                            child: Text(
-                              tip.celebration ? 'Merci' : 'Plus tard',
+                          if (s.ai != null)
+                            TextButton.icon(
+                              onPressed: () => openKokoChat(
+                                context,
+                                familyContext: _context(data),
+                              ),
+                              icon: const Icon(
+                                Icons.chat_bubble_outline,
+                                size: 18,
+                              ),
+                              label: const Text('Demander'),
                             ),
-                          ),
+                          if (tip.id != 'calm')
+                            TextButton(
+                              onPressed: () => p.dismiss(tip.id),
+                              child: Text(
+                                tip.celebration ? 'Merci' : 'Plus tard',
+                              ),
+                            ),
                           if (tip.cta != null)
                             FilledButton.tonal(
                               onPressed: () => _act(context, tip),
@@ -114,6 +130,24 @@ class KokoCard extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Ce que l'assistant sait de l'enfant (sans nom de famille ni adresse).
+  String _context(FamilyData data) {
+    final now = data.now;
+    final o = overview;
+    final next = o.next;
+    final meds = data.activeTreatments(child.id, now);
+    return [
+      'Enfant : ${child.firstName}, ${child.ageLabel(now)}.',
+      if (child.allergies.isNotEmpty)
+        'Allergies : ${child.allergies.join(', ')}.',
+      if (meds.isNotEmpty)
+        'Traitements en cours : ${meds.map((t) => '${t.medication} (${t.dose})').join(', ')}.',
+      if (next != null)
+        'Prochain RDV : ${frDay(next.scheduledAt)}, ${o.reasonOf(next)}, questions prévues : ${o.openFor(next).map((q) => q.text).join(' ; ')}.',
+      'Garde aujourd’hui : ${data.careDay(child.id, now).keeper.label}.',
+    ].join('\n');
   }
 
   void _act(BuildContext context, KokoTip tip) {
@@ -136,6 +170,8 @@ class KokoCard extends StatelessWidget {
         nav.push(
           MaterialPageRoute<void>(builder: (_) => const DossierScreen()),
         );
+      case KokoAction.openAgenda:
+        nav.push(MaterialPageRoute<void>(builder: (_) => const AgendaScreen()));
       case KokoAction.none:
         break;
     }

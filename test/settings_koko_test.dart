@@ -40,4 +40,39 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('demander à Koko, puis ouvrir et quitter la démo', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final session = await tester.runAsync(createDemoSession);
+    await tester.pumpWidget(KokoonApp(session: session!));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Demander'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Que dois-je emporter au RDV ?'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Version démo : ici'), findsOneWidget);
+    Navigator.of(tester.element(find.textContaining('Version démo : ici')))
+        .pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Réglages'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Essayer la version démo'));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Version démo : exemples'), findsOneWidget);
+    await tester.tap(find.text('Quitter'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Version démo : exemples'), findsNothing);
+    expect(find.text('Réglages'), findsOneWidget);
+  });
 }

@@ -8,6 +8,7 @@ enum KokoAction {
   addQuestion,
   openAppointment,
   openTreatments,
+  openAgenda,
   openDossier,
   none,
 }
@@ -154,5 +155,37 @@ KokoTip? kokoTip({
     );
   }
 
-  return tips.where((t) => !dismissed.contains(t.id)).firstOrNull;
+  final pick = tips.where((t) => !dismissed.contains(t.id)).firstOrNull;
+  if (pick != null) return pick;
+
+  // Rien d'urgent : Koko reste là, avec un point sur la suite.
+  String nextText() {
+    if (next == null) {
+      return say(
+        'Tout est calme pour ${child.firstName}. Pensez à ajouter le prochain RDV, je vous aiderai à le préparer.',
+        'Aucun RDV prévu pour ${child.firstName}.',
+        'Aucun RDV prévu.',
+      );
+    }
+    final days = DateTime(
+      next.scheduledAt.year,
+      next.scheduledAt.month,
+      next.scheduledAt.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inDays;
+    final when = days < 14
+        ? 'dans $days jours'
+        : 'dans ${(days / 7).round()} semaines';
+    return say(
+      'Tout est à jour. Prochain RDV $when : notez les questions au fil de l’eau, je les garde pour le jour J.',
+      'À jour. Prochain RDV $when.',
+      'RDV $when.',
+    );
+  }
+
+  return KokoTip(
+    'calm',
+    nextText(),
+    action: next == null ? KokoAction.openAgenda : KokoAction.addQuestion,
+    cta: next == null ? 'Ajouter un RDV' : 'Noter une question',
+  );
 }

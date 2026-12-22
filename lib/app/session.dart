@@ -12,6 +12,7 @@ import '../core/models/childcare.dart';
 import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
 import '../core/media/blob_store.dart';
+import '../core/ai/kokoon_ai.dart';
 import 'prefs.dart';
 import '../core/models/evidence.dart';
 import '../core/models/journal.dart';
@@ -30,6 +31,7 @@ class AppSession {
     required this.errors,
     DateTime Function()? clock,
     this.signOut,
+    this.ai,
   }) : clock = clock ?? DateTime.now {
     family = FamilyService(
       firestore: firestore,
@@ -64,6 +66,7 @@ class AppSession {
     transmissions = repo('transmissions', Transmission.fromMap, (t) => t.text);
     measures = repo('measures', Measurement.fromMap);
     journal = repo('journal', JournalEntry.fromMap);
+    vaccinations = repo('vaccinations', Vaccination.fromMap, (v) => v.name);
     evidence = repo('evidence', ClinicalEvidence.fromMap, (e) => e.title ?? '');
     blobs = BlobStore(firestore: firestore, familyId: familyId, uid: me.uid);
   }
@@ -77,6 +80,9 @@ class AppSession {
 
   /// Déconnexion (absente en démo).
   final Future<void> Function()? signOut;
+
+  /// IA (Gemini), absente si non activée.
+  final KokoonAi? ai;
 
   late final FamilyService family;
   late final EntityRepository<Child> children;
@@ -92,6 +98,7 @@ class AppSession {
   late final EntityRepository<Transmission> transmissions;
   late final EntityRepository<Measurement> measures;
   late final EntityRepository<JournalEntry> journal;
+  late final EntityRepository<Vaccination> vaccinations;
   late final EntityRepository<ClinicalEvidence> evidence;
   late final BlobStore blobs;
 

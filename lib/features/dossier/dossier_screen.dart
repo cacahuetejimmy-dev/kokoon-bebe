@@ -9,6 +9,8 @@ import '../../core/models/pediatric.dart';
 import '../consultation/measure_sheet.dart';
 import '../evidence/evidence_tab.dart';
 import 'child_sheet.dart';
+import 'documents_tab.dart';
+import 'vaccines_tab.dart';
 import 'growth_chart.dart';
 
 /// Dossier de l'enfant : fiche et croissance. Onglets internes pour éviter
@@ -29,7 +31,7 @@ class DossierScreen extends StatelessWidget {
             final child =
                 kids.where((k) => k.id == id).firstOrNull ?? kids.firstOrNull;
             return DefaultTabController(
-              length: 3,
+              length: 5,
               child: Scaffold(
                 appBar: AppBar(
                   title: Text(
@@ -64,9 +66,13 @@ class DossierScreen extends StatelessWidget {
                           ),
                         ),
                         const TabBar(
+                          isScrollable: true,
+                          tabAlignment: TabAlignment.start,
                           tabs: [
                             Tab(text: 'Fiche'),
                             Tab(text: 'Croissance'),
+                            Tab(text: 'Vaccins'),
+                            Tab(text: 'Documents'),
                             Tab(text: 'Preuves'),
                           ],
                         ),
@@ -80,6 +86,8 @@ class DossierScreen extends StatelessWidget {
                         children: [
                           _ChildCard(child: child),
                           _GrowthTab(child: child),
+                          VaccinesTab(child: child),
+                          DocumentsTab(child: child),
                           EvidenceTab(child: child),
                         ],
                       ),

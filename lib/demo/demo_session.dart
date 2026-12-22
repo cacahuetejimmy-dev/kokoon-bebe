@@ -2,6 +2,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/session.dart';
+import '../core/ai/demo_ai.dart';
 import '../core/data/draft_service.dart';
 import '../core/data/pending_write.dart';
 import '../core/models/child.dart';
@@ -49,6 +50,7 @@ Future<AppSession> createDemoSession({bool asGuest = false}) async {
     me: me,
     drafts: DraftService(await _prefs()),
     errors: WriteErrorReporter(),
+    ai: DemoAi(),
   );
 
   EntityMeta meta(String id, {String by = 'maman', DateTime? at}) =>
@@ -447,6 +449,7 @@ Future<AppSession> createDemoSession({bool asGuest = false}) async {
       me: sarah,
       drafts: session.drafts,
       errors: session.errors,
+      ai: session.ai,
     );
     guest.selectedChildId.value = 'lou';
     return guest;

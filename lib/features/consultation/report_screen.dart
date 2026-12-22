@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/evidence.dart';
+import '../agenda/agenda_logic.dart';
+import '../ai/consultation_ai.dart';
 import '../evidence/evidence_viewer.dart';
 
 import '../../app/session.dart';
@@ -149,7 +151,7 @@ class ReportScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          _Recordings(appointmentId: a.id),
+                          _Recordings(appointment: a, overview: o, report: r),
                           if (r.inProgress) ...[
                             const SizedBox(height: 8),
                             FilledButton.icon(
@@ -410,8 +412,15 @@ class _AutoSaveFieldState extends State<_AutoSaveField> {
 
 /// Enregistrements de la consultation : à réécouter pour compléter.
 class _Recordings extends StatelessWidget {
-  const _Recordings({required this.appointmentId});
-  final String appointmentId;
+  const _Recordings({
+    required this.appointment,
+    required this.overview,
+    required this.report,
+  });
+  final Appointment appointment;
+  final PediatricOverview overview;
+  final ConsultationReport report;
+  String get appointmentId => appointment.id;
 
   @override
   Widget build(BuildContext context) {
@@ -447,6 +456,18 @@ class _Recordings extends StatelessWidget {
                     MaterialPageRoute<void>(
                       builder: (_) => EvidenceViewer(items: audio, index: i),
                     ),
+                  ),
+                ),
+              if (s.ai != null)
+                ActionChip(
+                  avatar: const Icon(Icons.auto_awesome, size: 18),
+                  label: const Text('Résumer avec l’IA'),
+                  onPressed: () => summarizeWithAi(
+                    context,
+                    recording: audio.last,
+                    appointment: appointment,
+                    overview: overview,
+                    report: report,
                   ),
                 ),
             ],

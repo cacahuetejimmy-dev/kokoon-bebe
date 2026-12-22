@@ -32,7 +32,11 @@ class _EvidenceTabState extends State<EvidenceTab> {
       builder: (context, snap) {
         final all =
             (snap.data ?? const <ClinicalEvidence>[])
-                .where((e) => e.childId == widget.child.id)
+                .where(
+                  (e) =>
+                      e.childId == widget.child.id &&
+                      e.type != EvidenceType.document,
+                )
                 .toList()
               ..sort((a, b) => b.capturedAt.compareTo(a.capturedAt));
         final items = _filter == null
