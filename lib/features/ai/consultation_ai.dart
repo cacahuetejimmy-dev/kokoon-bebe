@@ -91,6 +91,12 @@ String aiErrorText(Object? e) {
           t.contains('enable'))) {
     return 'L’IA n’est pas encore activée dans Firebase (AI Logic).';
   }
+  if (t.contains('App Check') ||
+      t.contains('app-check') ||
+      t.contains('AppCheck')) {
+    return 'L’IA est bloquée par App Check. Dans Firebase > App Check > '
+        'onglet API > Firebase AI Logic, laissez « Non appliqué ».';
+  }
   if (t.contains('quota') || t.contains('429')) {
     return 'Quota gratuit de l’IA atteint pour aujourd’hui. Réessayez plus tard.';
   }
