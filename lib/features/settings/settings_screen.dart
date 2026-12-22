@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/app.dart';
 import '../../app/person_pill.dart';
@@ -172,6 +173,8 @@ class SettingsScreen extends StatelessWidget {
                       onTap: () => openDemo(context),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  const _IntroAtLaunchSwitch(),
                   const SizedBox(height: 10),
                   Card(
                     child: ListTile(
@@ -423,4 +426,38 @@ class _LookPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Présentation à chaque ouverture (réglage du téléphone).
+class _IntroAtLaunchSwitch extends StatefulWidget {
+  const _IntroAtLaunchSwitch();
+  @override
+  State<_IntroAtLaunchSwitch> createState() => _IntroAtLaunchSwitchState();
+}
+
+class _IntroAtLaunchSwitchState extends State<_IntroAtLaunchSwitch> {
+  SharedPreferences? _p;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _p = p);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: SwitchListTile(
+      title: const Text('Présentation à chaque ouverture'),
+      subtitle: const Text('Un toucher sur l’écran la passe.'),
+      value: _p?.getBool(introAtLaunchKey) ?? true,
+      onChanged: _p == null
+          ? null
+          : (v) {
+              _p!.setBool(introAtLaunchKey, v);
+              setState(() {});
+            },
+    ),
+  );
 }

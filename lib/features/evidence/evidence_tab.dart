@@ -11,6 +11,7 @@ import '../../core/models/evidence.dart';
 import '../../core/models/pediatric.dart';
 import 'evidence_service.dart';
 import 'evidence_viewer.dart';
+import 'video_review.dart';
 
 /// Preuves d'un enfant : photos, vidéos, sons. Ce qui est pris ici ne va
 /// jamais dans la galerie du téléphone.
@@ -160,14 +161,24 @@ class _EvidenceTabState extends State<EvidenceTab> {
         appointmentId: await _nextAppointment(s),
         durationSeconds: seconds,
       );
+      if (e != null && e.storagePath != null && context.mounted) {
+        final what = switch (type) {
+          EvidenceType.video => 'Vidéo enregistrée',
+          EvidenceType.audio => 'Son enregistré',
+          _ => 'Photo enregistrée',
+        };
+        await showSavedBadge(
+          context,
+          '$what\ndans les preuves de ${widget.child.firstName}',
+        );
+        return;
+      }
       messenger.showSnackBar(
         SnackBar(
           content: Text(
             e == null
                 ? 'Fichier trop lourd pour être gardé ici.'
-                : (e.storagePath == null
-                      ? 'Gardé sur ce téléphone (trop lourd pour être partagé).'
-                      : 'Ajouté aux preuves de ${widget.child.firstName}.'),
+                : 'Enregistré sur ce téléphone (trop lourd pour être partagé).',
           ),
         ),
       );
@@ -177,7 +188,16 @@ class _EvidenceTabState extends State<EvidenceTab> {
   }
 
   Future<void> _capture(BuildContext context, {required bool video}) async {
-    final r = await pickMedia(context, video: video, camera: true);
+    var r = await pickMedia(context, video: video, camera: true);
+    // Vidéo : on la revoit et on la valide avant de l'enregistrer.
+    while (video && r != null) {
+      if (!context.mounted) return;
+      final choice = await reviewVideo(context, r.$1, r.$2);
+      if (choice == null) return;
+      if (choice == VideoReview.keep) break;
+      if (!context.mounted) return;
+      r = await pickMedia(context, video: true, camera: true);
+    }
     if (r == null || !context.mounted) return;
     await _store(
       context,
@@ -212,6 +232,10 @@ class _EvidenceTabState extends State<EvidenceTab> {
     if (video == null || !context.mounted) return;
     final r = await pickMedia(context, video: video, camera: false);
     if (r == null || !context.mounted) return;
+    if (video) {
+      final ok = await reviewVideo(context, r.$1, r.$2, canRetake: false);
+      if (ok != VideoReview.keep || !context.mounted) return;
+    }
     await _store(
       context,
       type: video ? EvidenceType.video : EvidenceType.photo,

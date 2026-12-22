@@ -5,10 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/theme.dart';
 
-const _introSeenKey = 'welcome:introSeen';
+/// Présentation jouée à chaque ouverture (réglable dans Réglages > Apparence).
+const introAtLaunchKey = 'welcome:introAtLaunch';
 
-/// Ouverture animée, puis la présentation en post-it la toute première fois,
-/// puis l'app.
+/// À chaque ouverture : logo animé, puis la présentation en post-it, puis
+/// l'app. Un toucher sur l'écran passe directement au menu.
 class WelcomeGate extends StatefulWidget {
   const WelcomeGate({super.key, required this.child});
   final Widget child;
@@ -30,13 +31,12 @@ class _WelcomeGateState extends State<WelcomeGate> {
 
   void _afterSplash() {
     if (!mounted || _step != _Step.splash) return;
-    final seen = _prefs?.getBool(_introSeenKey) ?? false;
-    setState(() => _step = seen ? _Step.app : _Step.intro);
+    final intro = _prefs?.getBool(introAtLaunchKey) ?? true;
+    setState(() => _step = intro ? _Step.intro : _Step.app);
   }
 
-  void _afterIntro() {
-    _prefs?.setBool(_introSeenKey, true);
-    setState(() => _step = _Step.app);
+  void _toApp() {
+    if (mounted) setState(() => _step = _Step.app);
   }
 
   @override
@@ -48,8 +48,16 @@ class _WelcomeGateState extends State<WelcomeGate> {
       home: AnimatedSwitcher(
         duration: const Duration(milliseconds: 450),
         child: _step == _Step.splash
-            ? SplashView(key: const ValueKey('splash'), onDone: _afterSplash)
-            : IntroView(key: const ValueKey('intro'), onDone: _afterIntro),
+            ? SplashView(
+                key: const ValueKey('splash'),
+                onDone: _afterSplash,
+                onSkip: _toApp,
+              )
+            : IntroView(
+                key: const ValueKey('intro'),
+                onDone: _toApp,
+                tapToSkip: true,
+              ),
       ),
     );
   }
@@ -106,8 +114,11 @@ class _LogoPainter extends CustomPainter {
 
 /// Écran d'ouverture : le logo, des ondes douces, le nom qui monte.
 class SplashView extends StatefulWidget {
-  const SplashView({super.key, required this.onDone});
+  const SplashView({super.key, required this.onDone, this.onSkip});
   final VoidCallback onDone;
+
+  /// Toucher l'écran : directement au menu (sinon [onDone]).
+  final VoidCallback? onSkip;
   @override
   State<SplashView> createState() => _SplashViewState();
 }
@@ -138,7 +149,10 @@ class _SplashViewState extends State<SplashView>
       backgroundColor: KColors.hero,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: widget.onDone,
+        onTap: () {
+          _c.stop();
+          (widget.onSkip ?? widget.onDone)();
+        },
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) {
@@ -319,8 +333,11 @@ const _sceneSeconds = 7.0;
 /// Présentation : les questions des parents en post-it qui arrivent à gauche
 /// (Maman) et à droite (Papa), puis s'envolent ; Kokoon répond.
 class IntroView extends StatefulWidget {
-  const IntroView({super.key, required this.onDone});
+  const IntroView({super.key, required this.onDone, this.tapToSkip = false});
   final VoidCallback onDone;
+
+  /// Un toucher n'importe où ferme la présentation.
+  final bool tapToSkip;
   @override
   State<IntroView> createState() => _IntroViewState();
 }
@@ -332,7 +349,20 @@ class _IntroViewState extends State<IntroView>
     duration: Duration(
       milliseconds: (_scenes.length * _sceneSeconds * 1000).round(),
     ),
-  )..repeat();
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.tapToSkip) {
+      // À l'ouverture : un seul passage, puis le menu.
+      _c.forward().whenComplete(() {
+        if (mounted && _c.isCompleted) widget.onDone();
+      });
+    } else {
+      _c.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -345,108 +375,126 @@ class _IntroViewState extends State<IntroView>
     final reduce = MediaQuery.of(context).disableAnimations;
     return Scaffold(
       backgroundColor: const Color(0xFFF5F8FB),
-      body: SafeArea(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final total = _scenes.length * _sceneSeconds;
-            final now = reduce ? 3.5 : _c.value * total;
-            final si = (now ~/ _sceneSeconds).clamp(0, _scenes.length - 1);
-            final local = now - si * _sceneSeconds;
-            return CustomPaint(
-              painter: _DotsPainter(),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 10, 22, 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF12355B),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: const KokoonLogo(size: 20),
-                        ),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Text('Kokoon Bébé', style: _brand),
-                        ),
-                        TextButton(
-                          onPressed: widget.onDone,
-                          child: const Text(
-                            'Passer',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              color: Color(0xFF0B5C59),
-                              fontWeight: FontWeight.w600,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.tapToSkip ? widget.onDone : null,
+        child: SafeArea(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              final total = _scenes.length * _sceneSeconds;
+              final now = reduce ? 3.5 : _c.value * total;
+              final si = (now ~/ _sceneSeconds).clamp(0, _scenes.length - 1);
+              final local = now - si * _sceneSeconds;
+              return CustomPaint(
+                painter: _DotsPainter(),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 10, 22, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF12355B),
+                              borderRadius: BorderRadius.circular(10),
                             ),
+                            alignment: Alignment.center,
+                            child: const KokoonLogo(size: 20),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Être parent, c’est mille questions.',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 25,
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
-                        color: Color(0xFF0F2540),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        for (var i = 0; i < _scenes.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 6),
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(3),
-                              child: LinearProgressIndicator(
-                                minHeight: 5,
-                                value: i < si
-                                    ? 1
-                                    : i > si
-                                    ? 0
-                                    : (local / _sceneSeconds).clamp(0, 1),
-                                backgroundColor: const Color(0xFFD5DEE8),
-                                color: const Color(0xFF0E6E6B),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text('Kokoon Bébé', style: _brand),
+                          ),
+                          TextButton(
+                            onPressed: widget.onDone,
+                            child: const Text(
+                              'Passer',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                color: Color(0xFF0B5C59),
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Expanded(child: _stage(_scenes[si], local, reduce)),
-                    const Text(
-                      'Kokoon organise et vous oriente, sans remplacer votre pédiatre. Urgence : 15.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 11.5,
-                        color: Color(0xFF4B5D73),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF12355B),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Être parent, c’est mille questions.',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 25,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                          color: Color(0xFF0F2540),
+                        ),
                       ),
-                      onPressed: widget.onDone,
-                      child: const Text('Commencer'),
-                    ),
-                  ],
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          for (var i = 0; i < _scenes.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 6),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: LinearProgressIndicator(
+                                  minHeight: 5,
+                                  value: i < si
+                                      ? 1
+                                      : i > si
+                                      ? 0
+                                      : (local / _sceneSeconds).clamp(0, 1),
+                                  backgroundColor: const Color(0xFFD5DEE8),
+                                  color: const Color(0xFF0E6E6B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Expanded(child: _stage(_scenes[si], local, reduce)),
+                      if (widget.tapToSkip)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            'Touchez l’écran pour passer',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0B5C59),
+                            ),
+                          ),
+                        ),
+                      const Text(
+                        'Kokoon organise et vous oriente, sans remplacer votre pédiatre. Urgence : 15.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11.5,
+                          color: Color(0xFF4B5D73),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF12355B),
+                        ),
+                        onPressed: widget.onDone,
+                        child: const Text('Commencer'),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

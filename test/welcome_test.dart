@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kokoon_bebe/features/welcome/welcome.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('présentation en post-it : défile puis « Commencer »', (
@@ -31,5 +32,39 @@ void main() {
     expect(find.text('Kokoon Bébé'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     expect(done, 1);
+  });
+
+  testWidgets('à chaque ouverture : un toucher passe au menu', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      const WelcomeGate(
+        child: MaterialApp(home: Scaffold(body: Text('MENU'))),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('MENU'), findsNothing);
+    await tester.tap(find.text('Kokoon Bébé'));
+    await tester.pumpAndSettle();
+    expect(find.text('MENU'), findsOneWidget);
+  });
+
+  testWidgets('sans toucher : ouverture, présentation puis menu', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const WelcomeGate(
+        child: MaterialApp(home: Scaffold(body: Text('MENU'))),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Touchez l’écran pour passer'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 400));
+    await tester.pumpAndSettle();
+    expect(find.text('MENU'), findsOneWidget);
   });
 }

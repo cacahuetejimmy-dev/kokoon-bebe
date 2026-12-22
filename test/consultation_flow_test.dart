@@ -25,7 +25,9 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
       expect(find.text('Pas de RDV aujourd’hui pour Lou'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.mic).at(1));
+      expect(find.text('RDV imprévu'), findsOneWidget);
+      // Icônes micro : barre du bas, « Démarrer maintenant », puis les RDV.
+      await tester.tap(find.byIcon(Icons.mic).at(2));
       await tester.pumpAndSettle();
 
       // Étape 1 : l'accord.
@@ -65,4 +67,44 @@ void main() {
       expect(find.text('6,19 kg'), findsOneWidget);
     },
   );
+
+  testWidgets('RDV imprévu : démarré tout de suite avec enregistrement', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final session = await tester.runAsync(createDemoSession);
+    await tester.pumpWidget(KokoonApp(session: session!));
+    await tester.pumpAndSettle();
+    final before = (await tester.runAsync(
+      () => session.appointments.watchItems().first,
+    ))!.length;
+
+    await tester.tap(find.text('Consulter'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Urgences'));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Motif (facultatif)'),
+      'Chute du canapé',
+    );
+    await tester.tap(find.text('Démarrer maintenant'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('ÉTAPE 1 SUR 2'), findsOneWidget);
+    final after = (await tester.runAsync(
+      () => session.appointments.watchItems().first,
+    ))!;
+    expect(after.length, before + 1);
+    expect(
+      after.where(
+        (a) => a.reasonDetail == 'RDV imprévu · Urgences · Chute du canapé',
+      ),
+      hasLength(1),
+    );
+  });
 }

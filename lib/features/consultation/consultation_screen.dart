@@ -637,10 +637,21 @@ Future<void> startConsultationFromShortcut(BuildContext context) async {
             ),
             const SizedBox(height: 4),
             Text(
-              'Le jour J, ce bouton ouvre directement la consultation. Vous pouvez aussi en démarrer une maintenant :',
+              'Le jour J, ce bouton ouvre directement la consultation. Un RDV imprévu ? Démarrez-le ici, avec l’enregistrement et le compte-rendu IA.',
               style: TextStyle(color: KColors.muted, height: 1.4),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
+            _UnplannedCard(
+              childId: childId ?? kids.firstOrNull?.id,
+              practitioners: pros.values.toList(),
+              onStarted: (id) {
+                Navigator.pop(sheet);
+                openConsultation(context, id);
+              },
+            ),
+            const SizedBox(height: 14),
+            const SectionLabel('Ou un RDV prévu'),
+            const SizedBox(height: 6),
             if (upcoming.isEmpty) const Text('Aucun RDV à venir.'),
             for (final a in upcoming.take(3))
               Card(
@@ -667,4 +678,142 @@ Future<void> startConsultationFromShortcut(BuildContext context) async {
       ),
     ),
   );
+}
+
+/// RDV imprévu (médecin de garde, urgences…) : crée le RDV maintenant et ouvre
+/// la consultation (accord, enregistrement, compte-rendu IA) comme d'habitude.
+class _UnplannedCard extends StatefulWidget {
+  const _UnplannedCard({
+    required this.childId,
+    required this.practitioners,
+    required this.onStarted,
+  });
+  final String? childId;
+  final List<Practitioner> practitioners;
+  final void Function(String appointmentId) onStarted;
+  @override
+  State<_UnplannedCard> createState() => _UnplannedCardState();
+}
+
+class _UnplannedCardState extends State<_UnplannedCard> {
+  static const _where = ['Pédiatre', 'Médecin de garde', 'Urgences', 'Autre'];
+  String? _proId;
+  String _kind = 'Pédiatre';
+  final _why = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _proId = widget.practitioners
+        .where((p) => p.kind == PractitionerKind.pediatre)
+        .firstOrNull
+        ?.id;
+  }
+
+  @override
+  void dispose() {
+    _why.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    final childId = widget.childId;
+    if (childId == null) return;
+    final s = SessionScope.of(context);
+    final why = _why.text.trim();
+    final a = Appointment(
+      s.appointments.newMeta(),
+      childId: childId,
+      scheduledAt: s.clock(),
+      practitionerId: _kind == 'Pédiatre' ? _proId : null,
+      reason: AppointmentReason.symptome,
+      reasonDetail: [
+        'RDV imprévu',
+        if (_kind != 'Pédiatre') _kind,
+        if (why.isNotEmpty) why,
+      ].join(' · '),
+    );
+    s.appointments.create(a);
+    widget.onStarted(a.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pediatres = widget.practitioners
+        .where((p) => p.kind == PractitionerKind.pediatre)
+        .toList();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: KColors.alertSoft,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: KColors.alert.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.flash_on, color: KColors.alert),
+              const SizedBox(width: 6),
+              Text(
+                'RDV imprévu',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: KColors.ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final k in _where)
+                ChoiceChip(
+                  label: Text(k),
+                  selected: _kind == k,
+                  onSelected: (_) => setState(() => _kind = k),
+                ),
+            ],
+          ),
+          if (_kind == 'Pédiatre' && pediatres.length > 1) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final p in pediatres)
+                  ChoiceChip(
+                    label: Text(p.name),
+                    selected: _proId == p.id,
+                    onSelected: (_) => setState(() => _proId = p.id),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          TextField(
+            controller: _why,
+            decoration: const InputDecoration(
+              labelText: 'Motif (facultatif)',
+              hintText: 'Fièvre, chute, toux…',
+            ),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: KColors.alert,
+              foregroundColor: KColors.dark ? KColors.cream : Colors.white,
+            ),
+            onPressed: widget.childId == null ? null : _start,
+            icon: const Icon(Icons.mic),
+            label: const Text('Démarrer maintenant'),
+          ),
+        ],
+      ),
+    );
+  }
 }
