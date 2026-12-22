@@ -24,7 +24,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dossier'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Assistant'));
+    await tester.tap(find.text('Rappels et assistant'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Plume');
     await tester.pumpAndSettle();

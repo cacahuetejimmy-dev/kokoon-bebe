@@ -54,6 +54,13 @@ class AppPrefs extends ChangeNotifier {
   bool get sharpCorners => _p.getBool(_k('sharp')) ?? false;
   set sharpCorners(bool v) => _setBool('sharp', v);
 
+  bool get remindLeave => _p.getBool(_k('remindLeave')) ?? true;
+  set remindLeave(bool v) => _setBool('remindLeave', v);
+  bool get remindDoses => _p.getBool(_k('remindDoses')) ?? true;
+  set remindDoses(bool v) => _setBool('remindDoses', v);
+  bool get remindRdv => _p.getBool(_k('remindRdv')) ?? true;
+  set remindRdv(bool v) => _setBool('remindRdv', v);
+
   bool get animations => _p.getBool(_k('animations')) ?? true;
   set animations(bool v) => _setBool('animations', v);
 

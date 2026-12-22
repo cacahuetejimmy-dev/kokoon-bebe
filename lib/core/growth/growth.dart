@@ -79,10 +79,18 @@ String percentileLabel(double z) {
 }
 
 class GrowthPoint {
-  const GrowthPoint(this.at, this.value, {this.fromConsultation = false});
+  const GrowthPoint(
+    this.at,
+    this.value, {
+    this.fromConsultation = false,
+    this.sourceId,
+  });
   final DateTime at;
   final double value;
   final bool fromConsultation;
+
+  /// Compte-rendu ou mesure maison d'où vient le point (pour le corriger).
+  final String? sourceId;
 }
 
 /// Toutes les mesures d'un enfant (consultations + mesures maison), triées.
@@ -108,11 +116,12 @@ List<GrowthPoint> growthPoints(
                 r.meta.createdAt,
             v,
             fromConsultation: true,
+            sourceId: r.id,
           ),
     for (final m in measures)
       if (m.childId == childId)
         if (pick(m.weightKg, m.heightCm, m.headCm) case final v?)
-          GrowthPoint(m.takenAt, v),
+          GrowthPoint(m.takenAt, v, sourceId: m.id),
   ]..sort((a, b) => a.at.compareTo(b.at));
   return out;
 }

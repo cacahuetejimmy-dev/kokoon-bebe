@@ -48,6 +48,31 @@ void main() {
     final m = await tester.runAsync(() => session.measures.watchItems().first);
     expect(m!.length, 4);
 
+    // Erreur de saisie : la mesure se retire de la courbe.
+    final list = find
+        .byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        )
+        .last;
+    await tester.scrollUntilVisible(
+      find.text('6,19 kg'),
+      200,
+      scrollable: list,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6,19 kg').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Retirer de la courbe (erreur de saisie)'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    final m2 = await tester.runAsync(() => session.measures.watchItems().first);
+    expect(m2!.length, 3);
+    await tester.scrollUntilVisible(
+      find.text('Vaccins'),
+      -300,
+      scrollable: list,
+    );
+
     await tester.tap(find.text('Vaccins'));
     await tester.pumpAndSettle();
     expect(find.textContaining('2 mois'), findsWidgets);

@@ -7,6 +7,7 @@ import '../features/guest/guest_home.dart';
 import '../features/home/home_screen.dart';
 import '../features/questions/questions_screen.dart';
 import '../features/sos/sos_screen.dart';
+import '../features/reminders/reminder_sync.dart';
 import 'prefs.dart';
 import 'session.dart';
 import 'theme.dart';
@@ -25,7 +26,9 @@ class KokoonApp extends StatelessWidget {
       child: _LookListener(
         prefs: session.prefs,
         builder: (look) => kokoonMaterialApp(
-          home: session.me.isParent ? const _Shell() : const GuestHome(),
+          home: session.me.isParent
+              ? _Shell(demo: onExitDemo != null)
+              : const GuestHome(),
           look: look,
           onExitDemo: onExitDemo,
         ),
@@ -165,7 +168,8 @@ class _LookListenerState extends State<_LookListener>
 }
 
 class _Shell extends StatefulWidget {
-  const _Shell();
+  const _Shell({this.demo = false});
+  final bool demo;
   @override
   State<_Shell> createState() => _ShellState();
 }
@@ -272,7 +276,12 @@ class _ShellState extends State<_Shell> {
     var index = tabs.indexWhere((t) => t.$1 == _tab);
     if (index < 0) index = 0;
     return Scaffold(
-      body: IndexedStack(index: index, children: [for (final t in tabs) t.$2]),
+      body: Stack(
+        children: [
+          IndexedStack(index: index, children: [for (final t in tabs) t.$2]),
+          Offstage(child: ReminderSync(demo: widget.demo)),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) {

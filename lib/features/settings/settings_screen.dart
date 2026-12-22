@@ -7,6 +7,7 @@ import '../../app/prefs.dart';
 import '../../demo/demo_session.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import '../reminders/reminder_service.dart';
 import '../welcome/welcome.dart';
 
 /// Réglages de la personne : couleur, taille du texte, menu, assistant.
@@ -28,7 +29,7 @@ class SettingsScreen extends StatelessWidget {
               tabs: [
                 Tab(text: 'Apparence'),
                 Tab(text: 'Menu'),
-                Tab(text: 'Assistant'),
+                Tab(text: 'Rappels et assistant'),
               ],
             ),
           ),
@@ -260,6 +261,61 @@ class _AssistantTabState extends State<_AssistantTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const SectionLabel('Rappels sur ce téléphone'),
+        if (!ReminderService.supported)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Les rappels sonnent sur l’appli Android. Sur iPhone (version '
+              'web), ils restent affichés sur l’accueil.',
+              style: TextStyle(color: KColors.muted),
+            ),
+          ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Partir du travail'),
+          subtitle: const Text(
+            'Sonne comme une alarme, selon la garde et le délai choisi',
+          ),
+          value: p.remindLeave,
+          onChanged: (v) => p.remindLeave = v,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Prises de traitement'),
+          subtitle: const Text('Celles données par les parents'),
+          value: p.remindDoses,
+          onChanged: (v) => p.remindDoses = v,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Rendez-vous'),
+          subtitle: const Text('La veille à 20 h et 1 h avant'),
+          value: p.remindRdv,
+          onChanged: (v) => p.remindRdv = v,
+        ),
+        if (ReminderService.supported)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final ok = await ReminderService.instance.test();
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      ok
+                          ? 'Notification d’essai dans 5 secondes.'
+                          : 'Rappels indisponibles sur cet appareil.',
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.notifications_active_outlined),
+              label: const Text('Tester une notification'),
+            ),
+          ),
+        const Divider(height: 28),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Afficher l’assistant sur l’accueil'),

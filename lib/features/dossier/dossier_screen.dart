@@ -171,6 +171,112 @@ class _GrowthTab extends StatefulWidget {
 
 class _GrowthTabState extends State<_GrowthTab> {
   GrowthMeasure _m = GrowthMeasure.weight;
+  bool _showAll = false;
+
+  String get _field => switch (_m) {
+    GrowthMeasure.weight => 'weightKg',
+    GrowthMeasure.length => 'heightCm',
+    GrowthMeasure.head => 'headCm',
+  };
+
+  /// Corriger une valeur, sa date, ou la retirer de la courbe (saisie
+  /// erronée). Chaque changement reste dans l'historique.
+  Future<void> _edit(
+    BuildContext context,
+    GrowthPoint p,
+    List<ConsultationReport> reports,
+    List<Measurement> measures,
+  ) async {
+    final s = SessionScope.of(context);
+    final report = p.fromConsultation
+        ? reports.where((r) => r.id == p.sourceId).firstOrNull
+        : null;
+    final measure = p.fromConsultation
+        ? null
+        : measures.where((m) => m.id == p.sourceId).firstOrNull;
+    if (report == null && measure == null) return;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: KColors.cream,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                '${_fmt(p.value)} · ${frDate(p.at)}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Corriger la valeur'),
+              onTap: () => Navigator.pop(sheet, 'value'),
+            ),
+            if (measure != null)
+              ListTile(
+                leading: const Icon(Icons.event_outlined),
+                title: const Text('Corriger la date'),
+                onTap: () => Navigator.pop(sheet, 'date'),
+              ),
+            ListTile(
+              leading: Icon(Icons.delete_outline, color: KColors.alert),
+              title: Text(
+                'Retirer de la courbe (erreur de saisie)',
+                style: TextStyle(color: KColors.alert),
+              ),
+              onTap: () => Navigator.pop(sheet, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !context.mounted) return;
+    switch (action) {
+      case 'value':
+        final spec = measureSpecs[_m.index];
+        final v = await showMeasureSheet(context, spec: spec, start: p.value);
+        if (v == null) return;
+        if (report != null) s.consultations.update(report, {_field: v});
+        if (measure != null) s.measures.update(measure, {_field: v});
+      case 'date':
+        final d = await showDatePicker(
+          context: context,
+          initialDate: p.at,
+          firstDate: widget.child.birthDate,
+          lastDate: s.clock(),
+        );
+        if (d == null || measure == null) return;
+        s.measures.update(measure, {
+          'takenAt': DateTime(d.year, d.month, d.day, p.at.hour, p.at.minute),
+        });
+      case 'delete':
+        if (report != null) {
+          s.consultations.update(report, {_field: null});
+        } else if (measure != null) {
+          final others = [
+            'weightKg',
+            'heightCm',
+            'headCm',
+          ].where((f) => f != _field).any((f) => measure.toFields()[f] != null);
+          if (others) {
+            s.measures.update(measure, {_field: null});
+          } else {
+            s.measures.softDelete(measure);
+          }
+        }
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Mesure retirée de la courbe.')),
+          );
+        }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -258,10 +364,22 @@ class _GrowthTabState extends State<_GrowthTab> {
                     label: const Text('Ajouter une mesure'),
                   ),
                 ),
-                const SizedBox(height: 8),
-                for (final p in pts.reversed.take(6))
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SectionLabel('Toutes les mesures (${pts.length})'),
+                    ),
+                    Text(
+                      'Touchez pour corriger',
+                      style: TextStyle(color: KColors.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+                for (final p in pts.reversed.take(_showAll ? pts.length : 8))
                   ListTile(
                     dense: true,
+                    contentPadding: EdgeInsets.zero,
                     leading: Icon(
                       p.fromConsultation
                           ? Icons.medical_services_outlined
@@ -272,6 +390,18 @@ class _GrowthTabState extends State<_GrowthTab> {
                     subtitle: Text(
                       '${frDate(p.at)} · ${p.fromConsultation ? 'consultation' : 'maison'}',
                     ),
+                    trailing: const Icon(Icons.edit_outlined, size: 20),
+                    onTap: () => _edit(
+                      context,
+                      p,
+                      reports.data ?? const [],
+                      measures.data ?? const [],
+                    ),
+                  ),
+                if (pts.length > 8 && !_showAll)
+                  TextButton(
+                    onPressed: () => setState(() => _showAll = true),
+                    child: Text('Voir les ${pts.length} mesures'),
                   ),
               ],
             );
