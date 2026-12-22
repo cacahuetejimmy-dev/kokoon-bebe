@@ -75,18 +75,22 @@ MonthSummary monthSummary(FamilyData data, String childId, DateTime month) {
   final eventDays = <String, int>{};
   for (final e in data.events) {
     if (e.childIds.isNotEmpty && !e.childIds.contains(childId)) continue;
-    final a = e.start.isBefore(first) ? first : e.start;
-    final b = e.end.isAfter(next) ? next : e.end;
-    if (!b.isAfter(a)) continue;
-    final days =
-        DateTime(
-          b.year,
-          b.month,
-          b.day,
-        ).difference(DateTime(a.year, a.month, a.day)).inDays +
-        (b.hour == 0 && b.minute == 0 ? 0 : 1);
     final label = data.categoryOf(e.category).label;
-    eventDays[label] = (eventDays[label] ?? 0) + (days < 1 ? 1 : days);
+    // Fermetures et vacances : seuls les jours du lundi au vendredi comptent.
+    final weekdaysOnly = e.category == 'fermeture' || e.category == 'vacances';
+    // Même convention que le calendrier : le jour de fin est compris.
+    final lastDay = DateTime(e.end.year, e.end.month, e.end.day);
+    var n = 0;
+    for (
+      var d = DateTime(e.start.year, e.start.month, e.start.day);
+      !d.isAfter(lastDay);
+      d = DateTime(d.year, d.month, d.day + 1)
+    ) {
+      if (d.isBefore(first) || !d.isBefore(next)) continue;
+      if (weekdaysOnly && d.weekday > DateTime.friday) continue;
+      n++;
+    }
+    if (n > 0) eventDays[label] = (eventDays[label] ?? 0) + n;
   }
 
   return MonthSummary(

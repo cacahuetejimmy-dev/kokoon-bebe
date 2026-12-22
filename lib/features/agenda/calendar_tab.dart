@@ -131,7 +131,11 @@ class _CalendarTabState extends State<CalendarTab> {
           byDay.putIfAbsent(i.day, () => []).add(i);
         }
         final rdv = items.where((i) => i.appointment != null).length;
-        final offDays = byDay.values
+        // Jours off : du lundi au vendredi seulement (un week-end de
+        // fermeture n'est pas une fermeture).
+        final offDays = byDay.entries
+            .where((e) => e.key.weekday <= DateTime.friday)
+            .map((e) => e.value)
             .where(
               (l) => l.any(
                 (i) =>
