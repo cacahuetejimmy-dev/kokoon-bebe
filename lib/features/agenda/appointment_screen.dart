@@ -7,6 +7,7 @@ import '../../core/models/pediatric.dart';
 import '../consultation/consultation_screen.dart';
 import '../questions/add_question_sheet.dart';
 import '../questions/questions_screen.dart';
+import '../journal/prep_summary_screen.dart';
 import 'pediatric_builder.dart';
 import '../../app/haptics.dart';
 
@@ -155,6 +156,25 @@ class AppointmentScreen extends StatelessWidget {
                   ),
                 ),
               ],
+              if (a.status == AppointmentStatus.planned) ...[
+                const SizedBox(height: 12),
+                Card(
+                  color: KColors.soft,
+                  child: ListTile(
+                    leading: Icon(Icons.insights, color: KColors.accent),
+                    title: const Text(
+                      'Synthèse depuis le dernier RDV',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'Repas, tétées, sommeil, couches, fièvre… résumés par '
+                      'l’IA, avec des questions à ajouter',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openPrepSummary(context, a.id),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -225,21 +245,24 @@ Future<void> _delete(
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: const Text('Supprimer ce RDV ?'),
+      icon: Icon(Icons.delete_outline, color: KColors.alert, size: 32),
+      title: Text(
+        'Supprimer le RDV du ${frDayShort(a.scheduledAt)} à ${frTime(a.scheduledAt)} ?',
+      ),
       content: Text(
         qs.isEmpty
-            ? 'Erreur de saisie, doublon ou RDV inutile : il disparaît de l’agenda.'
+            ? 'Il disparaît de l’agenda et des rappels.'
             : 'Il disparaît de l’agenda. ${qs.length} question${qs.length > 1 ? 's' : ''} rattachée${qs.length > 1 ? 's' : ''} repasse${qs.length > 1 ? 'nt' : ''} sur « Prochain pédiatre ».',
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(c, false),
-          child: const Text('Garder'),
+          child: const Text('Non, garder'),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: KColors.alert),
           onPressed: () => Navigator.pop(c, true),
-          child: const Text('Supprimer'),
+          child: const Text('Oui, supprimer'),
         ),
       ],
     ),
@@ -255,22 +278,7 @@ Future<void> _delete(
     s.questions.update(q, {'appointmentId': null});
   }
   s.appointments.softDelete(a);
-  final messenger = ScaffoldMessenger.of(context);
   Navigator.of(context).pop();
-  messenger.showSnackBar(
-    SnackBar(
-      content: const Text('RDV supprimé.'),
-      action: SnackBarAction(
-        label: 'Annuler',
-        onPressed: () {
-          s.appointments.restore(a);
-          for (final q in moved) {
-            s.questions.update(q, {'appointmentId': a.id});
-          }
-        },
-      ),
-    ),
-  );
 }
 
 class _Escort extends StatelessWidget {

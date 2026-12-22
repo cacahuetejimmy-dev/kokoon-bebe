@@ -93,6 +93,9 @@ abstract class KokoonAi {
 
   Future<List<AiMedication>> readPrescription(Uint8List image, String mime);
 
+  /// Synthèse du journal depuis le dernier RDV, pour préparer le prochain.
+  Future<AiJournalSummary> summarizeJournal(String facts);
+
   /// Question libre à l'assistant, avec le contexte de la famille.
   Future<String> ask(
     String question, {
@@ -101,6 +104,29 @@ abstract class KokoonAi {
     required String name,
   });
 }
+
+class AiJournalSummary {
+  const AiJournalSummary({required this.summary, this.questions = const []});
+  final String summary;
+  final List<String> questions;
+
+  factory AiJournalSummary.fromJson(Map<String, dynamic> j) => AiJournalSummary(
+    summary: (j['summary'] as String? ?? '').trim(),
+    questions: [
+      for (final q in (j['questions'] as List? ?? const []))
+        if (q is String && q.trim().isNotEmpty) q.trim(),
+    ],
+  );
+}
+
+const journalSummaryPrompt = '''
+Voici ce que des parents ont noté dans le journal de leur bébé depuis le dernier rendez-vous chez le pédiatre.
+Fais-en une synthèse factuelle pour les aider à préparer le prochain RDV.
+Renvoie uniquement un objet JSON :
+{"summary":"5 à 8 lignes courtes : rythme des repas, sommeil, couches, températures, médicaments, mesures, avec les chiffres. Signale ce qui change ou sort de l'habitude, sans l'interpréter.",
+"questions":["3 à 5 questions courtes que les parents pourraient poser au pédiatre, tirées de ces faits"]}
+Ne pose aucun diagnostic, ne dis jamais si c'est normal ou inquiétant, ne propose aucun traitement : c'est le pédiatre qui jugera.
+N'invente aucun chiffre qui n'est pas dans les notes.''';
 
 const kokoonSafety =
     'Tu es un assistant d’organisation pour des parents. Tu ne poses jamais de diagnostic, '

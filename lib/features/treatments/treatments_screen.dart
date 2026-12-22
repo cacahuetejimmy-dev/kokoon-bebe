@@ -8,6 +8,7 @@ import '../family_data/family_data.dart';
 import 'dose_tile.dart';
 import 'treatment_sheet.dart';
 import '../koko/koko_help.dart';
+import '../../app/confirm.dart';
 
 Future<void> openTreatments(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => const TreatmentsScreen()));
@@ -246,17 +247,14 @@ class _All extends StatelessWidget {
               trailing: IconButton(
                 tooltip: 'Mettre à la corbeille',
                 icon: const Icon(Icons.delete_outline),
-                onPressed: () {
-                  s.treatments.softDelete(t);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('${t.medication} mis à la corbeille.'),
-                      action: SnackBarAction(
-                        label: 'Annuler',
-                        onPressed: () => s.treatments.restore(t),
-                      ),
-                    ),
-                  );
+                onPressed: () async {
+                  if (await confirmDelete(
+                    context,
+                    'Supprimer le traitement ${t.medication} ?',
+                    message: 'Ses prises ne seront plus proposées.',
+                  )) {
+                    s.treatments.softDelete(t);
+                  }
                 },
               ),
             ),

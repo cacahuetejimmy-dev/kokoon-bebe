@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kokoon_bebe/app/app.dart';
 import 'package:kokoon_bebe/demo/demo_session.dart';
+import 'package:kokoon_bebe/features/koko/koko_avatar.dart';
 import 'package:kokoon_bebe/features/koko/koko_buddy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,6 +35,12 @@ void main() {
     await tester.tap(find.text('Questions').last);
     await tester.pumpAndSettle();
     expect(find.text('Autre conseil'), findsOneWidget);
+    // On peut pousser Koko s'il gêne.
+    final koko = find.byType(KokoAvatar);
+    final before = tester.getCenter(koko);
+    await tester.drag(koko, const Offset(-120, -60));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(koko).dx, lessThan(before.dx - 80));
     await tester.tap(find.text('Plus tard'));
     await tester.pumpAndSettle();
     expect(find.text('Autre conseil'), findsNothing);

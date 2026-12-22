@@ -7,7 +7,9 @@ import '../agenda/agenda_logic.dart';
 import '../agenda/pediatric_builder.dart';
 import 'add_question_sheet.dart';
 import 'frequent_questions.dart';
+import '../journal/prep_summary_screen.dart';
 import '../koko/koko_help.dart';
+import '../../app/confirm.dart';
 
 /// La boîte à questions pour le pédiatre, partagée entre les deux parents.
 class QuestionsScreen extends StatefulWidget {
@@ -104,6 +106,21 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                     label: const Text('Questions fréquentes, prêtes à cocher'),
                   ),
                 ),
+              if (_tab == QuestionStatus.pending && o.nextPediatric != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: () =>
+                        openPrepSummary(context, o.nextPediatric!.id),
+                    icon: const Icon(Icons.insights),
+                    label: const Text(
+                      'Synthèse du journal depuis le dernier RDV',
+                    ),
+                  ),
+                ),
               if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(24),
@@ -158,18 +175,9 @@ class QuestionTile extends StatelessWidget {
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
         ),
       ),
-      onDismissed: (_) {
-        s.questions.softDelete(q);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Question mise à la corbeille (30 jours).'),
-            action: SnackBarAction(
-              label: 'Annuler',
-              onPressed: () => s.questions.restore(q),
-            ),
-          ),
-        );
-      },
+      confirmDismiss: (_) =>
+          confirmDelete(context, 'Supprimer cette question ?', message: q.text),
+      onDismissed: (_) => s.questions.softDelete(q),
       child: Card(
         child: InkWell(
           borderRadius: BorderRadius.circular(20),

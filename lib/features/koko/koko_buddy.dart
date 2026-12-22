@@ -14,6 +14,7 @@ import '../agenda/pediatric_builder.dart';
 import '../family_data/family_data.dart';
 import '../questions/add_question_sheet.dart';
 import '../questions/frequent_questions.dart';
+import '../journal/prep_summary_screen.dart';
 import 'koko_avatar.dart';
 import 'koko_help.dart';
 
@@ -24,6 +25,7 @@ enum BuddyAction {
   openNextRdv,
   addRdv,
   monthSummary,
+  prepSummary,
   help,
   none,
 }
@@ -70,6 +72,16 @@ List<BuddyTip> buddyTips(
                 : '${pending.length} question${pending.length > 1 ? 's' : ''} prête${pending.length > 1 ? 's' : ''} '
                       'pour le RDV du ${frDayShort(next.scheduledAt).replaceAll('.', '')}. Le jour J, '
                       'tout est dans Consulter.',
+          ),
+        );
+      }
+      if (next != null) {
+        tips.add(
+          const BuddyTip(
+            'J’ai relu le journal depuis le dernier RDV : repas, sommeil, '
+            'couches, fièvre. Je vous fais la synthèse et je propose des questions ?',
+            cta: 'Voir la synthèse',
+            action: BuddyAction.prepSummary,
           ),
         );
       }
@@ -175,6 +187,9 @@ class _KokoBuddyState extends State<KokoBuddy>
   );
   Alignment _from = Alignment.bottomRight;
 
+  /// Déplacement choisi à la main, par page (Koko gêne ? on le pousse).
+  final _drag = <String, Offset>{};
+
   static Alignment _spot(String page) => switch (page) {
     'agenda' => Alignment.bottomLeft,
     'dossier' => const Alignment(1, 0.6),
@@ -241,6 +256,9 @@ class _KokoBuddyState extends State<KokoBuddy>
         showAppointmentSheet(context, overview: o, childId: childId);
       case BuddyAction.monthSummary:
         openMonthSummary(context);
+      case BuddyAction.prepSummary:
+        final a = o.nextPediatric;
+        if (a != null) openPrepSummary(context, a.id);
       case BuddyAction.help:
         showKokoHelp(context, HelpTopic.dossier);
       case BuddyAction.none:
@@ -289,7 +307,8 @@ class _KokoBuddyState extends State<KokoBuddy>
                 return Align(
                   alignment: Alignment.lerp(_from, _spot(widget.page), e)!,
                   child: Transform.translate(
-                    offset: Offset(0, lift),
+                    offset:
+                        Offset(0, lift) + (_drag[widget.page] ?? Offset.zero),
                     child: Transform(
                       alignment: Alignment.bottomCenter,
                       transform: Matrix4.diagonal3Values(2 - squash, squash, 1),
@@ -346,13 +365,25 @@ class _KokoBuddyState extends State<KokoBuddy>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    p.kokoName,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: KColors.accent,
+                                  Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: p.kokoName,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            color: KColors.accent,
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: '  · je gêne ? faites-moi glisser',
+                                          style: TextStyle(
+                                            color: KColors.muted,
+                                          ),
+                                        ),
+                                      ],
                                     ),
+                                    style: const TextStyle(fontSize: 12),
                                   ),
                                   const SizedBox(height: 2),
                                   Padding(
@@ -396,6 +427,18 @@ class _KokoBuddyState extends State<KokoBuddy>
                       button: true,
                       label: 'Assistant ${p.kokoName}',
                       child: GestureDetector(
+                        // Glisser Koko pour le déplacer s'il cache quelque chose.
+                        onPanUpdate: (d) {
+                          final size = MediaQuery.sizeOf(context);
+                          final o =
+                              (_drag[widget.page] ?? Offset.zero) + d.delta;
+                          setState(
+                            () => _drag[widget.page] = Offset(
+                              o.dx.clamp(-size.width + 80, size.width - 80),
+                              o.dy.clamp(-size.height + 220, 80),
+                            ),
+                          );
+                        },
                         onTap: () {
                           Haptics.tap(context);
                           setState(() {

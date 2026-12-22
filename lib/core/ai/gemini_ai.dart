@@ -68,6 +68,14 @@ Recopie fidèlement ce qui est écrit, sans rien ajouter. Mets dans "uncertain" 
   }
 
   @override
+  Future<AiJournalSummary> summarizeJournal(String facts) async {
+    final r = await _model(json: true, system: kokoonSafety).generateContent([
+      Content.text('$journalSummaryPrompt\n\nNotes :\n$facts'),
+    ]);
+    return AiJournalSummary.fromJson(parseJsonObject(r.text ?? ''));
+  }
+
+  @override
   Future<String> ask(
     String question, {
     required String context,

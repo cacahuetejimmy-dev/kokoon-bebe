@@ -8,6 +8,7 @@ import '../../app/session.dart';
 import '../../core/media/playable.dart';
 import '../../core/models/evidence.dart';
 import 'evidence_service.dart';
+import '../../app/confirm.dart';
 
 /// Visionneuse plein écran : glisser pour passer d'une preuve à l'autre.
 class EvidenceViewer extends StatefulWidget {
@@ -45,18 +46,12 @@ class _EvidenceViewerState extends State<EvidenceViewer> {
           IconButton(
             tooltip: 'Mettre à la corbeille',
             icon: const Icon(Icons.delete_outline),
-            onPressed: () {
+            onPressed: () async {
+              if (!await confirmDelete(context, 'Supprimer cette preuve ?')) {
+                return;
+              }
               s.evidence.softDelete(e);
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Text('Mis à la corbeille.'),
-                  action: SnackBarAction(
-                    label: 'Annuler',
-                    onPressed: () => s.evidence.restore(e),
-                  ),
-                ),
-              );
+              if (context.mounted) Navigator.pop(context);
             },
           ),
         ],

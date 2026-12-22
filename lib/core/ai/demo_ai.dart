@@ -55,6 +55,27 @@ class DemoAi implements KokoonAi {
   }
 
   @override
+  Future<AiJournalSummary> summarizeJournal(String facts) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final lines = facts
+        .split('\n')
+        .where((l) => l.startsWith('- '))
+        .map((l) => l.substring(2))
+        .take(6)
+        .toList();
+    return AiJournalSummary(
+      summary: lines.isEmpty
+          ? 'Peu de choses notées depuis le dernier RDV (exemple).'
+          : '${lines.join('.\n')}.\n(Synthèse d’exemple, en démo.)',
+      questions: const [
+        'Son rythme de repas est-il adapté à son âge ?',
+        'Comment l’aider à allonger ses nuits ?',
+        'Que surveiller après les vaccins de ce RDV ?',
+      ],
+    );
+  }
+
+  @override
   Future<String> ask(
     String question, {
     required String context,

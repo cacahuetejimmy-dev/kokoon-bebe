@@ -119,17 +119,31 @@ class JournalCard extends StatelessWidget {
                         trailing: IconButton(
                           tooltip: 'Supprimer',
                           icon: const Icon(Icons.close, size: 18),
-                          onPressed: () {
-                            s.journal.softDelete(e);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const Text('Supprimé.'),
-                                action: SnackBarAction(
-                                  label: 'Annuler',
-                                  onPressed: () => s.journal.restore(e),
+                          onPressed: () async {
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (c) => AlertDialog(
+                                title: Text(
+                                  'Supprimer « ${_label(e, now)} » ?',
                                 ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(c, false),
+                                    child: const Text('Non, garder'),
+                                  ),
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: KColors.alert,
+                                    ),
+                                    onPressed: () => Navigator.pop(c, true),
+                                    child: const Text('Oui, supprimer'),
+                                  ),
+                                ],
                               ),
                             );
+                            if (ok != true || !context.mounted) return;
+                            Haptics.warn(context);
+                            s.journal.softDelete(e);
                           },
                         ),
                       ),
