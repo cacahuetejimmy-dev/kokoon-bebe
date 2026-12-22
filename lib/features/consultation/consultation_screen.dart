@@ -7,6 +7,7 @@ import '../../core/models/evidence.dart';
 import '../evidence/evidence_service.dart';
 
 import '../../app/session.dart';
+import '../../app/stethoscope_icon.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
 import '../agenda/agenda_logic.dart';
@@ -666,7 +667,7 @@ Future<void> startConsultationFromShortcut(BuildContext context) async {
                       if (a.reasonDetail != null) a.reasonDetail!,
                     ].join(' · '),
                   ),
-                  trailing: Icon(Icons.mic, color: KColors.alert),
+                  trailing: StethoscopeIcon(color: KColors.alert),
                   onTap: () {
                     Navigator.pop(sheet);
                     openConsultation(context, a.id);

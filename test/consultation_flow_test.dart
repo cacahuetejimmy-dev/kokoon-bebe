@@ -26,8 +26,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pas de RDV aujourd’hui pour Lou'), findsOneWidget);
       expect(find.text('RDV imprévu'), findsOneWidget);
-      // Icônes micro : barre du bas, « Démarrer maintenant », puis les RDV.
-      await tester.tap(find.byIcon(Icons.mic).at(1));
+      // Icône micro de « Démarrer maintenant » (les RDV ont un stéthoscope).
+      await tester.tap(find.text('Démarrer maintenant'));
       await tester.pumpAndSettle();
 
       // Étape 1 : l'accord.

@@ -84,8 +84,10 @@ class _ConsultationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = report;
-    String n(double v) =>
-        v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2).replaceAll('.', ',');
+    String n(double v) => v
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'\.?0+$'), '')
+        .replaceAll('.', ',');
     final measures = [
       if (r?.weightKg != null) '${n(r!.weightKg!)} kg',
       if (r?.heightCm != null) '${n(r!.heightCm!)} cm',

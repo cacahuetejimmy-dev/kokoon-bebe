@@ -192,7 +192,7 @@ class _KokoBuddyState extends State<KokoBuddy>
 
   static Alignment _spot(String page) => switch (page) {
     'agenda' => Alignment.bottomLeft,
-    'dossier' => const Alignment(1, 0.6),
+    'dossier' => Alignment.bottomRight,
     _ => Alignment.bottomRight,
   };
 

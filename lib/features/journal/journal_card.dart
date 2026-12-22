@@ -71,14 +71,28 @@ class JournalCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
                   child: Row(
                     children: [
-                      _Big(
-                        '🍼',
-                        feeding == null
-                            ? 'Repas'
-                            : 'Tétée ${_clock(feeding.totalAt(now))}',
-                        () => _meal(context),
-                        highlight: feeding != null,
-                      ),
+                      if (feeding == null)
+                        _Big('🍼', 'Repas', () => _meal(context))
+                      else
+                        // Le chrono de la tétée défile aussi sur l'accueil.
+                        Expanded(
+                          child: StreamBuilder<int>(
+                            stream: Stream.periodic(
+                              const Duration(seconds: 1),
+                              (i) => i,
+                            ),
+                            builder: (context, _) => Row(
+                              children: [
+                                _Big(
+                                  '🍼',
+                                  'Tétée ${_clock(feeding.totalAt(s.clock()))}',
+                                  () => _meal(context),
+                                  highlight: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       _Big(
                         sleeping == null ? '😴' : '🌞',
                         sleeping == null
@@ -482,14 +496,17 @@ class _MealSheetState extends State<_MealSheet> {
           final total = current?.breastAt(b, now) ?? Duration.zero;
           return Expanded(
             child: SizedBox(
-              height: 110,
+              height: 124,
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: on ? KColors.accent : KColors.card,
                   foregroundColor: on ? Colors.white : KColors.ink,
                   side: BorderSide(color: KColors.accent, width: 2),
                 ),
-                onPressed: on ? null : () => _startBreast(b, current),
+                // Toucher le sein en cours met en pause.
+                onPressed: on
+                    ? () => _pause(current!)
+                    : () => _startBreast(b, current),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -505,6 +522,11 @@ class _MealSheetState extends State<_MealSheet> {
                     ),
                     if (on)
                       const Text('en cours', style: TextStyle(fontSize: 12)),
+                    if (on)
+                      const Text(
+                        'toucher = pause',
+                        style: TextStyle(fontSize: 11),
+                      ),
                   ],
                 ),
               ),

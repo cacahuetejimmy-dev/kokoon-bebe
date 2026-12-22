@@ -122,8 +122,8 @@ class _PrepSummaryScreenState extends State<PrepSummaryScreen> {
                     children: [
                       Text(
                         last.isEmpty
-                            ? 'Depuis la naissance ou le début du journal (${d.days} jours), pour le RDV du ${frDayShort(a.scheduledAt)}.'
-                            : 'Depuis le RDV du ${frDayShort(last.first.scheduledAt)} (${d.days} jours), pour le RDV du ${frDayShort(a.scheduledAt)}.',
+                            ? 'Depuis la naissance ou le début du journal (${d.days} jours), pour le RDV du ${frDayShort(a.scheduledAt)}'
+                            : 'Depuis le RDV du ${frDayShort(last.first.scheduledAt)} (${d.days} jours), pour le RDV du ${frDayShort(a.scheduledAt)}',
                         style: TextStyle(color: KColors.muted),
                       ),
                       const SizedBox(height: 12),

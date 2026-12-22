@@ -372,14 +372,16 @@ class _NextAppointmentCard extends StatelessWidget {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        CircularProgressIndicator(
-                          value: ready / 100,
-                          strokeWidth: 6,
-                          color: Colors.white,
-                          backgroundColor: Colors.white24,
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: ready / 100,
+                            strokeWidth: 5,
+                            color: Colors.white,
+                            backgroundColor: Colors.white24,
+                          ),
                         ),
                         Text(
-                          '$ready %',
+                          '$ready%',
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,

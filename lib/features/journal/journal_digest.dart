@@ -123,7 +123,7 @@ JournalDigest digestJournal({
     );
     sleep.add('Plus long sommeil : ${_dur(longest)}');
     sleep.add(
-      '${sessions.length} sommeils notés, dont $night le soir ou la nuit',
+      '${_pl(sessions.length, 'sommeil noté', 'sommeils notés')}, dont $night le soir ou la nuit',
     );
   }
 
