@@ -7,6 +7,7 @@ import '../../core/models/evidence.dart';
 import '../../core/models/treatment.dart';
 import '../evidence/evidence_service.dart';
 import '../treatments/treatments_screen.dart';
+import 'ai_progress.dart';
 import 'consultation_ai.dart';
 
 /// Lit une ordonnance photographiée et propose les traitements, à valider.
@@ -23,30 +24,24 @@ Future<void> readPrescriptionWithAi(
     );
     return;
   }
-  showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => const AlertDialog(
-      content: Row(
-        children: [
-          CircularProgressIndicator(),
-          SizedBox(width: 16),
-          Expanded(child: Text('L’IA lit l’ordonnance…')),
-        ],
-      ),
-    ),
-  );
+  final host = Navigator.of(context, rootNavigator: true).context;
   List<AiMedication>? meds;
   Object? error;
   try {
-    final bytes = await evidenceBytes(s, doc);
-    if (bytes == null) throw StateError('Photo introuvable.');
-    meds = await ai.readPrescription(bytes, doc.mime ?? 'image/jpeg');
+    meds = await withAiProgress(
+      context,
+      message: 'L’IA lit l’ordonnance…',
+      work: () async {
+        final bytes = await evidenceBytes(s, doc);
+        if (bytes == null) throw StateError('Photo introuvable.');
+        return ai.readPrescription(bytes, doc.mime ?? 'image/jpeg');
+      },
+    );
   } catch (e) {
     error = e;
   }
+  if (!context.mounted) context = host;
   if (!context.mounted) return;
-  Navigator.of(context).pop();
   if (meds == null || meds.isEmpty) {
     messenger.showSnackBar(
       SnackBar(

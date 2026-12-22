@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/person_pill.dart';
+
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/entity.dart';
@@ -85,6 +87,7 @@ class _GuestToday extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (PersonSwitch.maybeOf(context) != null) const PersonPill(),
                   if (s.signOut != null)
                     IconButton(
                       tooltip: 'Se déconnecter',

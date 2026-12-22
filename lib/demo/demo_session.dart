@@ -1,4 +1,5 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/session.dart';
@@ -442,6 +443,8 @@ Future<AppSession> createDemoSession({bool asGuest = false}) async {
       await f.collection('journal').doc(j.id).set(j.toMap());
     }
   }
+  await f.collection('members').doc('maman').set(me.toMap());
+  await f.collection('members').doc('papa').set(_papa(now).toMap());
   if (asGuest) {
     final guest = AppSession(
       firestore: db,
@@ -456,4 +459,52 @@ Future<AppSession> createDemoSession({bool asGuest = false}) async {
   }
   session.selectedChildId.value = 'lou';
   return session;
+}
+
+Member _papa(DateTime now) => Member(
+  uid: 'papa',
+  displayName: 'Papa',
+  role: ParentRole.papa,
+  colorValue: 0xFF4E8FB8,
+  joinedAt: now,
+);
+
+/// Personnes qu'on peut incarner dans la démo (bouton Maman / Papa / Nounou).
+const demoPeople = ['maman', 'papa', 'sarah'];
+
+String demoPersonLabel(String uid) => switch (uid) {
+  'papa' => 'Papa',
+  'sarah' => 'Nounou',
+  _ => 'Maman',
+};
+
+Color demoPersonColor(String uid) => switch (uid) {
+  'papa' => const Color(0xFF4E8FB8),
+  'sarah' => const Color(0xFFC9A27E),
+  _ => const Color(0xFF87A96B),
+};
+
+/// La même famille de démo, vue par une autre personne : les données sont
+/// partagées, comme entre les vrais téléphones des parents.
+Future<AppSession> demoSessionAs(AppSession base, String uid) async {
+  final now = DateTime.now();
+  final doc = await base.firestore
+      .collection('families')
+      .doc(base.familyId)
+      .collection('members')
+      .doc(uid)
+      .get();
+  final me = doc.exists
+      ? Member.fromMap(uid, doc.data()!)
+      : (uid == 'papa' ? _papa(now) : base.me);
+  final s = AppSession(
+    firestore: base.firestore,
+    familyId: base.familyId,
+    me: me,
+    drafts: base.drafts,
+    errors: base.errors,
+    ai: base.ai,
+  );
+  s.selectedChildId.value = base.selectedChildId.value ?? 'lou';
+  return s;
 }

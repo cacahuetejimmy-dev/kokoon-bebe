@@ -11,26 +11,41 @@ import '../dossier/dossier_screen.dart';
 import '../family_data/family_data.dart';
 import '../questions/add_question_sheet.dart';
 import '../treatments/treatments_screen.dart';
+import 'confetti.dart';
 import 'koko.dart';
+import 'koko_avatar.dart';
 import 'koko_chat.dart';
 
-/// L'assistant sur l'accueil : un seul conseil à la fois, avec son action.
-class KokoCard extends StatelessWidget {
+/// L'assistant sur l'accueil, comme sur la maquette : la mascotte Koko,
+/// un conseil à la fois avec son action, « Conseil suivant » et un compteur.
+class KokoCard extends StatefulWidget {
   const KokoCard({super.key, required this.child, required this.overview});
   final Child child;
   final PediatricOverview overview;
 
   @override
+  State<KokoCard> createState() => _KokoCardState();
+}
+
+class _KokoCardState extends State<KokoCard> {
+  int _index = 0;
+  String? _celebrated;
+
+  Child get child => widget.child;
+  PediatricOverview get overview => widget.overview;
+
+  @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
     final p = s.prefs;
+    final scheme = Theme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: p,
       builder: (context, _) {
         if (!p.kokoOnHome) return const SizedBox.shrink();
         return FamilyDataBuilder(
           builder: (context, data) {
-            final tip = kokoTip(
+            final tips = kokoTips(
               child: child,
               o: overview,
               data: data,
@@ -38,92 +53,157 @@ class KokoCard extends StatelessWidget {
               name: p.kokoName,
               dismissed: p.dismissed,
             );
-            if (tip == null) return const SizedBox.shrink();
+            final tip = tips[_index % tips.length];
+            final party = tip.celebration && _celebrated != tip.id;
+            if (party) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) setState(() => _celebrated = tip.id);
+              });
+            }
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Card(
-                color: tip.celebration ? KColors.soft : KColors.warm,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    transitionBuilder: (c, a) => FadeTransition(
+                      opacity: a,
+                      child: ScaleTransition(
+                        scale: Tween(begin: 0.96, end: 1.0).animate(a),
+                        child: c,
+                      ),
+                    ),
+                    child: Container(
+                      key: ValueKey(tip.id),
+                      decoration: BoxDecoration(
+                        color: tip.celebration ? KColors.soft : KColors.warm,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: scheme.primary.withValues(alpha: 0.35),
+                          width: 1.5,
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(12, 12, 8, 6),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .primary,
-                            child: Text(
-                              p.kokoName.characters.first.toUpperCase(),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              KokoAvatar(size: 52, happy: tip.celebration),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            '${p.kokoName}, votre assistant',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: scheme.primary,
+                                            ),
+                                          ),
+                                        ),
+                                        if (tips.length > 1)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: Text(
+                                              '${_index % tips.length + 1}/${tips.length}',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      tip.text,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (tip.progress != null) ...[
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0, end: tip.progress),
+                                duration: const Duration(milliseconds: 700),
+                                curve: Curves.easeOutCubic,
+                                builder: (_, v, _) => LinearProgressIndicator(
+                                  value: v,
+                                  minHeight: 8,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  p.kokoName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
+                          ],
+                          const SizedBox(height: 4),
+                          Wrap(
+                            alignment: WrapAlignment.end,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 2,
+                            children: [
+                              if (tips.length > 1)
+                                TextButton(
+                                  onPressed: () => setState(() => _index++),
+                                  child: const Text('Conseil suivant'),
+                                ),
+                              if (tip.id != 'calm')
+                                TextButton(
+                                  onPressed: () => p.dismiss(tip.id),
+                                  child: Text(
+                                    tip.celebration ? 'Merci' : 'Plus tard',
                                   ),
                                 ),
-                                Text(tip.text),
-                              ],
-                            ),
+                              if (s.ai != null)
+                                TextButton.icon(
+                                  onPressed: () => openKokoChat(
+                                    context,
+                                    familyContext: _context(data),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.chat_bubble_outline,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Demander'),
+                                ),
+                              if (tip.cta != null)
+                                FilledButton(
+                                  onPressed: () => _act(context, tip),
+                                  child: Text(tip.cta!),
+                                ),
+                            ],
                           ),
                         ],
                       ),
-                      if (tip.progress != null) ...[
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: LinearProgressIndicator(
-                            value: tip.progress,
-                            minHeight: 8,
-                          ),
-                        ),
-                      ],
-                      Wrap(
-                        alignment: WrapAlignment.end,
-                        spacing: 4,
-                        children: [
-                          if (s.ai != null)
-                            TextButton.icon(
-                              onPressed: () => openKokoChat(
-                                context,
-                                familyContext: _context(data),
-                              ),
-                              icon: const Icon(
-                                Icons.chat_bubble_outline,
-                                size: 18,
-                              ),
-                              label: const Text('Demander'),
-                            ),
-                          if (tip.id != 'calm')
-                            TextButton(
-                              onPressed: () => p.dismiss(tip.id),
-                              child: Text(
-                                tip.celebration ? 'Merci' : 'Plus tard',
-                              ),
-                            ),
-                          if (tip.cta != null)
-                            FilledButton.tonal(
-                              onPressed: () => _act(context, tip),
-                              child: Text(tip.cta!),
-                            ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                  if (party)
+                    const Positioned.fill(
+                      child: IgnorePointer(child: Confetti()),
+                    ),
+                ],
               ),
             );
           },
@@ -146,7 +226,7 @@ class KokoCard extends StatelessWidget {
         'Traitements en cours : ${meds.map((t) => '${t.medication} (${t.dose})').join(', ')}.',
       if (next != null)
         'Prochain RDV : ${frDay(next.scheduledAt)}, ${o.reasonOf(next)}, questions prévues : ${o.openFor(next).map((q) => q.text).join(' ; ')}.',
-      'Garde aujourd’hui : ${data.careDay(child.id, now).keeper.label}.',
+      'Garde aujourd’hui : ${data.careDay(child.id, now).keeper.label}, demain : ${data.careDay(child.id, now.add(const Duration(days: 1))).keeper.label}.',
     ].join('\n');
   }
 

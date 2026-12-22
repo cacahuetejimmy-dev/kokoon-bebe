@@ -1,6 +1,7 @@
 import '../../app/prefs.dart';
 import '../../core/models/treatment.dart';
 import '../../core/models/child.dart';
+import '../../core/models/childcare.dart';
 import '../agenda/agenda_logic.dart';
 import '../family_data/family_data.dart';
 
@@ -35,6 +36,27 @@ class KokoTip {
 /// Le conseil le plus utile du moment, dans le ton choisi. Jamais un avis
 /// médical : seulement de l'organisation.
 KokoTip? kokoTip({
+  required Child child,
+  required PediatricOverview o,
+  required FamilyData data,
+  required KokoTone tone,
+  required String name,
+  required Set<String> dismissed,
+}) => kokoTips(
+  child: child,
+  o: o,
+  data: data,
+  tone: tone,
+  name: name,
+  dismissed: dismissed,
+).first;
+
+/// Examens obligatoires de l'enfant (en mois), carnet de santé 2025.
+const mandatoryExamMonths = [1, 2, 3, 4, 5, 6, 9, 11, 12, 13, 16, 24];
+
+/// Tous les conseils du moment, du plus utile au plus calme. Il y en a
+/// toujours au moins un : Koko ne disparaît jamais de l'accueil.
+List<KokoTip> kokoTips({
   required Child child,
   required PediatricOverview o,
   required FamilyData data,
@@ -155,8 +177,124 @@ KokoTip? kokoTip({
     );
   }
 
-  final pick = tips.where((t) => !dismissed.contains(t.id)).firstOrNull;
-  if (pick != null) return pick;
+  // 5. Vaccin demain ou aujourd'hui : le mémo patch + frigo.
+  if (next != null && next.withVaccine) {
+    final days = DateTime(
+      next.scheduledAt.year,
+      next.scheduledAt.month,
+      next.scheduledAt.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inDays;
+    if (days <= 1) {
+      tips.insert(
+        0,
+        KokoTip(
+          'vaccine-${next.id}',
+          say(
+            'Vaccin ${days == 0 ? 'aujourd’hui' : 'demain'} 💉 Posez le patch anesthésiant 45 min à 1 h avant, et sortez le vaccin du frigo au moment de partir.',
+            'Vaccin ${days == 0 ? 'aujourd’hui' : 'demain'} : patch 45 min avant, vaccin à sortir du frigo.',
+            'Vaccin : patch + frigo.',
+          ),
+          action: KokoAction.openAppointment,
+          cta: 'Voir le mémo',
+        ),
+      );
+    }
+  }
+
+  // 6. Mois-anniversaire : un petit moment à fêter.
+  final months =
+      (now.year - child.birthDate.year) * 12 +
+      now.month -
+      child.birthDate.month;
+  if (now.day == child.birthDate.day && months > 0 && months <= 36) {
+    tips.insert(
+      0,
+      KokoTip(
+        'bday-${child.id}-$months',
+        months % 12 == 0
+            ? '🎂 ${child.firstName} fête ses ${months ~/ 12} an${months >= 24 ? 's' : ''} aujourd’hui ! Une nouvelle mesure pour la courbe ?'
+            : '🎈 ${child.firstName} a $months mois aujourd’hui ! Une nouvelle mesure pour la courbe ?',
+        action: KokoAction.openDossier,
+        cta: 'Ajouter une mesure',
+        celebration: true,
+      ),
+    );
+  }
+
+  // 7. Examen obligatoire bientôt, sans RDV prévu.
+  final ageMonths = ageDays / 30.44;
+  for (final m in mandatoryExamMonths) {
+    if (ageMonths < m - 0.7 || ageMonths > m + 0.5) continue;
+    final soon = o.upcoming.any(
+      (a) =>
+          a.childId == child.id && a.scheduledAt.difference(now).inDays <= 45,
+    );
+    if (!soon) {
+      tips.add(
+        KokoTip(
+          'exam-${child.id}-$m',
+          say(
+            'L’examen obligatoire ${m == 1 ? 'du 1er mois' : 'du ${m}e mois'} approche pour ${child.firstName}, et aucun RDV n’est encore pris. On le cale ensemble ?',
+            'Examen obligatoire ${m == 1 ? 'du 1er mois' : 'du ${m}e mois'} : aucun RDV prévu.',
+            'Examen du ${m}e mois à prévoir.',
+          ),
+          action: KokoAction.openAgenda,
+          cta: 'Prévoir le RDV',
+        ),
+      );
+    }
+    break;
+  }
+
+  // 8. Demain, la garde change (fermeture, vacances…).
+  final tomorrow = DateTime(now.year, now.month, now.day + 1);
+  final usual =
+      data.planOf(child.id)?.dayOf(tomorrow) ??
+      CarePlan.defaultDays[tomorrow.weekday]!;
+  final real = data.careDay(child.id, tomorrow);
+  if (real.keeper != usual.keeper) {
+    tips.add(
+      KokoTip(
+        'care-${child.id}-${tomorrow.day}',
+        say(
+          'Demain, ce n’est pas la garde habituelle : ${child.firstName} est avec ${real.keeper.label.toLowerCase()}. Tout le monde est prévenu ?',
+          'Garde modifiée demain : ${real.keeper.label.toLowerCase()}.',
+          'Demain : ${real.keeper.label.toLowerCase()}.',
+        ),
+        action: KokoAction.openAgenda,
+        cta: 'Voir le calendrier',
+      ),
+    );
+  }
+
+  // 9. Deux RDV le même jour dans le mois qui vient.
+  final byDay = <DateTime, int>{};
+  for (final a in o.upcoming) {
+    if (a.scheduledAt.difference(now).inDays > 31) continue;
+    final d = DateTime(
+      a.scheduledAt.year,
+      a.scheduledAt.month,
+      a.scheduledAt.day,
+    );
+    byDay[d] = (byDay[d] ?? 0) + 1;
+  }
+  final busy = byDay.entries.where((e) => e.value >= 2).firstOrNull;
+  if (busy != null) {
+    tips.add(
+      KokoTip(
+        'busy-${busy.key.month}-${busy.key.day}',
+        say(
+          '${busy.value} RDV le ${busy.key.day}/${busy.key.month} : qui accompagne qui ? Je peux vous aider à répartir.',
+          '${busy.value} RDV le ${busy.key.day}/${busy.key.month}.',
+          'Journée chargée le ${busy.key.day}/${busy.key.month}.',
+        ),
+        action: KokoAction.openAgenda,
+        cta: 'Voir le jour',
+      ),
+    );
+  }
+
+  final live = tips.where((t) => !dismissed.contains(t.id)).toList();
 
   // Rien d'urgent : Koko reste là, avec un point sur la suite.
   String nextText() {
@@ -182,10 +320,13 @@ KokoTip? kokoTip({
     );
   }
 
-  return KokoTip(
-    'calm',
-    nextText(),
-    action: next == null ? KokoAction.openAgenda : KokoAction.addQuestion,
-    cta: next == null ? 'Ajouter un RDV' : 'Noter une question',
-  );
+  return [
+    ...live,
+    KokoTip(
+      'calm',
+      nextText(),
+      action: next == null ? KokoAction.openAgenda : KokoAction.addQuestion,
+      cta: next == null ? 'Ajouter un RDV' : 'Noter une question',
+    ),
+  ];
 }

@@ -16,7 +16,7 @@ void main() {
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
 
-    expect(find.text('Koko'), findsOneWidget);
+    expect(find.text('Koko, votre assistant'), findsOneWidget);
     await tester.tap(find.byTooltip('Réglages'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Menu'));
@@ -30,7 +30,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Plume'), findsOneWidget);
+    expect(find.text('Plume, votre assistant'), findsOneWidget);
     expect(session.prefs.showDossier, isFalse);
     expect(
       find.descendant(
@@ -57,9 +57,8 @@ void main() {
     await tester.tap(find.text('Que dois-je emporter au RDV ?'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Version démo : ici'), findsOneWidget);
-    Navigator.of(tester.element(find.textContaining('Version démo : ici')))
-        .pop();
+    expect(find.textContaining('carnet de santé'), findsOneWidget);
+    Navigator.of(tester.element(find.textContaining('carnet de santé'))).pop();
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Réglages'));
@@ -70,6 +69,17 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.textContaining('Version démo : exemples'), findsOneWidget);
+
+    // Le menu Maman / Papa : on voit la même famille côté Papa.
+    await tester.tap(find.byTooltip('Changer de personne'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Papa').last);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Papa 👋'), findsOneWidget);
+
     await tester.tap(find.text('Quitter'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Version démo : exemples'), findsNothing);

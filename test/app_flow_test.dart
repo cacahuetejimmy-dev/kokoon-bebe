@@ -18,6 +18,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Lou'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('4 questions en attente'),
+      150,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
     expect(find.textContaining('PROCHAIN RDV'), findsOneWidget);
     expect(find.text('4 questions en attente'), findsOneWidget);
 
@@ -31,6 +40,15 @@ void main() {
           .first,
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Noter une question pour le pédiatre'),
+      150,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
     await tester.tap(find.text('Noter une question pour le pédiatre'));
     await tester.pumpAndSettle();
     await tester.enterText(

@@ -31,6 +31,10 @@ void main() {
     await tester.tap(find.text('Calendrier'));
     await tester.pumpAndSettle();
     expect(find.text('RDV d’ici 2 mois'), findsOneWidget);
+    // Vue mois par défaut, comme la maquette.
+    expect(find.byTooltip('Mois suivant'), findsOneWidget);
+    await tester.tap(find.text('Liste'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Crèche fermée'), findsWidgets);
 
     // Filtrer sur Emma : son anniversaire et son RDV, pas ceux de Lou.

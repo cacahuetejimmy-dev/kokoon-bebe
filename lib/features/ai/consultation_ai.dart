@@ -1,12 +1,17 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import '../../core/ai/demo_ai.dart';
 import '../../core/ai/kokoon_ai.dart';
 import '../../core/models/evidence.dart';
 import '../../core/models/pediatric.dart';
 import '../agenda/agenda_logic.dart';
 import '../evidence/evidence_service.dart';
+import 'ai_progress.dart';
 
 /// Écoute l'enregistrement avec l'IA et propose réponses, mesures, conclusion
 /// et consignes. Rien n'est enregistré sans validation des parents.
@@ -33,36 +38,34 @@ Future<void> summarizeWithAi(
             q.status == QuestionStatus.pending,
       )
       .toList();
-  showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => const AlertDialog(
-      content: Row(
-        children: [
-          CircularProgressIndicator(),
-          SizedBox(width: 16),
-          Expanded(child: Text('L’IA écoute la consultation…')),
-        ],
-      ),
-    ),
-  );
+  final host = Navigator.of(context, rootNavigator: true).context;
   AiConsultation? result;
   Object? error;
   try {
-    final audio = await evidenceBytes(s, recording);
-    if (audio == null) {
-      throw StateError('Enregistrement introuvable sur ce téléphone.');
-    }
-    result = await ai.summarizeConsultation(
-      audio: audio,
-      mime: recording.mime ?? 'audio/mp4',
-      questions: {for (final q in questions) q.id: q.text},
+    result = await withAiProgress(
+      context,
+      message: 'L’IA écoute la consultation…',
+      work: () async {
+        var audio = await evidenceBytes(
+          s,
+          recording,
+        ).timeout(const Duration(seconds: 20), onTimeout: () => null);
+        if (audio == null && ai is DemoAi) audio = Uint8List(0);
+        if (audio == null) {
+          throw StateError('Enregistrement introuvable sur ce téléphone.');
+        }
+        return ai.summarizeConsultation(
+          audio: audio,
+          mime: recording.mime ?? 'audio/mp4',
+          questions: {for (final q in questions) q.id: q.text},
+        );
+      },
     );
   } catch (e) {
     error = e;
   }
+  if (!context.mounted) context = host;
   if (!context.mounted) return;
-  Navigator.of(context).pop();
   if (result == null) {
     messenger.showSnackBar(SnackBar(content: Text(aiErrorText(error))));
     return;
@@ -78,6 +81,9 @@ Future<void> summarizeWithAi(
 }
 
 String aiErrorText(Object? e) {
+  if (e is TimeoutException) {
+    return 'L’IA met trop de temps à répondre. Vérifiez la connexion et réessayez.';
+  }
   final t = '$e';
   if (t.contains('API') &&
       (t.contains('not been used') ||

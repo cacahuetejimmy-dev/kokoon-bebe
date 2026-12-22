@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app.dart';
+import '../../app/person_pill.dart';
 import '../../app/prefs.dart';
 import '../../demo/demo_session.dart';
 import '../../app/session.dart';
@@ -184,7 +185,37 @@ Future<void> openDemo(BuildContext context) async {
   await nav.push(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
-      builder: (_) => KokoonApp(session: demo, onExitDemo: nav.pop),
+      builder: (_) => DemoHost(first: demo, onExit: nav.pop),
+    ),
+  );
+}
+
+/// Tient la démo et permet de passer de Maman à Papa ou à la nounou, sur les
+/// mêmes données partagées.
+class DemoHost extends StatefulWidget {
+  const DemoHost({super.key, required this.first, required this.onExit});
+  final AppSession first;
+  final VoidCallback onExit;
+
+  @override
+  State<DemoHost> createState() => _DemoHostState();
+}
+
+class _DemoHostState extends State<DemoHost> {
+  late AppSession _s = widget.first;
+
+  Future<void> _switch(String uid) async {
+    final next = await demoSessionAs(widget.first, uid);
+    if (mounted) setState(() => _s = next);
+  }
+
+  @override
+  Widget build(BuildContext context) => PersonSwitch(
+    onSwitch: _switch,
+    child: KokoonApp(
+      key: ValueKey(_s.me.uid),
+      session: _s,
+      onExitDemo: widget.onExit,
     ),
   );
 }

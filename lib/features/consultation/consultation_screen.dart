@@ -306,7 +306,8 @@ class _QuestionsStepState extends State<_QuestionsStep> {
     final s = SessionScope.of(context);
     final now = s.clock();
     final seconds = _mic == _Mic.on ? _clip.elapsed.inSeconds : 0;
-    await _saveAudio();
+    // L'audio se range en arrière-plan : on passe tout de suite au résumé.
+    _saveAudio().ignore();
     s.consultations.update(widget.report, {
       'endedAt': now,
       'recordedSeconds': seconds,

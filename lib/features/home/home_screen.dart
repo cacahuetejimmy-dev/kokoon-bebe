@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/person_pill.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
@@ -10,7 +11,7 @@ import '../agenda/pediatric_builder.dart';
 import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
 import '../agenda/care_tab.dart';
-import '../family/family_screen.dart';
+import '../dossier/child_sheet.dart';
 import '../journal/journal_card.dart';
 import '../koko/koko_card.dart';
 import '../settings/settings_screen.dart';
@@ -123,89 +124,45 @@ class _ChildHeader extends StatelessWidget {
             (_) => s.selectedChildId.value = current.id,
           );
         }
+        const palette = [
+          Color(0xFF5E7C46),
+          Color(0xFFC0703A),
+          Color(0xFF4E8FB8),
+          Color(0xFF8B6BB8),
+        ];
+        final hour = s.clock().hour;
+        final hello = hour < 5 || hour >= 18 ? 'Bonsoir' : 'Bonjour';
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (kids.length > 1)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final k in kids)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(k.firstName),
-                          selected: k.id == current.id,
-                          labelStyle: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: k.id == current.id
-                                ? Colors.white
-                                : KColors.ink,
-                          ),
-                          onSelected: (_) => s.selectedChildId.value = k.id,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 8),
             Row(
               children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: KColors.soft,
-                  child: Text(
-                    current.firstName.characters.first,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: KColors.sageDark,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        current.firstName,
+                        'KOKOON BÉBÉ · ${capitalize(frDay(s.clock())).toUpperCase()}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
+                          color: KColors.muted,
+                        ),
+                      ),
+                      Text(
+                        '$hello ${s.me.label} 👋',
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      Text(
-                        current.ageLabel(s.clock()),
-                        style: const TextStyle(color: KColors.muted),
-                      ),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: pending ? const Color(0xFFF6E3B4) : KColors.soft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    pending ? 'En attente d’envoi' : 'Synchronisé',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Famille et invitations',
-                  icon: const Icon(Icons.group_outlined),
-                  onPressed: () => openFamilyScreen(context),
-                ),
-                IconButton(
+                const PersonPill(),
+                const SizedBox(width: 4),
+                IconButton.outlined(
                   tooltip: 'Réglages',
                   icon: const Icon(Icons.tune),
                   onPressed: () => Navigator.of(context).push(
@@ -216,11 +173,129 @@ class _ChildHeader extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (i, k) in kids.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _KidChip(
+                        child: k,
+                        color: palette[i % palette.length],
+                        selected: k.id == current.id,
+                        onTap: () => s.selectedChildId.value = k.id,
+                      ),
+                    ),
+                  ActionChip(
+                    avatar: const Icon(Icons.add, size: 18),
+                    label: const Text('Enfant'),
+                    shape: const StadiumBorder(
+                      side: BorderSide(color: Color(0xFFC9C5B2)),
+                    ),
+                    onPressed: () => showChildSheet(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${current.firstName} · ${current.ageLabel(s.clock())}',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: KColors.muted,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: pending ? const Color(0xFFF6E3B4) : KColors.soft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    pending ? 'En attente d’envoi' : '✓ Synchronisé',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
         );
       },
     );
   }
+}
+
+/// Onglet enfant de la maquette : pastille colorée avec l'initiale.
+class _KidChip extends StatelessWidget {
+  const _KidChip({
+    required this.child,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+  final Child child;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: selected ? 1.0 : 0.95,
+    duration: const Duration(milliseconds: 180),
+    child: Material(
+      color: selected ? color.withValues(alpha: 0.14) : Colors.white,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? color : KColors.line,
+          width: selected ? 2 : 1.5,
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: color,
+                child: Text(
+                  child.firstName.characters.first.toUpperCase(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                child.firstName,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _NextAppointmentCard extends StatelessWidget {
