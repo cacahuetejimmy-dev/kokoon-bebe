@@ -137,7 +137,7 @@ class CareTab extends StatelessWidget {
                             ),
                             subtitle: days[d]!.away
                                 ? Text(
-                                    'Dépôt ${hm(days[d]!.dropMinutes)}${days[d]!.dropBy == null ? '' : ' par ${days[d]!.dropBy}'} · retour ${hm(days[d]!.pickMinutes)}${days[d]!.pickBy == null ? '' : ' par ${days[d]!.pickBy}'}',
+                                    'Dépôt ${hm(days[d]!.dropMinutes)}${days[d]!.dropBy == null ? '' : ' par ${FamilyWords.who(days[d]!.dropBy!)}'} · retour ${hm(days[d]!.pickMinutes)}${days[d]!.pickBy == null ? '' : ' par ${FamilyWords.who(days[d]!.pickBy!)}'}',
                                   )
                                 : null,
                             trailing: const Icon(Icons.edit_outlined),
@@ -263,10 +263,10 @@ class _DayCard extends StatelessWidget {
             if (day.away) ...[
               const SizedBox(height: 4),
               Text(
-                'Matin : ${day.dropBy ?? 'à préciser'} dépose à ${hm(day.dropMinutes)}',
+                'Matin : ${FamilyWords.whoOrNull(day.dropBy) ?? 'à préciser'} dépose à ${hm(day.dropMinutes)}',
               ),
               Text(
-                'Soir : ${day.pickBy ?? 'à préciser'} récupère à ${hm(day.pickMinutes)}',
+                'Soir : ${FamilyWords.whoOrNull(day.pickBy) ?? 'à préciser'} récupère à ${hm(day.pickMinutes)}',
               ),
               if (leave != null)
                 Padding(
@@ -302,11 +302,11 @@ List<String> carePeople(List<Member> members, Member me) {
   }
 
   for (final role in [ParentRole.maman, ParentRole.papa]) {
-    final m = all.where((x) => x.isParent && x.role == role).firstOrNull;
-    add(m?.label ?? role.label);
+    add(role.label);
   }
+  FamilyWords.learn(all);
   for (final m in all) {
-    add(m.label);
+    add(FamilyWords.who(m.label));
   }
   bool has(String word) =>
       out.any((o) => o.toLowerCase().contains(word.toLowerCase()));
@@ -511,5 +511,5 @@ bool careCardVisible(CareDay d, DateTime now) {
 String careSummary(CareDay d, int reminder) {
   if (!d.away) return 'À la maison aujourd’hui';
   final leave = leaveAt(d, reminder);
-  return '${d.keeper.label} · ${d.pickBy ?? 'retour'} à ${hm(d.pickMinutes)}${leave == null ? '' : ' · partir à ${hm(leave)}'}';
+  return '${d.keeper.label} · ${FamilyWords.whoOrNull(d.pickBy) ?? 'retour'} à ${hm(d.pickMinutes)}${leave == null ? '' : ' · partir à ${hm(leave)}'}';
 }

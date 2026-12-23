@@ -4,6 +4,8 @@ import '../../core/models/child.dart';
 import '../../core/models/childcare.dart';
 import '../agenda/agenda_logic.dart';
 import '../family_data/family_data.dart';
+import '../questions/frequent_questions.dart' show ageInMonths;
+import 'age_tips.dart';
 
 enum KokoAction {
   addQuestion,
@@ -320,8 +322,19 @@ List<KokoTip> kokoTips({
     );
   }
 
+  // Repères officiels selon l'âge (sources citées, jamais de diagnostic).
+  final official = ageTipTexts(
+    ageInMonths(child.birthDate, now),
+    now.difference(child.birthDate).inDays,
+  );
   return [
     ...live,
+    // Un repère officiel par jour sur la carte (les autres via Koko flottant).
+    if (official.isNotEmpty)
+      KokoTip(
+        'age-${now.day}',
+        official[(now.day + now.month) % official.length],
+      ),
     KokoTip(
       'calm',
       nextText(),

@@ -1,3 +1,5 @@
+import '../../core/models/family.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../koko/koko_avatar.dart';
@@ -589,8 +591,8 @@ class _MonthView extends StatelessWidget {
                     ),
                     child: Text(
                       'Garde : ${care.keeper.label}'
-                      '${care.dropBy == null ? '' : ' · dépose ${care.dropBy}'}'
-                      '${care.pickBy == null ? '' : ' · récupère ${care.pickBy}'}',
+                      '${care.dropBy == null ? '' : ' · dépose ${FamilyWords.who(care.dropBy!)}'}'
+                      '${care.pickBy == null ? '' : ' · récupère ${FamilyWords.who(care.pickBy!)}'}',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),

@@ -1,3 +1,4 @@
+import '../../core/models/family.dart';
 import '../../core/models/pediatric.dart';
 import '../../core/models/treatment.dart';
 import '../agenda/care_tab.dart' show hm;
@@ -57,7 +58,8 @@ List<Reminder> planReminders(
         final reminder = data.planOf(c.id)?.leaveReminderMinutes ?? 40;
         final mine =
             care.pickBy == null ||
-            care.pickBy!.toLowerCase() == meLabel.toLowerCase();
+            care.pickBy!.toLowerCase() == meLabel.toLowerCase() ||
+            FamilyWords.who(care.pickBy!) == FamilyWords.who(meLabel);
         if (care.away && care.pickMinutes != null && mine) {
           final at = day.add(Duration(minutes: care.pickMinutes! - reminder));
           add(

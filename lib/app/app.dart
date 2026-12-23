@@ -8,6 +8,7 @@ import '../features/consultation/consultation_screen.dart';
 import '../features/dossier/dossier_screen.dart';
 import '../features/guest/guest_home.dart';
 import '../features/koko/koko_buddy.dart';
+import '../features/koko/koko_nav.dart';
 import '../features/home/home_screen.dart';
 import '../features/journal/journal_card.dart';
 import '../features/questions/questions_screen.dart';
@@ -15,6 +16,7 @@ import '../features/sos/sos_screen.dart';
 import '../features/reminders/reminder_sync.dart';
 import '../features/welcome/demo_tour.dart';
 import '../features/widgets/home_widget_sync.dart';
+import '../core/models/family.dart';
 import 'haptics.dart';
 import 'stethoscope_icon.dart';
 import 'prefs.dart';
@@ -22,7 +24,7 @@ import 'session.dart';
 import 'theme.dart';
 import 'koko_snack.dart';
 
-class KokoonApp extends StatelessWidget {
+class KokoonApp extends StatefulWidget {
   const KokoonApp({super.key, required this.session, this.onExitDemo});
   final AppSession session;
 
@@ -30,17 +32,30 @@ class KokoonApp extends StatelessWidget {
   final VoidCallback? onExitDemo;
 
   @override
+  State<KokoonApp> createState() => _KokoonAppState();
+}
+
+class _KokoonAppState extends State<KokoonApp> {
+  /// Suit les pages ouvertes pour que Koko accompagne partout.
+  final _nav = KokoNav();
+
+  @override
   Widget build(BuildContext context) {
+    final session = widget.session;
     return SessionScope(
       session: session,
-      child: _LookListener(
-        prefs: session.prefs,
-        builder: (look) => kokoonMaterialApp(
-          home: session.me.isParent
-              ? _Shell(demo: onExitDemo != null)
-              : const GuestHome(),
-          look: look,
-          onExitDemo: onExitDemo,
+      child: KokoNavScope(
+        nav: _nav,
+        child: _LookListener(
+          prefs: session.prefs,
+          builder: (look) => kokoonMaterialApp(
+            home: session.me.isParent
+                ? _Shell(demo: widget.onExitDemo != null)
+                : const GuestHome(),
+            look: look,
+            onExitDemo: widget.onExitDemo,
+            nav: session.me.isParent ? _nav : null,
+          ),
         ),
       ),
     );
@@ -52,72 +67,86 @@ Widget kokoonMaterialApp({
   required Widget home,
   KLook look = const KLook(),
   VoidCallback? onExitDemo,
+  KokoNav? nav,
 }) => MaterialApp(
   title: 'Kokoon Bébé',
+  navigatorKey: nav?.navigatorKey,
+  navigatorObservers: [?nav],
   debugShowCheckedModeBanner: false,
   theme: kokoonTheme(look),
   locale: const Locale('fr'),
   supportedLocales: const [Locale('fr')],
   localizationsDelegates: GlobalMaterialLocalizations.delegates,
   // Sur un grand écran (web), l'app garde une largeur de téléphone.
-  builder: (context, child) => ColoredBox(
-    color: KColors.frame,
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(look.textScale),
-            disableAnimations:
-                !look.animations || MediaQuery.of(context).disableAnimations,
-          ),
-          child: onExitDemo == null
-              ? child!
-              : Column(
-                  children: [
-                    Material(
-                      color: KColors.hero,
-                      child: SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-                          child: Row(
-                            children: [
-                              const Expanded(
-                                child: Text(
-                                  'Version démo : exemples, rien n’est enregistré',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
+  builder: (context, page) {
+    // Koko flotte au-dessus de toutes les pages (parents seulement).
+    final child = nav == null
+        ? page
+        : Stack(
+            children: [
+              page!,
+              const Positioned.fill(child: KokoBuddy()),
+            ],
+          );
+    return ColoredBox(
+      color: KColors.frame,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(look.textScale),
+              disableAnimations:
+                  !look.animations || MediaQuery.of(context).disableAnimations,
+            ),
+            child: onExitDemo == null
+                ? child!
+                : Column(
+                    children: [
+                      Material(
+                        color: KColors.hero,
+                        child: SafeArea(
+                          bottom: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                            child: Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Version démo : exemples, rien n’est enregistré',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              TextButton(
-                                onPressed: onExitDemo,
-                                child: const Text(
-                                  'Quitter',
-                                  style: TextStyle(color: Colors.white),
+                                TextButton(
+                                  onPressed: onExitDemo,
+                                  child: const Text(
+                                    'Quitter',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      child: MediaQuery.removePadding(
-                        context: context,
-                        removeTop: true,
-                        child: child!,
+                      Expanded(
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeTop: true,
+                          child: child!,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
-    ),
-  ),
+    );
+  },
   home: home,
 );
 
@@ -208,6 +237,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
   }
 
   StreamSubscription<Uri?>? _widgetTaps;
+  StreamSubscription<List<Member>>? _members;
 
   /// Raccourcis des widgets : kokoon://consult, meal, sleep, diaper.
   Future<void> _fromWidget(Uri? uri) async {
@@ -227,6 +257,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _widgetTaps?.cancel();
+    _members?.cancel();
     _slide.dispose();
     super.dispose();
   }
@@ -235,6 +266,14 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // « Papa » / « Maman » plutôt que les prénoms des parents.
+      final s = SessionScope.of(context);
+      FamilyWords.learn([s.me]);
+      try {
+        _members = s.family
+            .watchMembers(s.familyId)
+            .listen((m) => FamilyWords.learn(m), onError: (Object _) {});
+      } catch (_) {}
       if (HomeWidgetSync.supported && !widget.demo) {
         HomeWidget.initiallyLaunchedFromHomeWidget()
             .then(_fromWidget)
@@ -340,6 +379,15 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
     tabs.removeWhere((t) => t.$1 == 'consult');
     var index = tabs.indexWhere((t) => t.$1 == _tab);
     if (index < 0) index = 0;
+    // Koko (au-dessus de l'app) sait sur quel onglet on est.
+    final nav = KokoNav.of(context);
+    if (nav != null) {
+      final tab = tabs[index].$1, tour = _tour;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        nav.tab.value = tab;
+        nav.tourActive.value = tour;
+      });
+    }
     final half = (tabs.length + 1) ~/ 2;
     Widget item(int i) {
       final t = tabs[i];
@@ -452,7 +500,6 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
               ),
             ),
           ),
-          if (!_tour) Positioned.fill(child: KokoBuddy(page: tabs[index].$1)),
           if (_tour)
             Positioned.fill(
               child: DemoTour(

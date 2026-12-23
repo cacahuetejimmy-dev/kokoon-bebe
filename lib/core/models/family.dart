@@ -231,3 +231,27 @@ class Invite {
     usedBy: m['usedBy'] as String?,
   );
 }
+
+/// Dans l'appli et les widgets, on dit « Papa » ou « Maman » plutôt que le
+/// prénom du parent : c'est plus familial (« c'est Papa qui vient me
+/// chercher »).
+class FamilyWords {
+  static final _byName = <String, String>{};
+
+  /// Retient les prénoms des parents Maman / Papa.
+  static void learn(Iterable<Member> people) {
+    for (final m in people) {
+      if (!m.isParent) continue;
+      if (m.role != ParentRole.maman && m.role != ParentRole.papa) continue;
+      final n = m.displayName.trim().toLowerCase();
+      if (n.isNotEmpty) _byName[n] = m.role.label;
+    }
+  }
+
+  /// « Jimy » → « Papa » si Jimy est le papa ; sinon inchangé.
+  static String who(String name) => _byName[name.trim().toLowerCase()] ?? name;
+
+  static String? whoOrNull(String? name) => name == null ? null : who(name);
+
+  static void clear() => _byName.clear();
+}

@@ -432,15 +432,26 @@ class _AssistantTabState extends State<_AssistantTab> {
           value: p.kokoOnHome,
           onChanged: (v) => p.kokoOnHome = v,
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('L’assistant me suit sur les pages'),
-          subtitle: const Text(
-            'Il se déplace sur Questions, RDV et Dossier et propose une action',
-          ),
-          value: p.kokoFollow,
-          onChanged: (v) => p.kokoFollow = v,
+        const SizedBox(height: 8),
+        Text(
+          'Présence sur les pages',
+          style: TextStyle(fontWeight: FontWeight.w700, color: KColors.ink),
         ),
+        const SizedBox(height: 6),
+        SegmentedButton<KokoLevel>(
+          showSelectedIcon: false,
+          segments: [
+            for (final l in KokoLevel.values)
+              ButtonSegment(
+                value: l,
+                label: Text(l.label, style: const TextStyle(fontSize: 12)),
+              ),
+          ],
+          selected: {p.kokoLevel},
+          onSelectionChanged: (v) => p.kokoLevel = v.first,
+        ),
+        const SizedBox(height: 6),
+        Text(p.kokoLevel.help, style: TextStyle(color: KColors.muted)),
         const SizedBox(height: 8),
         TextField(
           controller: _name,

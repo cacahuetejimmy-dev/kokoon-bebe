@@ -1,3 +1,5 @@
+import '../../core/models/family.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,15 +52,13 @@ WidgetContent widgetContent(FamilyData data, String childId, DateTime now) {
   }
   final care = !day.away
       ? '$label : à la maison'
-      : '$label : ${day.keeper.label} · dépose ${day.dropBy ?? '?'} ${hm(day.dropMinutes)} · récupère ${day.pickBy ?? '?'} ${hm(day.pickMinutes)}';
+      : '$label : ${day.keeper.label} · dépose ${FamilyWords.whoOrNull(day.dropBy) ?? '?'} ${hm(day.dropMinutes)} · récupère ${FamilyWords.whoOrNull(day.pickBy) ?? '?'} ${hm(day.pickMinutes)}';
   final reminder = data.planOf(childId)?.leaveReminderMinutes ?? 40;
   final leaveMin = day.away ? leaveAt(day, reminder) : null;
   final leave = leaveMin == null
       ? ''
-      : 'Partir du travail à ${hm(leaveMin)} (${day.pickBy ?? ''})'.replaceAll(
-          ' ()',
-          '',
-        );
+      : 'Partir du travail à ${hm(leaveMin)} (${FamilyWords.whoOrNull(day.pickBy) ?? ''})'
+            .replaceAll(' ()', '');
 
   final next =
       data.appointments
@@ -85,12 +85,12 @@ WidgetContent widgetContent(FamilyData data, String childId, DateTime now) {
   final String baby;
   if (todayCare.away && pickToday != null && mins < pickToday) {
     baby =
-        'Ce soir, c’est ${todayCare.pickBy ?? 'quelqu’un'} qui vient me chercher '
+        'Ce soir, c’est ${FamilyWords.whoOrNull(todayCare.pickBy) ?? 'quelqu’un'} qui vient me chercher '
         '${todayCare.keeper == Giver.creche ? 'à la crèche ' : 'chez ${todayCare.keeper.label.toLowerCase()} '}'
         'à ${hm(pickToday)} ! 🎉';
   } else if (day.away) {
     baby =
-        'Demain, ${day.dropBy ?? 'on'} me dépose '
+        'Demain, ${FamilyWords.whoOrNull(day.dropBy) ?? 'on'} me dépose '
         '${day.keeper == Giver.creche ? 'à la crèche' : 'chez ${day.keeper.label.toLowerCase()}'}'
         '${day.dropMinutes == null ? '' : ' à ${hm(day.dropMinutes)}'}. Bonne nuit ! 🌙';
   } else if (label == 'Demain') {

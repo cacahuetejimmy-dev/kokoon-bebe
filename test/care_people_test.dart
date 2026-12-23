@@ -13,16 +13,21 @@ Member _m(String uid, String name, ParentRole role) => Member(
 );
 
 void main() {
-  test('garde : chaque personne une seule fois (Jimy remplace Papa)', () {
+  setUp(FamilyWords.clear);
+
+  test('garde : chaque personne une seule fois (Papa, pas Jimy)', () {
     final jimy = _m('j', 'Jimy', ParentRole.papa);
     final people = carePeople([jimy], jimy);
-    expect(people, ['Maman', 'Jimy', 'Mamie', 'Nounou']);
+    expect(people, ['Maman', 'Papa', 'Mamie', 'Nounou']);
   });
 
-  test('garde : les deux parents par leur prénom', () {
+  test('garde : les parents s’appellent Papa et Maman, plus familial', () {
     final elo = _m('e', 'Élodie', ParentRole.maman);
     final jimy = _m('j', 'Jimy', ParentRole.papa);
-    expect(carePeople([elo, jimy], elo), ['Élodie', 'Jimy', 'Mamie', 'Nounou']);
+    expect(carePeople([elo, jimy], elo), ['Maman', 'Papa', 'Mamie', 'Nounou']);
+    // Un ancien planning qui disait « Jimy » s'affiche « Papa ».
+    expect(FamilyWords.who('Jimy'), 'Papa');
+    expect(FamilyWords.who('Mamie'), 'Mamie');
   });
 
   test('encart garde masqué après l’heure de récupération', () {

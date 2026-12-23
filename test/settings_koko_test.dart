@@ -63,8 +63,9 @@ void main() {
     await tester.tap(find.text('Que dois-je emporter au RDV ?'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.textContaining('carnet de santé'), findsOneWidget);
-    Navigator.of(tester.element(find.textContaining('carnet de santé'))).pop();
+    final answer = find.textContaining('carte Vitale');
+    expect(answer, findsOneWidget);
+    Navigator.of(tester.element(answer)).pop();
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Réglages'));

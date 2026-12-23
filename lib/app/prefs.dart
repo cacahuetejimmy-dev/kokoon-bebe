@@ -13,6 +13,26 @@ extension KokoToneLabel on KokoTone {
   };
 }
 
+/// Présence de l'assistant flottant sur les pages.
+enum KokoLevel { off, discret, normal, fort }
+
+extension KokoLevelLabel on KokoLevel {
+  String get label => switch (this) {
+    KokoLevel.off => 'Masqué',
+    KokoLevel.discret => 'Discret',
+    KokoLevel.normal => 'Normal',
+    KokoLevel.fort => 'Très présent',
+  };
+  String get help => switch (this) {
+    KokoLevel.off => 'Koko n’apparaît plus sur les pages.',
+    KokoLevel.discret =>
+      'Koko reste dans un coin : touchez-le pour un conseil.',
+    KokoLevel.normal => 'Un conseil à chaque page, puis il se fait discret.',
+    KokoLevel.fort =>
+      'Koko parle à chaque page et revient régulièrement avec une idée.',
+  };
+}
+
 /// Couleurs principales proposées (null = celle de l'ambiance).
 const accentChoices = <(String, Color)>[
   ('Bleu nuit', Color(0xFF12355B)),
@@ -127,8 +147,19 @@ class AppPrefs extends ChangeNotifier {
   set kokoTone(KokoTone v) => _set('kokoTone', v.index);
 
   /// Koko accompagne aussi les autres pages (bulle flottante).
-  bool get kokoFollow => _p.getBool(_k('kokoFollow')) ?? true;
-  set kokoFollow(bool v) => _setBool('kokoFollow', v);
+  bool get kokoFollow => kokoLevel != KokoLevel.off;
+
+  /// Présence de Koko sur les pages (Masqué → Très présent).
+  KokoLevel get kokoLevel {
+    final v = _p.getInt(_k('kokoLevel'));
+    if (v != null) return KokoLevel.values[v.clamp(0, 3)];
+    // Ancien réglage on/off.
+    return (_p.getBool(_k('kokoFollow')) ?? true)
+        ? KokoLevel.normal
+        : KokoLevel.off;
+  }
+
+  set kokoLevel(KokoLevel v) => _set('kokoLevel', v.index);
 
   bool get kokoOnHome => _p.getBool(_k('kokoOnHome')) ?? true;
   set kokoOnHome(bool v) => _setBool('kokoOnHome', v);
