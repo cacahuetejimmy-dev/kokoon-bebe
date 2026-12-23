@@ -161,7 +161,7 @@ class AppPrefs extends ChangeNotifier {
 
   set kokoLevel(KokoLevel v) => _set('kokoLevel', v.index);
 
-  /// Pointeur des leçons (0 doigt, 1 main, 2 flèche, 3 halo).
+  /// Pointeur des leçons (index de CoachPointer, 0 = main de bébé).
   int get coachPointer => _p.getInt(_k('coachPointer')) ?? 0;
   set coachPointer(int v) => _set('coachPointer', v);
 

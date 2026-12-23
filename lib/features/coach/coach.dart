@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/haptics.dart';
 import '../../app/theme.dart';
 import '../koko/koko_avatar.dart';
+import 'coach_pointers.dart';
+
+export 'coach_pointers.dart';
 
 /// Bouton ou zone qu'une leçon peut montrer du doigt.
 class CoachTarget extends StatefulWidget {
@@ -234,9 +237,6 @@ const lessons = <Lesson>[
   ]),
 ];
 
-/// Pointeur choisi (doigt avec onde par défaut, facile à changer).
-enum CoachPointer { doigt, main, fleche, halo }
-
 /// Surcouche de leçon : surligne le vrai bouton, un doigt animé appuie
 /// dessus, et la leçon avance quand vous appuyez au bon endroit.
 class CoachOverlay extends StatefulWidget {
@@ -244,7 +244,7 @@ class CoachOverlay extends StatefulWidget {
     super.key,
     required this.lesson,
     required this.onClose,
-    this.pointer = CoachPointer.doigt,
+    this.pointer = CoachPointer.bebe,
   });
   final Lesson lesson;
   final VoidCallback onClose;
@@ -370,7 +370,7 @@ class _CoachOverlayState extends State<CoachOverlay>
                     rect: r,
                     t: _anim.value,
                     color: KColors.accent,
-                    halo: widget.pointer == CoachPointer.halo,
+                    halo: false,
                   ),
                 ),
               ),
@@ -401,56 +401,32 @@ class _CoachOverlayState extends State<CoachOverlay>
   }
 
   Widget _pointer(Rect r, double t, CoachPointer style) {
-    // Appui : descend, presse (rétrécit), remonte.
+    // Appui : arrive en biais, presse (rétrécit), repart un peu.
     final press = t < 0.5 ? math.sin(t / 0.5 * math.pi) : 0.0;
+    const scale = 0.9;
+    final tip = PointerGraphic.tipOffset(scale);
+    final size = PointerGraphic.sizeFor(scale);
     final c = r.center;
-    switch (style) {
-      case CoachPointer.fleche:
-        return Positioned(
-          left: c.dx - 6 + 10 * (1 - press),
-          top: c.dy - 4 + 10 * (1 - press),
-          child: Transform.scale(
-            scale: 1 - press * 0.15,
-            child: const Icon(
-              Icons.near_me,
-              size: 40,
-              color: Colors.black87,
-              shadows: [Shadow(color: Colors.white, blurRadius: 6)],
-            ),
-          ),
-        );
-      case CoachPointer.halo:
-        return Positioned(
-          left: c.dx - 18,
-          top: r.top - 54 - 10 * press,
-          child: Icon(
-            Icons.arrow_downward_rounded,
-            size: 40,
-            color: KColors.accent,
-            shadows: const [Shadow(color: Colors.white, blurRadius: 8)],
-          ),
-        );
-      case CoachPointer.main:
-      case CoachPointer.doigt:
-        final big = style == CoachPointer.main;
-        final s = big ? 64.0 : 52.0;
-        return Positioned(
-          // Le bout du doigt arrive au centre du bouton.
-          left: c.dx - s * 0.38,
-          // Jamais sous le bord de l'écran.
-          top: math.min(
-            c.dy - s * 0.05 + 18 * (1 - press),
-            MediaQuery.sizeOf(context).height - s - 6,
-          ),
-          child: Transform.scale(
-            scale: 1 - press * 0.12,
-            child: FingerPointer(
-              size: s,
-              color: big ? KColors.accent : Colors.white,
-            ),
-          ),
-        );
-    }
+    final away = 16 * (1 - press);
+    return Positioned(
+      left: c.dx - tip.dx + away,
+      // Jamais sous le bord de l'écran.
+      top: math.min(
+        c.dy - tip.dy + away,
+        MediaQuery.sizeOf(context).height - size.height - 4,
+      ),
+      child: Transform.scale(
+        alignment: Alignment(
+          -1 + 2 * tip.dx / size.width,
+          -1 + 2 * tip.dy / size.height,
+        ),
+        scale: 1 - press * 0.12,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(),
+          child: PointerGraphic(pointer: style, scale: scale),
+        ),
+      ),
+    );
   }
 
   Widget _card(BuildContext context) {
@@ -495,8 +471,11 @@ class _CoachOverlayState extends State<CoachOverlay>
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           child: AnimatedBuilder(
                             animation: _anim,
-                            builder: (context, _) =>
-                                GestureDemo(kind: _step.gesture, t: _demo),
+                            builder: (context, _) => GestureDemo(
+                              kind: _step.gesture,
+                              t: _demo,
+                              pointer: widget.pointer,
+                            ),
                           ),
                         ),
                       const SizedBox(height: 2),
@@ -599,57 +578,19 @@ class _SpotlightPainter extends CustomPainter {
       old.rect != rect || old.t != t || old.halo != halo;
 }
 
-/// Doigt blanc à contour foncé (facile à remplacer par un autre dessin).
-class FingerPointer extends StatelessWidget {
-  const FingerPointer({super.key, this.size = 52, this.color = Colors.white});
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    const o = 1.6;
-    Widget layer(Offset d, Color c, {List<Shadow>? shadows}) =>
-        Transform.translate(
-          offset: d,
-          child: Icon(Icons.touch_app, size: size, color: c, shadows: shadows),
-        );
-    return SizedBox(
-      width: size + 4,
-      height: size + 4,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Contour foncé : le même doigt, décalé tout autour.
-          layer(
-            const Offset(0, 3),
-            Colors.black26,
-            shadows: const [Shadow(color: Colors.black38, blurRadius: 8)],
-          ),
-          for (final d in const [
-            Offset(-o, 0),
-            Offset(o, 0),
-            Offset(0, -o),
-            Offset(0, o),
-            Offset(-o, -o),
-            Offset(o, o),
-            Offset(-o, o),
-            Offset(o, -o),
-          ])
-            layer(d, const Color(0xFF1B2733)),
-          layer(Offset.zero, color),
-        ],
-      ),
-    );
-  }
-}
-
 /// Mini-démo animée d'un geste complet, jouée dans la carte de la leçon :
 /// enregistrement (appuyer, ça enregistre, arrêter) ou photo (viser,
 /// déclencher, c'est rangé).
 class GestureDemo extends StatelessWidget {
-  const GestureDemo({super.key, required this.kind, required this.t});
+  const GestureDemo({
+    super.key,
+    required this.kind,
+    required this.t,
+    this.pointer = CoachPointer.bebe,
+  });
   final String kind;
   final double t;
+  final CoachPointer pointer;
 
   @override
   Widget build(BuildContext context) {
@@ -736,9 +677,9 @@ class GestureDemo extends StatelessWidget {
               ),
               if (phase == 1)
                 Positioned(
-                  left: 18,
-                  top: pressing ? 40 : 52,
-                  child: const FingerPointer(size: 30),
+                  left: 27 - PointerGraphic.tipOffset(0.42).dx,
+                  top: (pressing ? 44 : 54) - PointerGraphic.tipOffset(0.42).dy,
+                  child: PointerGraphic(pointer: pointer, scale: 0.42),
                 ),
             ],
           ),

@@ -26,7 +26,7 @@ void main() {
     nav.lesson.value = lessons.firstWhere((l) => l.id == 'vaccin');
     await tester.pumpAndSettle();
     expect(find.text('Ouvrez le Dossier'), findsOneWidget);
-    expect(find.byType(FingerPointer), findsOneWidget);
+    expect(find.byType(PointerGraphic), findsOneWidget);
 
     // On appuie vraiment sur l'onglet Dossier montré par le doigt.
     await tester.tap(find.text('Dossier').last);

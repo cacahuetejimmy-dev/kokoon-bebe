@@ -392,6 +392,34 @@ class _HelpScreenState extends State<HelpScreen> {
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+              child: Text(
+                'Choisissez qui vous montre où appuyer :',
+                style: TextStyle(color: KColors.muted),
+              ),
+            ),
+            SizedBox(
+              height: 96,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final ptr in CoachPointer.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _PointerChoice(
+                        pointer: ptr,
+                        selected: p.coachPointer == ptr.index,
+                        onTap: () {
+                          Haptics.tap(context);
+                          setState(() => p.coachPointer = ptr.index);
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
             Card(
               child: Column(
                 children: [
@@ -468,4 +496,55 @@ class _HelpScreenState extends State<HelpScreen> {
       ),
     );
   }
+}
+
+/// Vignette d'un pointeur à choisir.
+class _PointerChoice extends StatelessWidget {
+  const _PointerChoice({
+    required this.pointer,
+    required this.selected,
+    required this.onTap,
+  });
+  final CoachPointer pointer;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: pointer.label,
+    child: Material(
+      color: selected ? KColors.soft : KColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: selected ? KColors.accent : KColors.line,
+          width: selected ? 2.5 : 1,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: SizedBox(
+          width: 84,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              PointerGraphic(pointer: pointer, scale: 0.6),
+              Text(
+                pointer.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
