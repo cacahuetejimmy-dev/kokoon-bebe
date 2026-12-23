@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Koko, repris de l'appli du téléphone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="680" android:viewportHeight="680">
+    <group android:translateX="-172" android:translateY="-132">
+        <path android:fillColor="#E0985F" android:pathData="M508,262 C502,190 548,150 632,148 C636,222 590,268 508,262 Z" />
+        <path android:fillColor="#ECF3E2" android:pathData="M512,256 C640,256 744,390 744,544 C744,690 650,796 512,796 C374,796 280,690 280,544 C280,390 384,256 512,256 Z" />
+        <path android:fillColor="#87A96B" android:pathData="M308,407 C420,354 604,354 716,407 L733,457 C620,382 404,382 291,457 Z" />
+        <path android:fillColor="#2F3A2A" android:pathData="M390,560 a32,40 0 1,0 64,0 a32,40 0 1,0 -64,0 Z M570,560 a32,40 0 1,0 64,0 a32,40 0 1,0 -64,0 Z" />
+        <path android:fillColor="#F3B8A0" android:pathData="M322,636 a34,34 0 1,0 68,0 a34,34 0 1,0 -68,0 Z M634,636 a34,34 0 1,0 68,0 a34,34 0 1,0 -68,0 Z" />
+        <path android:strokeColor="#2F3A2A" android:strokeWidth="26" android:strokeLineCap="round" android:pathData="M448,652 Q512,712 576,652" />
+    </group>
+</vector>

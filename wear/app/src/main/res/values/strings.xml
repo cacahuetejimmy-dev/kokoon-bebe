@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kokoon Bébé</string>
+    <string name="tile_label">Kokoon Bébé</string>
+    <string name="tile_description">Repas, dodo, change et qui vient me chercher</string>
+    <string name="comp_shortcut">Ouvrir Kokoon</string>
+    <string name="comp_pickup">Qui vient me chercher</string>
+    <string name="comp_meal">Dernier repas</string>
+</resources>

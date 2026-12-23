@@ -62,4 +62,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Échanges avec l'appli de montre (dossier wear/).
+    implementation("com.google.android.gms:play-services-wearable:20.0.1")
 }
