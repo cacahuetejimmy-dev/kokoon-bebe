@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../help/help_screen.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/app.dart';
@@ -198,6 +201,34 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   const SectionLabel('Découvrir'),
+                  Card(
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.school_outlined,
+                        color: KColors.sageDark,
+                      ),
+                      title: const Text('Visite guidée pas à pas'),
+                      subtitle: const Text(
+                        'Koko vous montre l’appli en 8 étapes, sur vos vraies pages.',
+                      ),
+                      onTap: () => startTour(context),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Card(
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.quiz_outlined,
+                        color: KColors.sageDark,
+                      ),
+                      title: const Text('Aide : questions-réponses'),
+                      subtitle: const Text(
+                        'Comment faire ? Tétée, RDV, vaccins, garde, widgets…',
+                      ),
+                      onTap: () => openHelp(context),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   Card(
                     child: ListTile(
                       leading: Icon(

@@ -7,6 +7,7 @@ import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
 import '../dossier/dossier_screen.dart';
 import '../evidence/evidence_viewer.dart';
+import '../help/help_screen.dart';
 import '../journal/prep_summary_screen.dart';
 import '../settings/settings_screen.dart';
 import '../treatments/treatments_screen.dart';
@@ -27,6 +28,9 @@ class KokoNav extends NavigatorObserver {
 
   /// Onglet du menu du bas (home, questions, agenda, dossier, sos).
   final tab = ValueNotifier<String>('home');
+
+  /// Demande de visite guidée (Aide, Koko) : le menu l'écoute.
+  final tourRequest = ValueNotifier<int>(0);
 
   /// Visite guidée en cours : Koko lui laisse la place.
   final tourActive = ValueNotifier<bool>(false);
@@ -76,6 +80,7 @@ class KokoNav extends NavigatorObserver {
       DossierScreen() => 'dossier',
       TreatmentsScreen() => 'traitements',
       MonthSummaryScreen() => 'bilan',
+      HelpScreen() => 'aide',
       _ => 'detail',
     };
   }

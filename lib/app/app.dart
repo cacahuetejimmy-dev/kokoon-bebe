@@ -218,6 +218,26 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
 
   /// Visite guidée pas à pas, proposée à l'ouverture de la démo.
   late bool _tour = widget.demo && DemoTour.enabled;
+  KokoNav? _navTour;
+
+  void _startTour() {
+    if (!mounted) return;
+    setState(() {
+      _tour = true;
+      _tab = 'home';
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nav = KokoNav.of(context);
+    if (nav != _navTour) {
+      _navTour?.tourRequest.removeListener(_startTour);
+      _navTour = nav;
+      nav?.tourRequest.addListener(_startTour);
+    }
+  }
 
   /// Glissement de la page quand on change d'onglet (-1 gauche, 1 droite).
   late final _slide = AnimationController(
@@ -258,6 +278,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
   void dispose() {
     _widgetTaps?.cancel();
     _members?.cancel();
+    _navTour?.tourRequest.removeListener(_startTour);
     _slide.dispose();
     super.dispose();
   }

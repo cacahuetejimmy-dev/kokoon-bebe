@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../help/help_screen.dart';
 import '../../app/haptics.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
@@ -134,6 +135,14 @@ Future<void> showKokoHelp(BuildContext context, HelpTopic topic) {
                 ),
               ),
             const SizedBox(height: 4),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(c);
+                openHelp(context);
+              },
+              icon: const Icon(Icons.quiz_outlined),
+              label: const Text('Toutes les questions-réponses'),
+            ),
             FilledButton(
               onPressed: () => Navigator.pop(c),
               child: const Text('Compris'),

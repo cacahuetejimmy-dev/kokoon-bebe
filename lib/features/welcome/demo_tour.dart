@@ -68,7 +68,8 @@ const tourSteps = <TourStep>[
     Icon(Icons.tune),
     'À vous de jouer',
     'Réglages (en haut à droite) : couleurs, police, vibrations, rappels, '
-        'widgets. Koko vous suit de page en page : glissez-le s’il gêne.',
+        'widgets, et l’aide en questions-réponses. Koko vous suit de page '
+        'en page : glissez-le s’il gêne.',
   ),
 ];
 

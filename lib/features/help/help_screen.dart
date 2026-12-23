@@ -1,0 +1,410 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/haptics.dart';
+import '../../app/session.dart';
+import '../../app/theme.dart';
+import '../koko/koko_avatar.dart';
+import '../koko/koko_nav.dart';
+
+/// Une question fréquente sur l'utilisation de l'appli.
+class HelpEntry {
+  const HelpEntry(this.question, this.answer);
+  final String question;
+  final String answer;
+}
+
+/// Questions-réponses par thème. Uniquement l'utilisation de l'appli :
+/// jamais d'avis médical (c'est le pédiatre qui décide).
+const helpSections = <(String, IconData, List<HelpEntry>)>[
+  (
+    'Premiers pas',
+    Icons.flag_outlined,
+    [
+      HelpEntry(
+        'Par où commencer ?',
+        'Ajoutez le prochain RDV (onglet RDV, « + RDV »), puis notez vos '
+            'questions dans l’onglet Questions. Le jour J, touchez le bouton '
+            'rouge Consulter. Le reste vient au fil de l’eau.',
+      ),
+      HelpEntry(
+        'Comment refaire la visite guidée ?',
+        'Ici en haut, « Visite guidée pas à pas », ou dans Réglages > '
+            'Apparence > Découvrir. Koko vous montre chaque onglet en 8 étapes.',
+      ),
+      HelpEntry(
+        'Comment essayer sans toucher à mes données ?',
+        'Réglages > Apparence > « Essayer la version démo » : une famille '
+            'd’exemple (Lou et Emma). Rien n’y est enregistré. « Quitter » '
+            'en haut pour revenir.',
+      ),
+      HelpEntry(
+        'Comment ajouter un enfant ?',
+        'Dans le Dossier, « + Ajouter un enfant », ou dans Réglages > Menu. '
+            'Choisissez ensuite l’enfant en haut de l’accueil.',
+      ),
+    ],
+  ),
+  (
+    'Journal de bébé',
+    Icons.child_care,
+    [
+      HelpEntry(
+        'Comment noter un repas, un dodo ou un change ?',
+        'Sur l’accueil, touchez 🍼 Repas, 😴 Dodo, 🧷 Change ou 🌡️ Temp. '
+            'C’est noté en un geste, avec l’heure, et l’autre parent le voit.',
+      ),
+      HelpEntry(
+        'Comment fonctionne le chrono de tétée ?',
+        'Repas > Tétée, puis touchez le sein gauche ou droit : le chrono '
+            'démarre. Touchez à nouveau le sein en cours pour mettre en '
+            'pause, l’autre sein pour changer, puis « Terminer ».',
+      ),
+      HelpEntry(
+        'Comment supprimer une note du journal ?',
+        'Dans la liste du journal, la corbeille à côté de la note la '
+            'supprime, après une confirmation. Notez-la à nouveau si besoin.',
+      ),
+      HelpEntry(
+        'À quoi sert ce journal pour le RDV ?',
+        'Avant chaque RDV, Koko fait la synthèse depuis le dernier : repas, '
+            'sommeil, couches, températures, et propose des questions à '
+            'ajouter. Onglet Questions ou fiche RDV > « Synthèse ».',
+      ),
+    ],
+  ),
+  (
+    'Questions pour le pédiatre',
+    Icons.help_outline,
+    [
+      HelpEntry(
+        'Comment ajouter une question ?',
+        'Onglet Questions, bouton « + Question », ou « Noter une question '
+            'pour le pédiatre » sur l’accueil. Choisissez le RDV concerné.',
+      ),
+      HelpEntry(
+        'Où sont les questions déjà prêtes ?',
+        'Onglet Questions > « Questions fréquentes, prêtes à cocher » : '
+            'celles que les parents posent le plus à l’âge de votre enfant.',
+      ),
+      HelpEntry(
+        'Comment mettre une question en premier ?',
+        'Cochez « Important : à poser en premier » en l’écrivant : elle '
+            'passe en tête le jour du RDV.',
+      ),
+      HelpEntry(
+        'Que deviennent les questions non posées ?',
+        'Pendant la consultation, « Reporter au prochain RDV » les garde '
+            'pour la suite (onglet Reportées).',
+      ),
+    ],
+  ),
+  (
+    'RDV et consultation',
+    Icons.event,
+    [
+      HelpEntry(
+        'Comment ajouter ou supprimer un RDV ?',
+        'Onglet RDV, « + RDV ». Pour supprimer : ouvrez la fiche du RDV, '
+            'menu ⋮ > Supprimer, puis confirmez.',
+      ),
+      HelpEntry(
+        'Comment se passe le jour J ?',
+        'Touchez Consulter (bouton rouge au centre) : 1) demander au '
+            'médecin l’accord pour enregistrer, 2) les questions une à une, '
+            '3) le compte-rendu, avec la photo de l’ordonnance.',
+      ),
+      HelpEntry(
+        'Et un RDV imprévu (médecin de garde, urgences) ?',
+        'Consulter > « RDV imprévu » : choisissez Pédiatre, Médecin de '
+            'garde, Urgences ou Autre, puis « Démarrer maintenant ».',
+      ),
+      HelpEntry(
+        'Où retrouver les comptes-rendus passés ?',
+        'Dossier > Consultations : tous les RDV passés, du plus récent au '
+            'plus ancien. Touchez-en un pour le relire ou le compléter.',
+      ),
+      HelpEntry(
+        'Le mémo vaccin, c’est quoi ?',
+        'Pour un RDV avec vaccin, la fiche RDV affiche « Avant de partir » : '
+            'patchs, vaccins sortis du frigo, carnet de santé. Coché ici, '
+            'c’est coché pour les deux parents.',
+      ),
+    ],
+  ),
+  (
+    'Garde et calendrier',
+    Icons.calendar_month_outlined,
+    [
+      HelpEntry(
+        'Comment régler qui dépose et qui récupère ?',
+        'Onglet RDV > Garde : la semaine type, jour par jour. « Comme '
+            'lundi » recopie les mêmes horaires.',
+      ),
+      HelpEntry(
+        'Comment ajouter des vacances ou une fermeture de crèche ?',
+        'Onglet RDV > Calendrier, ajoutez une période. Les fermetures '
+            'comptent seulement du lundi au vendredi.',
+      ),
+      HelpEntry(
+        'Où voir le bilan du mois ?',
+        'Onglet RDV, « Bilan du mois » : jours de garde, fermetures, RDV.',
+      ),
+    ],
+  ),
+  (
+    'Traitements',
+    Icons.medication_outlined,
+    [
+      HelpEntry(
+        'Comment ajouter un traitement ?',
+        'Après la photo de l’ordonnance, ou depuis la carte Traitements de '
+            'l’accueil. L’appli ne donne jamais de dose : c’est '
+            'l’ordonnance qui fait foi.',
+      ),
+      HelpEntry(
+        'Comment éviter une double dose ?',
+        'Chaque prise cochée l’est pour tout le monde (parents, nounou, '
+            'crèche). Chacun voit qui l’a donnée et à quelle heure.',
+      ),
+    ],
+  ),
+  (
+    'Dossier santé',
+    Icons.folder_outlined,
+    [
+      HelpEntry(
+        'Comment cocher un vaccin fait ?',
+        'Dossier > Vaccins, touchez le rond : il devient une coche verte. '
+            'Touchez-le à nouveau pour modifier ou retirer.',
+      ),
+      HelpEntry(
+        'Comment ajouter une mesure ou corriger la courbe ?',
+        'Dossier > Croissance. Touchez un point de la courbe pour le '
+            'corriger ou le retirer.',
+      ),
+      HelpEntry(
+        'Où vont mes photos et vidéos ?',
+        'Dossier > Preuves. Elles sont datées et rattachées à un RDV, et ne '
+            'vont pas dans la galerie du téléphone.',
+      ),
+    ],
+  ),
+  (
+    'Koko, l’assistant',
+    Icons.face_outlined,
+    [
+      HelpEntry(
+        'Koko me gêne, comment le déplacer ?',
+        'Faites-le glisser du doigt. Posé sur une carte (journal, vaccins, '
+            'garde…), il vous explique ce qu’il y a dessous.',
+      ),
+      HelpEntry(
+        'Comment le ranger ou le faire revenir ?',
+        'Appui long sur Koko : il se range au bord de l’écran. Touchez la '
+            'languette pour le faire revenir.',
+      ),
+      HelpEntry(
+        'Comment le rendre plus ou moins bavard ?',
+        'Réglages > Rappels et assistant : Masqué, Discret, Normal ou Très '
+            'présent. Vous pouvez aussi changer son prénom et son ton.',
+      ),
+      HelpEntry(
+        'D’où viennent ses conseils sur bébé ?',
+        'Uniquement de sources officielles françaises, citées à chaque fois '
+            '(sante.fr, service-public.gouv.fr, ministère de la Santé, '
+            'ANSM). Koko ne fait jamais de diagnostic : en cas de doute, '
+            'appelez le pédiatre ou le 15.',
+      ),
+    ],
+  ),
+  (
+    'Famille, widgets et rappels',
+    Icons.family_restroom,
+    [
+      HelpEntry(
+        'Comment inviter l’autre parent, la nounou ou mamie ?',
+        'Touchez la pastille à votre nom en haut de l’accueil (Famille et '
+            'invitations) : un code d’invitation à usage unique. La nounou '
+            'ou mamie n’a pas accès au dossier médical.',
+      ),
+      HelpEntry(
+        'Comment ajouter un widget sur Android ?',
+        'Réglages > Rappels et assistant > « Widgets écran d’accueil » : '
+            'trois widgets au choix, dont un bouton Consulter.',
+      ),
+      HelpEntry(
+        'Quels rappels l’appli envoie-t-elle ?',
+        'Partir du travail pour la crèche, prises de traitement, RDV la '
+            'veille à 20 h et 1 h avant. À régler dans Réglages.',
+      ),
+      HelpEntry(
+        'Comment l’installer sur iPhone ?',
+        'Ouvrez kokoon-bebe.web.app dans Safari, bouton Partager, puis « Sur '
+            'l’écran d’accueil ».',
+      ),
+    ],
+  ),
+];
+
+/// Ouvre l'aide (questions-réponses + mode apprentissage).
+Future<void> openHelp(BuildContext context) {
+  Haptics.tap(context);
+  return Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const HelpScreen()));
+}
+
+/// Lance la visite guidée pas à pas dans l'appli.
+void startTour(BuildContext context) {
+  final nav = KokoNav.of(context);
+  if (nav == null) return;
+  Haptics.tap(context);
+  nav.navigatorKey.currentState?.popUntil((r) => r.isFirst);
+  nav.tourRequest.value++;
+}
+
+class HelpScreen extends StatefulWidget {
+  const HelpScreen({super.key});
+  @override
+  State<HelpScreen> createState() => _HelpScreenState();
+}
+
+class _HelpScreenState extends State<HelpScreen> {
+  String _q = '';
+
+  static String _plain(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp('[àâ]'), 'a')
+      .replaceAll(RegExp('[îï]'), 'i')
+      .replaceAll(RegExp('[ôö]'), 'o')
+      .replaceAll(RegExp('[ùûü]'), 'u')
+      .replaceAll('ç', 'c');
+
+  bool _match(HelpEntry e) {
+    if (_q.trim().isEmpty) return true;
+    final hay = _plain('${e.question} ${e.answer}');
+    return _plain(_q)
+        .split(RegExp(r'\s+'))
+        .where((w) => w.length > 1)
+        .every(hay.contains);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SessionScope.of(context).prefs;
+    final searching = _q.trim().isNotEmpty;
+    final sections = [
+      for (final (title, icon, entries) in helpSections)
+        (title, icon, entries.where(_match).toList()),
+    ].where((s) => s.$3.isNotEmpty).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Aide et apprentissage')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+        children: [
+          Material(
+            color: KColors.hero,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => startTour(context),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    KokoAvatar(size: 48, animate: p.animations),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Visite guidée pas à pas',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 17,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Koko vous montre l’appli en 8 étapes, onglet par onglet.',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.play_circle_fill, color: Colors.white),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: 'Rechercher : tétée, vaccin, widget, garde…',
+              filled: true,
+              fillColor: KColors.card,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            onChanged: (v) => setState(() => _q = v),
+          ),
+          const SizedBox(height: 12),
+          if (sections.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                'Rien trouvé. Essayez un autre mot, ou demandez à '
+                '${p.kokoName} depuis l’accueil (« Demander »).',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: KColors.muted),
+              ),
+            ),
+          for (final (title, icon, entries) in sections) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: KColors.sageDark),
+                  const SizedBox(width: 8),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: KColors.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Card(
+              child: Column(
+                children: [
+                  for (final e in entries)
+                    ExpansionTile(
+                      key: ValueKey('${e.question}$searching'),
+                      initiallyExpanded: searching && entries.length <= 3,
+                      shape: const Border(),
+                      collapsedShape: const Border(),
+                      title: Text(
+                        e.question,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                      expandedAlignment: Alignment.centerLeft,
+                      children: [Text(e.answer)],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

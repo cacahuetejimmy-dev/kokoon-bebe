@@ -1,4 +1,7 @@
 import 'dart:math' as math;
+
+import '../help/help_screen.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +38,8 @@ enum BuddyAction {
   help,
   consult,
   settings,
+  faq,
+  tour,
   none,
 }
 
@@ -204,6 +209,14 @@ List<BuddyTip> buddyTips(
           action: BuddyAction.consult,
         ),
       );
+      tips.add(
+        const BuddyTip(
+          'Nouvelle dans l’appli ? Je vous fais la visite en 8 étapes, '
+          'onglet par onglet. Et l’aide répond à vos « comment faire ».',
+          cta: 'Visite guidée',
+          action: BuddyAction.tour,
+        ),
+      );
     case 'sos':
       tips.add(
         const BuddyTip(
@@ -267,7 +280,24 @@ List<BuddyTip> buddyTips(
           'de la consultation.',
         ),
       );
+    case 'aide':
+      tips.add(
+        const BuddyTip(
+          'Tapez un mot dans la recherche (tétée, vaccin, garde…) : je '
+          'vous montre la bonne réponse. Ou laissez-moi vous faire la visite.',
+          cta: 'Visite guidée',
+          action: BuddyAction.tour,
+        ),
+      );
     case 'reglages':
+      tips.add(
+        const BuddyTip(
+          'Une question sur l’appli ? Toutes les réponses sont dans l’aide, '
+          'avec une recherche.',
+          cta: 'Ouvrir l’aide',
+          action: BuddyAction.faq,
+        ),
+      );
       tips.add(
         const BuddyTip(
           'Je parle trop, ou pas assez ? Rubrique Assistant : vous pouvez '
@@ -289,6 +319,13 @@ List<BuddyTip> buddyTips(
         ),
       );
     default:
+      tips.add(
+        const BuddyTip(
+          'Comment faire ceci ou cela ? Toutes les réponses sont dans l’aide.',
+          cta: 'Aide',
+          action: BuddyAction.faq,
+        ),
+      );
       tips.add(
         const BuddyTip(
           'Je reste là si besoin. Je gêne ? Faites-moi glisser, ou '
@@ -623,6 +660,10 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
         Navigator.of(
           ctx,
         ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+      case BuddyAction.faq:
+        openHelp(ctx);
+      case BuddyAction.tour:
+        startTour(ctx);
       case BuddyAction.none:
         break;
     }
