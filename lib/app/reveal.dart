@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'session.dart';
@@ -26,6 +28,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     duration: const Duration(milliseconds: 420),
   );
   bool _started = false;
+  Timer? _wait;
 
   @override
   void didChangeDependencies() {
@@ -40,15 +43,16 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     } catch (_) {}
     if (!on) {
       _c.value = 1;
+    } else if (widget.delay == 0) {
+      _c.forward();
     } else {
-      Future<void>.delayed(Duration(milliseconds: widget.delay), () {
-        if (mounted) _c.forward();
-      });
+      _wait = Timer(Duration(milliseconds: widget.delay), _c.forward);
     }
   }
 
   @override
   void dispose() {
+    _wait?.cancel();
     _c.dispose();
     super.dispose();
   }
