@@ -18,7 +18,7 @@ scroll; scroll;                        shot 03-accueil-fin
 open --es demo day --es open meal;     shot 04-repas
 adb shell input swipe $((w / 2)) $((h * 60 / 100)) $((w / 2)) $((h * 45 / 100)) 400
 open --es demo day --es open diaper;   shot 08-change
-tap 50 50;                             shot 09-note 0.6
+tap 50 58;                             shot 09-note 0.6
 open --es demo day --es open sleep;    shot 07-dodo
 open --es demo sleep;                  shot 10-accueil-dodo
 open --es demo sleep --es open sleep;  shot 11-reveil
