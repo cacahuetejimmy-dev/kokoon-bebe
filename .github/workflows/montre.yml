@@ -72,6 +72,22 @@ jobs:
             wear/app/build/reports/androidTests
           retention-days: 14
 
+  # Copie des captures dans une version provisoire « montre-essais ».
+  essais:
+    if: github.ref != 'refs/heads/main' && !cancelled()
+    needs: [emulateur]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'captures-*', path: essais }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tar czf essais.tgz essais
+          gh release delete montre-essais --yes --cleanup-tag || true
+          gh release create montre-essais essais.tgz --prerelease --title "Essais montre (provisoire)" --notes "Captures d'écran de l'émulateur."
+
   publier:
     if: github.ref == 'refs/heads/main'
     needs: [apk, emulateur]
