@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../koko/koko_spot.dart';
 import '../../app/person_pill.dart';
 import '../../app/reveal.dart';
 import '../../app/session.dart';
@@ -49,7 +50,13 @@ class HomeScreen extends StatelessWidget {
                         case final child?)
                       KokoCard(child: child, overview: o),
                     _ReportReminders(o: o),
-                    _NextAppointmentCard(o: o, onOpenAgenda: onOpenAgenda),
+                    KokoSpot(
+                      topic: 'prochain-rdv',
+                      child: _NextAppointmentCard(
+                        o: o,
+                        onOpenAgenda: onOpenAgenda,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     SizedBox(
                       height: 56,
@@ -77,10 +84,16 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     if (s.selectedChildId.value case final id?)
-                      JournalCard(childId: id),
-                    const _CareTodayCard(),
+                      KokoSpot(
+                        topic: 'journal',
+                        child: JournalCard(childId: id),
+                      ),
+                    const KokoSpot(topic: 'garde', child: _CareTodayCard()),
                     TransmissionsFeed(childId: s.selectedChildId.value),
-                    const _TreatmentsCard(),
+                    const KokoSpot(
+                      topic: 'traitements',
+                      child: _TreatmentsCard(),
+                    ),
                     if (o.upcoming.length > 1)
                       Card(
                         child: ListTile(

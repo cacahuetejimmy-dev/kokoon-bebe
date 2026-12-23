@@ -20,6 +20,7 @@ import 'koko_avatar.dart';
 import 'age_tips.dart';
 import 'koko_help.dart';
 import 'koko_nav.dart';
+import 'koko_spot.dart';
 import '../consultation/consultation_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -306,6 +307,69 @@ List<BuddyTip> buddyTips(
   return tips;
 }
 
+/// Conseil quand on pose Koko sur une zone de l'écran (voir KokoSpot).
+/// Organisation de l'appli et repères officiels cités, jamais d'avis médical.
+BuddyTip? spotTip(
+  String topic, {
+  required int ageMonths,
+  required int ageDays,
+  required PediatricOverview o,
+}) {
+  final official = ageTipTexts(ageMonths, ageDays);
+  String? find(String word) =>
+      official.where((t) => t.contains(word)).firstOrNull;
+  return switch (topic) {
+    'journal' => BuddyTip(
+      'Ici, le journal : tétées, biberons, dodos, couches. Chaque note me '
+      'sert pour la synthèse avant le RDV.'
+      '${find('dormir') == null ? '' : '\n\n${find('dormir')}'}',
+    ),
+    'prochain-rdv' => BuddyTip(
+      o.nextPediatric == null
+          ? 'Le prochain RDV s’affiche ici. Touchez la carte pour le préparer.'
+          : 'Le prochain RDV : le pourcentage monte quand les questions et '
+                'le mémo sont prêts. Je vous résume le journal pour lui ?',
+      cta: o.nextPediatric == null ? null : 'Voir la synthèse',
+      action: o.nextPediatric == null
+          ? BuddyAction.none
+          : BuddyAction.prepSummary,
+    ),
+    'garde' => const BuddyTip(
+      'La garde du jour : qui dépose, qui récupère, et quand partir du '
+      'travail. La semaine type se règle dans RDV > Garde.',
+    ),
+    'traitements' => const BuddyTip(
+      'Les prises du jour. Une prise cochée l’est pour tout le monde : pas '
+      'de double dose. Les doses, c’est toujours l’ordonnance qui les donne.',
+    ),
+    'avant-rdv' => const BuddyTip(
+      'Le mémo vaccin : cochez au fur et à mesure, l’autre parent voit '
+      'ce qui est prêt. Les patchs se posent 45 min à 1 h avant.',
+    ),
+    'vaccins' => const BuddyTip(
+      'Les vaccins : touchez le rond pour cocher un vaccin fait et noter '
+      'le lot. Le calendrier officiel est aussi dans le carnet de santé.',
+    ),
+    'croissance' => const BuddyTip(
+      'Les courbes de poids, taille et tour de tête. Touchez un point pour '
+      'le corriger. C’est le pédiatre qui interprète la courbe.',
+    ),
+    'consultations' => const BuddyTip(
+      'Tous les comptes-rendus des RDV passés. Touchez-en un pour relire '
+      'les réponses, consignes et ordonnances.',
+    ),
+    'documents' => const BuddyTip(
+      'Ordonnances et documents : prenez-les en photo, je les range ici '
+      'pour les remontrer à un autre médecin.',
+    ),
+    'preuves' => const BuddyTip(
+      'Les preuves sont datées et rattachées à un RDV : je les ressors le '
+      'jour de la consultation.',
+    ),
+    _ => null,
+  };
+}
+
 /// Koko flotte au-dessus de toutes les pages de l'app : il saute d'une
 /// place à l'autre quand on change de page, donne un conseil avec une
 /// action, et se laisse pousser s'il gêne. Sa présence se règle dans
@@ -320,15 +384,100 @@ class KokoBuddy extends StatefulWidget {
   State<KokoBuddy> createState() => _KokoBuddyState();
 }
 
-class _KokoBuddyState extends State<KokoBuddy>
-    with SingleTickerProviderStateMixin {
+class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
   /// Saut de page en page : Koko suit la personne.
   late final _hop = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 750),
     value: 1,
   );
-  Alignment _from = Alignment.bottomRight;
+
+  /// Koko vit en continu : il se balance, respire, salue de temps en temps.
+  late final _idle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 5200),
+  );
+
+  /// Pendant qu'on le tient : il grossit un peu et penche selon le geste.
+  bool _held = false;
+  double _tilt = 0;
+
+  /// Dernière position affichée (haut-gauche de Koko), pour sauter d'ici.
+  Offset? _shown;
+  Offset? _fromPos;
+
+  /// Rangé d'un appui long : seule une languette reste au bord de l'écran.
+  bool _gone = false;
+
+  void _setGone(bool v) {
+    Haptics.tap(context);
+    setState(() {
+      _gone = v;
+      _open = !v && _level.index >= KokoLevel.normal.index;
+      _spotTopic = null;
+    });
+    _arm();
+  }
+
+  /// Languette pour faire revenir Koko.
+  Widget _peek(BuildContext context, AppPrefs p, double bottom) => Align(
+    alignment: Alignment.bottomRight,
+    child: Padding(
+      padding: EdgeInsets.only(bottom: bottom + 8),
+      child: Semantics(
+        button: true,
+        label: 'Faire revenir ${p.kokoName}',
+        child: GestureDetector(
+          onTap: () => _setGone(false),
+          child: Container(
+            width: 34,
+            height: 52,
+            decoration: BoxDecoration(
+              color: KColors.card,
+              borderRadius: const BorderRadius.horizontal(
+                left: Radius.circular(26),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: 10,
+                  offset: const Offset(-2, 3),
+                ),
+              ],
+            ),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.only(left: 4),
+            child: ClipRect(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 0.62,
+                child: KokoAvatar(size: 40, animate: p.animations),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// Conseil sur la zone où l'on vient de poser Koko.
+  String? _spotTopic;
+  final _avatarKey = GlobalKey();
+
+  void _dropped() {
+    final box = _avatarKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return;
+    final topic = KokoSpot.topicAt(
+      box.localToGlobal(box.size.center(Offset.zero)),
+    );
+    if (topic == null) return;
+    Haptics.tap(context);
+    setState(() {
+      _spotTopic = topic;
+      _open = true;
+    });
+    _arm();
+  }
 
   /// Déplacement choisi à la main, par page (Koko gêne ? on le pousse).
   final _drag = <String, Offset>{};
@@ -349,6 +498,12 @@ class _KokoBuddyState extends State<KokoBuddy>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (!kokoAnimationsDisabled && !still && !_idle.isAnimating) {
+      _idle.repeat();
+    } else if (still && _idle.isAnimating) {
+      _idle.stop();
+    }
     final nav = KokoNav.of(context);
     if (nav != _nav) {
       _nav?.page.removeListener(_moved);
@@ -377,11 +532,12 @@ class _KokoBuddyState extends State<KokoBuddy>
       setState(() => _page = next);
       return;
     }
-    _from = _page == 'hidden' ? _spot(next) : _spot(_page);
-    if (_from != _spot(next)) _hop.forward(from: 0);
+    _fromPos = _page == 'hidden' ? null : _shown;
+    _hop.forward(from: 0);
     setState(() {
       _page = next;
       _i = 0;
+      _spotTopic = null;
     });
     _greet();
   }
@@ -426,6 +582,7 @@ class _KokoBuddyState extends State<KokoBuddy>
     _nav?.page.removeListener(_moved);
     _nav?.tourActive.removeListener(_tour);
     _hop.dispose();
+    _idle.dispose();
     _hide?.cancel();
     _again?.cancel();
     super.dispose();
@@ -488,6 +645,7 @@ class _KokoBuddyState extends State<KokoBuddy>
         if (!visible) return const SizedBox.shrink();
         // Au-dessus du menu du bas sur les onglets, plus bas ailleurs.
         final bottom = (_nav?.onShell ?? true) ? 96.0 : 16 + mq.padding.bottom;
+        if (_gone) return _peek(context, p, bottom);
         return _content(context, p, bottom);
       },
     );
@@ -495,7 +653,6 @@ class _KokoBuddyState extends State<KokoBuddy>
 
   Widget _content(BuildContext context, AppPrefs p, double bottom) {
     final s = SessionScope.of(context);
-    final right = _spot(_page).x > 0;
     return ValueListenableBuilder<String?>(
       valueListenable: s.selectedChildId,
       builder: (context, childId, _) => PediatricBuilder(
@@ -516,62 +673,142 @@ class _KokoBuddyState extends State<KokoBuddy>
               more: p.kokoLevel == KokoLevel.fort,
             );
             if (tips.isEmpty) return const SizedBox.shrink();
-            final t = tips[_i % tips.length];
-            final width = MediaQuery.sizeOf(context).width;
-            return AnimatedBuilder(
-              animation: _hop,
-              builder: (context, child) {
-                final h = _hop.value;
-                final e = Curves.easeInOut.transform(h);
-                // Arc de saut + petit écrasement à l'atterrissage.
-                final lift = -110 * math.sin(math.pi * h);
-                final squash = h > 0.85 ? 1 - (1 - h) * 0.8 : 1.0;
-                return Align(
-                  alignment: Alignment.lerp(_from, _spot(_page), e)!,
-                  child: Transform.translate(
-                    offset: Offset(0, lift) + (_drag[_page] ?? Offset.zero),
-                    child: Transform(
-                      alignment: Alignment.bottomCenter,
-                      transform: Matrix4.diagonal3Values(2 - squash, squash, 1),
-                      child: child,
-                    ),
-                  ),
-                );
-              },
-              child: Material(
-                type: MaterialType.transparency,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, bottom),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: right
-                        ? CrossAxisAlignment.end
-                        : CrossAxisAlignment.start,
-                    children: [
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 260),
-                        transitionBuilder: (c, a) => FadeTransition(
-                          opacity: a,
-                          child: ScaleTransition(
-                            alignment: right
-                                ? Alignment.bottomRight
-                                : Alignment.bottomLeft,
-                            scale: a,
-                            child: c,
-                          ),
-                        ),
-                        child: !_open
-                            ? const SizedBox.shrink()
-                            : _bubble(context, p, t, tips, o, childId, width),
-                      ),
-                      _avatar(context, p),
-                    ],
-                  ),
-                ),
+            final spot = _spotTopic == null
+                ? null
+                : spotTip(
+                    _spotTopic!,
+                    ageMonths: ageInMonths(kid.birthDate, data.now),
+                    ageDays: data.now.difference(kid.birthDate).inDays,
+                    o: o,
+                  );
+            final t = spot ?? tips[_i % tips.length];
+            return LayoutBuilder(
+              builder: (context, box) => AnimatedBuilder(
+                animation: Listenable.merge([_hop, _idle]),
+                builder: (context, _) =>
+                    _place(context, box, bottom, p, t, tips, o, childId),
               ),
             );
           },
         ),
+      ),
+    );
+  }
+
+  static const _size = 56.0;
+
+  /// Place Koko et sa bulle : la bulle s'ouvre toujours du côté où il y a
+  /// de la place, au-dessus ou en dessous de Koko, sans sortir de l'écran.
+  Widget _place(
+    BuildContext context,
+    BoxConstraints box,
+    double bottom,
+    AppPrefs p,
+    BuddyTip t,
+    List<BuddyTip> tips,
+    PediatricOverview o,
+    String childId,
+  ) {
+    final w = box.maxWidth, h = box.maxHeight;
+    final top = MediaQuery.paddingOf(context).top + 8;
+    Offset clampPos(Offset v) => Offset(
+      v.dx.clamp(8.0, math.max(8.0, w - _size - 8)),
+      v.dy.clamp(top, math.max(top, h - _size - 8)),
+    );
+    final spot = _spot(_page);
+    final base = Offset(spot.x > 0 ? w - _size - 14 : 14, h - bottom - _size);
+    final target = clampPos(base + (_drag[_page] ?? Offset.zero));
+    // Saut de page en page : arc + petit écrasement à l'atterrissage.
+    final k = _hop.value;
+    final e = Curves.easeInOut.transform(k);
+    final from = _fromPos ?? target;
+    final lift = _fromPos == null || (from - target).distance < 4
+        ? 0.0
+        : -90 * math.sin(math.pi * k);
+    final squash = k > 0.85 && _fromPos != null ? 1 - (1 - k) * 0.8 : 1.0;
+    final pos = Offset.lerp(from, target, e)! + Offset(0, lift);
+    _shown = target;
+
+    // Vie de Koko : il flotte, se balance, et salue toutes les 5 s.
+    final i = _idle.value;
+    final float = _held ? 0.0 : math.sin(i * 2 * math.pi) * 5;
+    final sway = _held
+        ? _tilt
+        : math.sin(i * 4 * math.pi) * 0.06 +
+              (i > 0.82 && i < 0.98
+                  ? math.sin((i - 0.82) / 0.16 * 4 * math.pi) * 0.22
+                  : 0.0);
+    final scale = _held ? 1.15 : 1.0;
+
+    // La bulle va du côté de l'écran où il y a de la place pour lire.
+    final kokoRight = pos.dx + _size / 2 > w / 2;
+    final below = pos.dy < h * 0.42;
+    final bubbleW = math.min(340.0, w - 24);
+    final bubbleLeft = kokoRight
+        ? math.max(12.0, pos.dx + _size - bubbleW)
+        : math.min(pos.dx, w - bubbleW - 12);
+    return Material(
+      type: MaterialType.transparency,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: bubbleLeft,
+            width: bubbleW,
+            top: below ? pos.dy + _size + 8 + float : null,
+            bottom: below ? null : h - pos.dy + 8 - float,
+            child: Align(
+              alignment: kokoRight
+                  ? (below ? Alignment.topRight : Alignment.bottomRight)
+                  : (below ? Alignment.topLeft : Alignment.bottomLeft),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                transitionBuilder: (c, a) => FadeTransition(
+                  opacity: a,
+                  child: ScaleTransition(
+                    alignment: Alignment(kokoRight ? 1 : -1, below ? -1 : 1),
+                    scale: a,
+                    child: c,
+                  ),
+                ),
+                child: !_open
+                    ? const SizedBox.shrink()
+                    : _bubble(
+                        context,
+                        p,
+                        t,
+                        tips,
+                        o,
+                        childId,
+                        bubbleW + 40,
+                        tail: (
+                          (pos.dx + _size / 2 - bubbleLeft).clamp(
+                            22.0,
+                            bubbleW - 22,
+                          ),
+                          below,
+                          kokoRight,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: pos.dx,
+            top: pos.dy + float,
+            child: Transform.rotate(
+              angle: sway,
+              child: Transform.scale(
+                scale: scale,
+                child: Transform(
+                  alignment: Alignment.bottomCenter,
+                  transform: Matrix4.diagonal3Values(2 - squash, squash, 1),
+                  child: _avatar(context, p),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -583,11 +820,32 @@ class _KokoBuddyState extends State<KokoBuddy>
     List<BuddyTip> tips,
     PediatricOverview o,
     String childId,
+    double width, {
+    (double, bool, bool)? tail,
+  }) => CustomPaint(
+    key: ValueKey('$_page$_i'),
+    // Petite pointe de la bulle, tournée vers Koko.
+    foregroundPainter: tail == null
+        ? null
+        : _TailPainter(
+            x: tail.$1,
+            up: tail.$2,
+            color: KColors.warm,
+            border: KColors.accent.withValues(alpha: 0.35),
+          ),
+    child: _bubbleBox(context, p, t, tips, o, childId, width),
+  );
+
+  Widget _bubbleBox(
+    BuildContext context,
+    AppPrefs p,
+    BuddyTip t,
+    List<BuddyTip> tips,
+    PediatricOverview o,
+    String childId,
     double width,
   ) => Container(
-    key: ValueKey('$_page$_i'),
-    constraints: BoxConstraints(maxWidth: (width - 40).clamp(200, 340)),
-    margin: const EdgeInsets.only(bottom: 8),
+    width: width - 40,
     padding: const EdgeInsets.fromLTRB(14, 12, 6, 4),
     decoration: BoxDecoration(
       color: KColors.warm,
@@ -619,7 +877,9 @@ class _KokoBuddyState extends State<KokoBuddy>
                 ),
               ),
               TextSpan(
-                text: '  · je gêne ? faites-moi glisser',
+                text: _spotTopic == null
+                    ? '  · posez-moi sur une carte · appui long pour me ranger'
+                    : '  · ce que je sais ici',
                 style: TextStyle(color: KColors.muted),
               ),
             ],
@@ -634,11 +894,17 @@ class _KokoBuddyState extends State<KokoBuddy>
         Wrap(
           alignment: WrapAlignment.end,
           children: [
-            if (tips.length > 1)
+            if (tips.length > 1 || _spotTopic != null)
               TextButton(
                 onPressed: () {
                   Haptics.tap(context);
-                  setState(() => _i++);
+                  setState(() {
+                    if (_spotTopic != null) {
+                      _spotTopic = null;
+                    } else {
+                      _i++;
+                    }
+                  });
                   _arm();
                 },
                 child: const Text('Autre conseil'),
@@ -668,16 +934,32 @@ class _KokoBuddyState extends State<KokoBuddy>
     button: true,
     label: 'Assistant ${p.kokoName}',
     child: GestureDetector(
+      // Appui long : Koko se range au bord de l'écran.
+      onLongPress: () => _setGone(true),
       // Glisser Koko pour le déplacer s'il cache quelque chose.
+      onPanStart: (_) {
+        Haptics.tap(context);
+        _hop.value = 1;
+        _fromPos = null;
+        setState(() => _held = true);
+      },
       onPanUpdate: (d) {
         final size = MediaQuery.sizeOf(context);
         final o = (_drag[_page] ?? Offset.zero) + d.delta;
-        setState(
-          () => _drag[_page] = Offset(
-            o.dx.clamp(-size.width + 80, size.width - 80),
-            o.dy.clamp(-size.height + 220, 80),
-          ),
-        );
+        setState(() {
+          _tilt = (d.delta.dx * 0.04).clamp(-0.35, 0.35);
+          _drag[_page] = Offset(
+            o.dx.clamp(-size.width, size.width),
+            o.dy.clamp(-size.height, 80),
+          );
+        });
+      },
+      onPanEnd: (_) {
+        setState(() {
+          _held = false;
+          _tilt = 0;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) => _dropped());
       },
       onTap: () {
         Haptics.tap(context);
@@ -704,8 +986,55 @@ class _KokoBuddyState extends State<KokoBuddy>
           ],
         ),
         padding: const EdgeInsets.all(4),
-        child: KokoAvatar(size: 48, animate: p.animations),
+        child: KokoAvatar(key: _avatarKey, size: 48, animate: p.animations),
       ),
     ),
   );
+}
+
+/// Pointe de la bulle de Koko, du côté où il se trouve.
+class _TailPainter extends CustomPainter {
+  _TailPainter({
+    required this.x,
+    required this.up,
+    required this.color,
+    required this.border,
+  });
+  final double x;
+  final bool up;
+  final Color color;
+  final Color border;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = up ? 0.0 : size.height;
+    final d = up ? -9.0 : 9.0;
+    final path = Path()
+      ..moveTo(x - 9, y)
+      ..lineTo(x, y + d)
+      ..lineTo(x + 9, y);
+    canvas.drawPath(path, Paint()..color = color);
+    canvas.drawPath(
+      Path()
+        ..moveTo(x - 9, y)
+        ..lineTo(x, y + d)
+        ..lineTo(x + 9, y),
+      Paint()
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+    // Efface le bord de la bulle sous la pointe.
+    canvas.drawLine(
+      Offset(x - 8, y),
+      Offset(x + 8, y),
+      Paint()
+        ..color = color
+        ..strokeWidth = 2.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TailPainter old) =>
+      old.x != x || old.up != up || old.color != color;
 }

@@ -41,6 +41,21 @@ void main() {
     await tester.drag(koko, const Offset(-120, -60));
     await tester.pumpAndSettle();
     expect(tester.getCenter(koko).dx, lessThan(before.dx - 80));
+    // Poussé tout à gauche : la bulle s'ouvre vers la droite, lisible.
+    await tester.drag(koko, const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    final kokoLeft = tester.getTopLeft(koko).dx;
+    final bubble = tester.getRect(find.text('Autre conseil'));
+    expect(kokoLeft, lessThan(60));
+    expect(bubble.left, greaterThan(kokoLeft - 10));
+    expect(bubble.right, lessThan(390));
+    // Appui long : Koko se range ; la languette le fait revenir.
+    await tester.longPress(koko);
+    await tester.pumpAndSettle();
+    expect(find.text('Autre conseil'), findsNothing);
+    await tester.tap(find.byType(KokoAvatar));
+    await tester.pumpAndSettle();
+    expect(find.text('Autre conseil'), findsOneWidget);
     await tester.tap(find.text('Plus tard'));
     await tester.pumpAndSettle();
     expect(find.text('Autre conseil'), findsNothing);

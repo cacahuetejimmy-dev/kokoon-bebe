@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../koko/koko_spot.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/growth/growth.dart';
@@ -88,11 +89,26 @@ class DossierScreen extends StatelessWidget {
                     : TabBarView(
                         children: [
                           _ChildCard(child: child),
-                          ConsultationsTab(child: child),
-                          _GrowthTab(child: child),
-                          VaccinesTab(child: child),
-                          DocumentsTab(child: child),
-                          EvidenceTab(child: child),
+                          KokoSpot(
+                            topic: 'consultations',
+                            child: ConsultationsTab(child: child),
+                          ),
+                          KokoSpot(
+                            topic: 'croissance',
+                            child: _GrowthTab(child: child),
+                          ),
+                          KokoSpot(
+                            topic: 'vaccins',
+                            child: VaccinesTab(child: child),
+                          ),
+                          KokoSpot(
+                            topic: 'documents',
+                            child: DocumentsTab(child: child),
+                          ),
+                          KokoSpot(
+                            topic: 'preuves',
+                            child: EvidenceTab(child: child),
+                          ),
                         ],
                       ),
               ),

@@ -100,6 +100,9 @@ class _KokoAvatarState extends State<KokoAvatar>
 /// À appeler une fois dans les tests (animations infinies sinon).
 void disableKokoAnimations() => _KokoAvatarState.disableAnimations();
 
+/// Vrai quand les animations de Koko sont coupées (tests).
+bool get kokoAnimationsDisabled => _KokoAvatarState._disabled;
+
 class _KokoPainter extends CustomPainter {
   _KokoPainter({
     required this.accent,

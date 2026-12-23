@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../koko/koko_spot.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/family.dart';
@@ -113,45 +114,50 @@ class AppointmentScreen extends StatelessWidget {
               ),
               if (a.withVaccine) ...[
                 const SizedBox(height: 12),
-                Material(
-                  color: KColors.warm,
-                  borderRadius: BorderRadius.circular(20),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Avant de partir (${a.prepDone.length}/${vaccinePrep.length})',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const Text(
-                          'RDV avec vaccin : ces rappels sont ajoutés tout seuls. Cochés ici, ils le sont pour les deux parents.',
-                          style: TextStyle(fontSize: 13, height: 1.4),
-                        ),
-                        const SizedBox(height: 6),
-                        for (final (key, title, sub) in vaccinePrep)
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            value: a.prepDone.contains(key),
-                            title: Text(
-                              title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
+                KokoSpot(
+                  topic: 'avant-rdv',
+                  child: Material(
+                    color: KColors.warm,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Avant de partir (${a.prepDone.length}/${vaccinePrep.length})',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
                             ),
-                            subtitle: Text(sub),
-                            onChanged: (v) => s.appointments.update(a, {
-                              'prepDone': v == true
-                                  ? [...a.prepDone, key]
-                                  : a.prepDone.where((x) => x != key).toList(),
-                            }),
                           ),
-                      ],
+                          const Text(
+                            'RDV avec vaccin : ces rappels sont ajoutés tout seuls. Cochés ici, ils le sont pour les deux parents.',
+                            style: TextStyle(fontSize: 13, height: 1.4),
+                          ),
+                          const SizedBox(height: 6),
+                          for (final (key, title, sub) in vaccinePrep)
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: a.prepDone.contains(key),
+                              title: Text(
+                                title,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              subtitle: Text(sub),
+                              onChanged: (v) => s.appointments.update(a, {
+                                'prepDone': v == true
+                                    ? [...a.prepDone, key]
+                                    : a.prepDone
+                                          .where((x) => x != key)
+                                          .toList(),
+                              }),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
