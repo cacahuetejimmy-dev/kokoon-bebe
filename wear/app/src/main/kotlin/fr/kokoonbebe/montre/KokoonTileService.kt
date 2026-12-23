@@ -130,7 +130,7 @@ private fun button(
 
 internal fun tileLayout(context: Context, ui: Ui, now: Long): LayoutElement {
     val kid = ui.kid
-    val column = Column.Builder().setWidth(dp(160f)).setHeight(wrap())
+    val column = Column.Builder().setWidth(dp(178f)).setHeight(wrap())
     if (kid == null) {
         column
             .addContent(text("Kokoon Bébé", 16f, INK, bold = true))

@@ -58,7 +58,7 @@ class ModelTest {
         val left = k.with(Entry.of("a", "breast", t, "side" to "left"))
         val right = left.with(Entry.of("a", "breast", t + 8 * min, "side" to "right"))
         assertEquals(8 * min, right.feed!!.total("left", t + 10 * min))
-        assertEquals(2 * min, right.feed!!.total("right", t + 10 * min))
+        assertEquals(2 * min, right.feed.total("right", t + 10 * min))
         val paused = right.with(Entry.of("a", "breastPause", t + 11 * min))
         assertEquals(3 * min, paused.feed!!.total("right", t + 60 * min))
         assertNull(paused.with(Entry.of("a", "breastEnd", t)).feed)

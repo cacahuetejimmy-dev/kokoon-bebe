@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,7 +48,6 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.IconButtonDefaults
-import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
@@ -210,24 +211,34 @@ fun KokoonWatchApp(store: Store, requested: String?, onOpened: () -> Unit) {
 @Composable
 private fun Page(title: String, content: TransformingLazyColumnScope.() -> Unit) {
     val state = rememberTransformingLazyColumnState()
-    ScreenScaffold(scrollState = state, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 30.dp)) { pad ->
+    ScreenScaffold(scrollState = state, contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 30.dp, bottom = 44.dp)) { pad ->
         TransformingLazyColumn(
             state = state,
             contentPadding = pad,
             verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item { ListHeader { Text(title, fontWeight = FontWeight.Bold) } }
+            item { Title(title) }
             content()
         }
     }
 }
 
 @Composable
+private fun Title(text: String) = Text(
+    text,
+    Modifier.padding(vertical = 5.dp).semantics { heading() },
+    fontWeight = FontWeight.Bold,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+)
+
+@Composable
 private fun Choice(emoji: String, label: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
         colors = ButtonDefaults.buttonColors(containerColor = K.button, contentColor = K.ink),
         icon = { Text(emoji, fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics {}) },
         label = { Text(label, fontWeight = FontWeight.SemiBold) },
@@ -259,7 +270,7 @@ private fun Home(ui: Ui, kid: Kid, go: (String) -> Unit) {
     val state = rememberTransformingLazyColumnState()
     val sleep = kid.sleepSince
     val feed = kid.feed
-    ScreenScaffold(scrollState = state, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 28.dp)) { pad ->
+    ScreenScaffold(scrollState = state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 28.dp, bottom = 44.dp)) { pad ->
         TransformingLazyColumn(
             state = state,
             contentPadding = pad,
@@ -270,12 +281,14 @@ private fun Home(ui: Ui, kid: Kid, go: (String) -> Unit) {
                 if (ui.kids.size > 1) {
                     Button(
                         onClick = { go("kids") },
+                        modifier = Modifier.height(38.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.Transparent, contentColor = K.ink,
                         ),
                     ) { Text("${kid.name} ▾", fontWeight = FontWeight.Bold, maxLines = 1) }
                 } else {
-                    ListHeader { Text(kid.name, fontWeight = FontWeight.Bold, maxLines = 1) }
+                    Title(kid.name)
                 }
             }
             item {

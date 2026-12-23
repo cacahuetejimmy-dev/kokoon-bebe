@@ -75,11 +75,11 @@ jobs:
   # Copie des captures dans une version provisoire « montre-essais ».
   essais:
     if: github.ref != 'refs/heads/main' && !cancelled()
-    needs: [emulateur]
+    needs: [apk, emulateur]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
-        with: { pattern: 'captures-*', path: essais }
+        with: { path: essais }
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

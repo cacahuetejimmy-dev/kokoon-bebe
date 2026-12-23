@@ -8,6 +8,9 @@ on:
     paths: ['lib/features/watch/**', 'android/**', '.github/workflows/lien-montre.yml']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   telephone:
     runs-on: ubuntu-latest
@@ -32,3 +35,11 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: lien-montre, path: lien, retention-days: 14 }
+      # APK du téléphone à installer pour essayer la montre avant publication.
+      - run: |
+          flutter build apk --release --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk kokoon-bebe.apk
+          gh release delete telephone-essais --yes --cleanup-tag || true
+          gh release create telephone-essais kokoon-bebe.apk --prerelease --title "Essai téléphone (provisoire)" --notes "Appli du téléphone avec le lien vers la montre."
+        env:
+          GH_TOKEN: ${{ github.token }}

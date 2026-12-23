@@ -235,6 +235,12 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
             'trois widgets au choix, dont un bouton Consulter.',
       ),
       HelpEntry(
+        'Comment utiliser Kokoon sur une montre ?',
+        'Sur une montre Android (Wear OS), installez l’appli Kokoon de la '
+            'montre. Repas, dodo et change notés au poignet arrivent dans le '
+            'journal. Ajoutez la tuile Kokoon et un raccourci sur le cadran.',
+      ),
+      HelpEntry(
         'Quels rappels l’appli envoie-t-elle ?',
         'Partir du travail pour la crèche, prises de traitement, RDV la '
             'veille à 20 h et 1 h avant. À régler dans Réglages.',
