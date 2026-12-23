@@ -15,3 +15,11 @@ flutter test
 ```
 
 Règles de sécurité Firestore : `firestore.rules`.
+
+## Montre (Wear OS)
+
+`wear/` contient l'appli de montre (Kotlin, Compose), un projet Gradle séparé. Même identifiant et même clé que l'appli Android : c'est obligatoire pour échanger des données.
+
+- La montre dépose chaque saisie dans `/kokoon/entry/<id>` ; le téléphone (`WatchLink.kt`) réveille `lib/features/watch/watch_sync.dart`, même appli fermée, qui écrit dans le journal puis répond par `/kokoon/state`.
+- Une saisie reste sur la montre jusqu'à la confirmation du téléphone.
+- Tests, captures sur émulateur et APK : `.github/workflows/montre.yml`.

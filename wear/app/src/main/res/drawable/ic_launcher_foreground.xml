@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stéthoscope cœur : le logo de l'appli. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="768" android:viewportHeight="768">
+    <group android:translateX="128" android:translateY="128">
+        <path android:strokeColor="#4A6638" android:strokeWidth="27" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M190,152C156,122 110,146 110,194C110,242 160,274 208,312C256,274 306,242 306,194C306,146 260,122 226,152" />
+        <path android:strokeColor="#4A6638" android:strokeWidth="27" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M208,312V336C208,414 354,414 354,336V318" />
+        <path android:fillColor="#B4533C" android:fillType="evenOdd"
+            android:pathData="M311,280a43,43 0,1 0,86 0a43,43 0,1 0,-86 0zM337,280a17,17 0,1 0,34 0a17,17 0,1 0,-34 0z" />
+    </group>
+</vector>

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/auth_gate.dart';
 import 'core/data/auth_gateway.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/watch/watch_sync.dart';
 import 'features/welcome/welcome.dart';
 import 'demo/demo_session.dart';
 import 'firebase_options.dart';
@@ -29,6 +30,7 @@ Future<void> main() async {
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
+  startWatchLink().ignore();
   runApp(
     WelcomeGate(
       child: AuthGate(

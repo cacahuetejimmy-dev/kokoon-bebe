@@ -65,6 +65,24 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/kokoon_widget_baby_info" />
         </receiver>
+        <!-- Montre : saisies reçues, puis réveil du code Dart même appli fermée. -->
+        <service android:name=".WatchListenerService" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/kokoon/entry" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/kokoon/refresh" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".WatchPublishReceiver" android:exported="false" />
+        <receiver android:name=".WatchCollectReceiver" android:exported="false" />
+        <receiver android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="es.antonborri.home_widget.action.BACKGROUND" />
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

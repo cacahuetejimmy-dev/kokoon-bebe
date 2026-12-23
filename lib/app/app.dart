@@ -17,6 +17,7 @@ import '../features/questions/questions_screen.dart';
 import '../features/sos/sos_screen.dart';
 import '../features/reminders/reminder_sync.dart';
 import '../features/welcome/demo_tour.dart';
+import '../features/watch/watch_sync.dart';
 import '../features/widgets/home_widget_sync.dart';
 import '../core/models/family.dart';
 import 'haptics.dart';
@@ -602,6 +603,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
             ),
           Offstage(child: ReminderSync(demo: widget.demo)),
           Offstage(child: HomeWidgetSync(demo: widget.demo)),
+          Offstage(child: WatchSync(demo: widget.demo)),
         ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
