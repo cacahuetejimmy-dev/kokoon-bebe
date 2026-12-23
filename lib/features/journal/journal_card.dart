@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../coach/coach.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
@@ -72,7 +74,16 @@ class JournalCard extends StatelessWidget {
                   child: Row(
                     children: [
                       if (feeding == null)
-                        _Big('🍼', 'Repas', () => _meal(context))
+                        Expanded(
+                          child: CoachTarget(
+                            id: 'j-repas',
+                            child: Row(
+                              children: [
+                                _Big('🍼', 'Repas', () => _meal(context)),
+                              ],
+                            ),
+                          ),
+                        )
                       else
                         // Le chrono de la tétée défile aussi sur l'accueil.
                         Expanded(
@@ -547,7 +558,12 @@ class _MealSheetState extends State<_MealSheet> {
             const SizedBox(height: 12),
             Row(
               children: [
-                side(Breast.left, 'Sein gauche'),
+                Expanded(
+                  child: CoachTarget(
+                    id: 'breast-left',
+                    child: Row(children: [side(Breast.left, 'Sein gauche')]),
+                  ),
+                ),
                 const SizedBox(width: 12),
                 side(Breast.right, 'Sein droit'),
               ],
@@ -565,10 +581,13 @@ class _MealSheetState extends State<_MealSheet> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => _finish(current),
-                      icon: const Icon(Icons.check),
-                      label: const Text('Terminer'),
+                    child: CoachTarget(
+                      id: 'meal-done',
+                      child: FilledButton.icon(
+                        onPressed: () => _finish(current),
+                        icon: const Icon(Icons.check),
+                        label: const Text('Terminer'),
+                      ),
                     ),
                   ),
                 ],
@@ -601,15 +620,18 @@ class _MealSheetState extends State<_MealSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<_Meal>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: _Meal.tetee, label: Text('Tétée')),
-                ButtonSegment(value: _Meal.biberon, label: Text('Biberon')),
-                ButtonSegment(value: _Meal.repas, label: Text('Vrai repas')),
-              ],
-              selected: {_type},
-              onSelectionChanged: (v) => setState(() => _type = v.first),
+            CoachTarget(
+              id: 'meal-type',
+              child: SegmentedButton<_Meal>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: _Meal.tetee, label: Text('Tétée')),
+                  ButtonSegment(value: _Meal.biberon, label: Text('Biberon')),
+                  ButtonSegment(value: _Meal.repas, label: Text('Vrai repas')),
+                ],
+                selected: {_type},
+                onSelectionChanged: (v) => setState(() => _type = v.first),
+              ),
             ),
             const SizedBox(height: 14),
             if (_type == _Meal.tetee)
@@ -657,9 +679,12 @@ class _MealSheetState extends State<_MealSheet> {
               const SizedBox(height: 14),
               SizedBox(
                 height: 52,
-                child: FilledButton(
-                  onPressed: _save,
-                  child: const Text('Noter'),
+                child: CoachTarget(
+                  id: 'meal-done',
+                  child: FilledButton(
+                    onPressed: _save,
+                    child: const Text('Noter'),
+                  ),
                 ),
               ),
             ],

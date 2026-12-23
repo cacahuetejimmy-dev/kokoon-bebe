@@ -4,7 +4,9 @@ import '../../app/haptics.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../koko/koko_avatar.dart';
+import '../coach/coach.dart';
 import '../koko/koko_nav.dart';
+import '../settings/settings_screen.dart' show openDemo;
 
 /// Une question fréquente sur l'utilisation de l'appli.
 class HelpEntry {
@@ -253,6 +255,22 @@ Future<void> openHelp(BuildContext context) {
       .push(MaterialPageRoute<void>(builder: (_) => const HelpScreen()));
 }
 
+/// Lance une leçon « montrez-moi » : retour à l'accueil, puis le doigt
+/// montre chaque bouton. Les leçons d'enregistrement se jouent dans la démo.
+Future<void> startLesson(BuildContext context, Lesson lesson) async {
+  final nav = KokoNav.of(context);
+  if (nav == null) return;
+  Haptics.tap(context);
+  if (lesson.inDemo && !nav.demo) {
+    await openDemo(context, lesson: lesson);
+    return;
+  }
+  nav.navigatorKey.currentState?.popUntil((r) => r.isFirst);
+  nav.tourRequest.value; // (la visite reste séparée)
+  nav.goHome.value++;
+  nav.lesson.value = lesson;
+}
+
 /// Lance la visite guidée pas à pas dans l'appli.
 void startTour(BuildContext context) {
   final nav = KokoNav.of(context);
@@ -354,6 +372,49 @@ class _HelpScreenState extends State<HelpScreen> {
             ),
             onChanged: (v) => setState(() => _q = v),
           ),
+          const SizedBox(height: 12),
+          if (!searching) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Row(
+                children: [
+                  Icon(Icons.touch_app, size: 20, color: KColors.sageDark),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Montrez-moi où appuyer',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: KColors.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Card(
+              child: Column(
+                children: [
+                  for (final l in lessons)
+                    ListTile(
+                      leading: Icon(l.icon, color: KColors.accent),
+                      title: Text(
+                        l.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        l.inDemo
+                            ? '${l.steps.length} étapes · dans la démo, rien n’est créé chez vous'
+                            : '${l.steps.length} étapes, sur vos vraies pages',
+                      ),
+                      trailing: const Icon(Icons.play_arrow_rounded),
+                      onTap: () => startLesson(context, l),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           const SizedBox(height: 12),
           if (sections.isEmpty)
             Padding(

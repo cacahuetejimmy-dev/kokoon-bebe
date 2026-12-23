@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../coach/coach.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
@@ -159,15 +160,19 @@ class _QuestionSheetState extends State<_QuestionSheet> {
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _text,
-              autofocus: widget.editing == null,
-              minLines: 3,
-              maxLines: 6,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => _saveDraft(),
-              decoration: const InputDecoration(
-                hintText: 'Ex. Il respire bruyamment la nuit, est-ce normal ?',
+            CoachTarget(
+              id: 'q-field',
+              child: TextField(
+                controller: _text,
+                autofocus: widget.editing == null,
+                minLines: 3,
+                maxLines: 6,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => _saveDraft(),
+                decoration: const InputDecoration(
+                  hintText:
+                      'Ex. Il respire bruyamment la nuit, est-ce normal ?',
+                ),
               ),
             ),
             if (widget.editing == null)
@@ -212,17 +217,20 @@ class _QuestionSheetState extends State<_QuestionSheet> {
               ],
             ),
             const SizedBox(height: 10),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'Important : à poser en premier',
-                style: TextStyle(fontWeight: FontWeight.w700),
+            CoachTarget(
+              id: 'q-important',
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Important : à poser en premier',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                value: _important,
+                onChanged: (v) {
+                  setState(() => _important = v);
+                  _saveDraft();
+                },
               ),
-              value: _important,
-              onChanged: (v) {
-                setState(() => _important = v);
-                _saveDraft();
-              },
             ),
             const Text(
               'Pour quel RDV ?',
@@ -244,12 +252,15 @@ class _QuestionSheetState extends State<_QuestionSheet> {
             const SizedBox(height: 18),
             ListenableBuilder(
               listenable: _text,
-              builder: (_, _) => FilledButton(
-                onPressed: _text.text.trim().isEmpty ? null : _submit,
-                child: Text(
-                  widget.editing == null
-                      ? 'Ajouter la question'
-                      : 'Enregistrer',
+              builder: (_, _) => CoachTarget(
+                id: 'q-save',
+                child: FilledButton(
+                  onPressed: _text.text.trim().isEmpty ? null : _submit,
+                  child: Text(
+                    widget.editing == null
+                        ? 'Ajouter la question'
+                        : 'Enregistrer',
+                  ),
                 ),
               ),
             ),

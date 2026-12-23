@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../coach/coach.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
@@ -226,9 +227,12 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
               onChanged: (v) => setState(() => _vaccine = v),
             ),
             const SizedBox(height: 10),
-            FilledButton(
-              onPressed: _valid ? _save : null,
-              child: const Text('Ajouter le RDV'),
+            CoachTarget(
+              id: 'rdv-save',
+              child: FilledButton(
+                onPressed: _valid ? _save : null,
+                child: const Text('Ajouter le RDV'),
+              ),
             ),
           ],
         ),

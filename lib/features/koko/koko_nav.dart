@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../coach/coach.dart';
 import '../agenda/agenda_screen.dart';
 import '../agenda/appointment_screen.dart';
 import '../agenda/month_summary.dart';
@@ -28,6 +29,15 @@ class KokoNav extends NavigatorObserver {
 
   /// Onglet du menu du bas (home, questions, agenda, dossier, sos).
   final tab = ValueNotifier<String>('home');
+
+  /// Leçon « montrez-moi » en cours (doigt qui montre où appuyer).
+  final lesson = ValueNotifier<Lesson?>(null);
+
+  /// Vrai dans la démo ouverte depuis les Réglages.
+  bool demo = false;
+
+  /// Demande de retour à l'onglet Accueil (début d'une leçon).
+  final goHome = ValueNotifier<int>(0);
 
   /// Demande de visite guidée (Aide, Koko) : le menu l'écoute.
   final tourRequest = ValueNotifier<int>(0);

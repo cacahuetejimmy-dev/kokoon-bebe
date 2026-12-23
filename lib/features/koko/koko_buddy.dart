@@ -545,9 +545,11 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     if (nav != _nav) {
       _nav?.page.removeListener(_moved);
       _nav?.tourActive.removeListener(_tour);
+      _nav?.lesson.removeListener(_tour);
       _nav = nav;
       nav?.page.addListener(_moved);
       nav?.tourActive.addListener(_tour);
+      nav?.lesson.addListener(_tour);
       _page = nav?.page.value ?? 'home';
       WidgetsBinding.instance.addPostFrameCallback((_) => _greet());
     }
@@ -618,6 +620,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
   void dispose() {
     _nav?.page.removeListener(_moved);
     _nav?.tourActive.removeListener(_tour);
+    _nav?.lesson.removeListener(_tour);
     _hop.dispose();
     _idle.dispose();
     _hide?.cancel();
@@ -682,6 +685,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
             p.kokoLevel != KokoLevel.off &&
             _page != 'hidden' &&
             !(_nav?.tourActive.value ?? false) &&
+            _nav?.lesson.value == null &&
             mq.viewInsets.bottom == 0;
         if (!visible) return const SizedBox.shrink();
         // Au-dessus du menu du bas sur les onglets, plus bas ailleurs.

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../coach/coach.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/evidence.dart';
@@ -121,18 +123,21 @@ class ReportScreen extends StatelessWidget {
               bottomNavigationBar: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: SizedBox(
-                    height: 54,
-                    child: FilledButton.icon(
-                      icon: Icon(
-                        r.validated ? Icons.home_outlined : Icons.verified,
+                  child: CoachTarget(
+                    id: 'report-done',
+                    child: SizedBox(
+                      height: 54,
+                      child: FilledButton.icon(
+                        icon: Icon(
+                          r.validated ? Icons.home_outlined : Icons.verified,
+                        ),
+                        label: Text(
+                          r.validated
+                              ? 'Retour à l’accueil'
+                              : 'Valider et terminer le RDV',
+                        ),
+                        onPressed: finish,
                       ),
-                      label: Text(
-                        r.validated
-                            ? 'Retour à l’accueil'
-                            : 'Valider et terminer le RDV',
-                      ),
-                      onPressed: finish,
                     ),
                   ),
                 ),
@@ -584,10 +589,13 @@ class _PrescriptionSection extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () => _add(context, camera: true),
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: const Text('Photographier'),
+                      child: CoachTarget(
+                        id: 'rx-photo',
+                        child: FilledButton.icon(
+                          onPressed: () => _add(context, camera: true),
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: const Text('Photographier'),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),

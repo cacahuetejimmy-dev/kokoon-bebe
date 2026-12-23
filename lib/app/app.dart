@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../features/coach/coach.dart';
+
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,8 +27,16 @@ import 'theme.dart';
 import 'koko_snack.dart';
 
 class KokoonApp extends StatefulWidget {
-  const KokoonApp({super.key, required this.session, this.onExitDemo});
+  const KokoonApp({
+    super.key,
+    required this.session,
+    this.onExitDemo,
+    this.lesson,
+  });
   final AppSession session;
+
+  /// Leçon à lancer dès l'ouverture (démo ouverte pour une leçon).
+  final Lesson? lesson;
 
   /// Renseigné en mode démo (ouvert depuis les Réglages) : bandeau « Quitter ».
   final VoidCallback? onExitDemo;
@@ -37,7 +47,19 @@ class KokoonApp extends StatefulWidget {
 
 class _KokoonAppState extends State<KokoonApp> {
   /// Suit les pages ouvertes pour que Koko accompagne partout.
-  final _nav = KokoNav();
+  late final _nav = KokoNav()..demo = widget.onExitDemo != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.lesson != null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => Future<void>.delayed(const Duration(milliseconds: 600), () {
+          if (mounted) _nav.lesson.value = widget.lesson;
+        }),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +108,24 @@ Widget kokoonMaterialApp({
             children: [
               page!,
               const Positioned.fill(child: KokoBuddy()),
+              // Leçon en cours : doigt animé sur le bon bouton.
+              Positioned.fill(
+                child: ValueListenableBuilder<Lesson?>(
+                  valueListenable: nav.lesson,
+                  builder: (context, l, _) => l == null
+                      ? const SizedBox.shrink()
+                      : CoachOverlay(
+                          key: ValueKey(l.id),
+                          lesson: l,
+                          pointer:
+                              CoachPointer.values[SessionScope.of(context)
+                                  .prefs
+                                  .coachPointer
+                                  .clamp(0, 3)],
+                          onClose: () => nav.lesson.value = null,
+                        ),
+                ),
+              ),
             ],
           );
     return ColoredBox(
@@ -220,6 +260,17 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
   late bool _tour = widget.demo && DemoTour.enabled;
   KokoNav? _navTour;
 
+  /// Une leçon remplace la visite guidée (une seule aide à la fois).
+  void _lessonStarted() {
+    if (mounted && _tour && _navTour?.lesson.value != null) {
+      setState(() => _tour = false);
+    }
+  }
+
+  void _home() {
+    if (mounted) setState(() => _tab = 'home');
+  }
+
   void _startTour() {
     if (!mounted) return;
     setState(() {
@@ -234,8 +285,12 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
     final nav = KokoNav.of(context);
     if (nav != _navTour) {
       _navTour?.tourRequest.removeListener(_startTour);
+      _navTour?.goHome.removeListener(_home);
+      _navTour?.lesson.removeListener(_lessonStarted);
       _navTour = nav;
       nav?.tourRequest.addListener(_startTour);
+      nav?.goHome.addListener(_home);
+      nav?.lesson.addListener(_lessonStarted);
     }
   }
 
@@ -279,6 +334,8 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
     _widgetTaps?.cancel();
     _members?.cancel();
     _navTour?.tourRequest.removeListener(_startTour);
+    _navTour?.goHome.removeListener(_home);
+    _navTour?.lesson.removeListener(_lessonStarted);
     _slide.dispose();
     super.dispose();
   }
@@ -415,76 +472,87 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
       final selected = i == index;
       final d = t.$3;
       return Expanded(
-        child: InkResponse(
-          radius: 30,
-          highlightColor: Colors.transparent,
-          hoverColor: Colors.transparent,
-          onTap: () => _go([for (final t in tabs) t.$1], t.$1),
-          child: Semantics(
-            selected: selected,
-            button: true,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // L'onglet actif devient un grand rond, de la taille du
-                // bouton Consulter, qui sort de la barre.
-                SizedBox(
-                  height: 30,
-                  child: OverflowBox(
-                    maxHeight: 120,
-                    maxWidth: 120,
-                    alignment: Alignment.bottomCenter,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 320),
-                      // Pas d'effet rebond ici : il donnerait une ombre négative.
-                      curve: Curves.easeOutCubic,
-                      width: selected ? 62 : 44,
-                      height: selected ? 62 : 30,
-                      transform: Matrix4.translationValues(
-                        0,
-                        selected ? -4 : 0,
-                        0,
-                      ),
-                      transformAlignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected ? KColors.accent : Colors.transparent,
-                        borderRadius: BorderRadius.circular(selected ? 31 : 15),
-                        boxShadow: selected
-                            ? [
-                                BoxShadow(
-                                  color: KColors.accent.withValues(alpha: 0.4),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Center(
-                        child: IconTheme(
-                          data: IconThemeData(
-                            color: selected ? Colors.white : KColors.ink,
-                            size: selected ? 32 : 22,
+        child: CoachTarget(
+          id: 'tab-${t.$1}',
+          child: InkResponse(
+            radius: 30,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            onTap: () => _go([for (final t in tabs) t.$1], t.$1),
+            child: Semantics(
+              selected: selected,
+              button: true,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // L'onglet actif devient un grand rond, de la taille du
+                  // bouton Consulter, qui sort de la barre.
+                  SizedBox(
+                    height: 30,
+                    child: OverflowBox(
+                      maxHeight: 120,
+                      maxWidth: 120,
+                      alignment: Alignment.bottomCenter,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 320),
+                        // Pas d'effet rebond ici : il donnerait une ombre négative.
+                        curve: Curves.easeOutCubic,
+                        width: selected ? 62 : 44,
+                        height: selected ? 62 : 30,
+                        transform: Matrix4.translationValues(
+                          0,
+                          selected ? -4 : 0,
+                          0,
+                        ),
+                        transformAlignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected ? KColors.accent : Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            selected ? 31 : 15,
                           ),
-                          child: selected ? (d.selectedIcon ?? d.icon) : d.icon,
+                          boxShadow: selected
+                              ? [
+                                  BoxShadow(
+                                    color: KColors.accent.withValues(
+                                      alpha: 0.4,
+                                    ),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Center(
+                          child: IconTheme(
+                            data: IconThemeData(
+                              color: selected ? Colors.white : KColors.ink,
+                              size: selected ? 32 : 22,
+                            ),
+                            child: selected
+                                ? (d.selectedIcon ?? d.icon)
+                                : d.icon,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    d.label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: selected ? KColors.accent : KColors.ink,
+                  const SizedBox(height: 3),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      d.label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: selected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: selected ? KColors.accent : KColors.ink,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -542,18 +610,21 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 76,
-              height: 76,
-              child: FloatingActionButton(
-                heroTag: 'consulter',
-                shape: const CircleBorder(),
-                elevation: 4,
-                backgroundColor: KColors.alert,
-                foregroundColor: KColors.dark ? KColors.cream : Colors.white,
-                tooltip: 'Consulter',
-                onPressed: () => startConsultationFromShortcut(context),
-                child: const StethoscopeIcon(size: 40, color: Colors.white),
+            CoachTarget(
+              id: 'consult-btn',
+              child: SizedBox(
+                width: 76,
+                height: 76,
+                child: FloatingActionButton(
+                  heroTag: 'consulter',
+                  shape: const CircleBorder(),
+                  elevation: 4,
+                  backgroundColor: KColors.alert,
+                  foregroundColor: KColors.dark ? KColors.cream : Colors.white,
+                  tooltip: 'Consulter',
+                  onPressed: () => startConsultationFromShortcut(context),
+                  child: const StethoscopeIcon(size: 40, color: Colors.white),
+                ),
               ),
             ),
             const SizedBox(height: 2),

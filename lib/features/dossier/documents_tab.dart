@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../coach/coach.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
@@ -44,10 +46,13 @@ class DocumentsTab extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => _add(context, camera: true),
-                    icon: const Icon(Icons.document_scanner_outlined),
-                    label: const Text('Photographier'),
+                  child: CoachTarget(
+                    id: 'doc-photo',
+                    child: FilledButton.icon(
+                      onPressed: () => _add(context, camera: true),
+                      icon: const Icon(Icons.document_scanner_outlined),
+                      label: const Text('Photographier'),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../coach/coach.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import 'add_appointment_sheet.dart';
@@ -224,19 +225,22 @@ class _AppointmentsTab extends StatelessWidget {
               ),
             ),
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            heroTag: 'fab-rdv',
-            backgroundColor: KColors.accent,
-            foregroundColor: Colors.white,
-            onPressed: () => showAppointmentSheet(
-              context,
-              overview: o,
-              childId: s.selectedChildId.value!,
-            ),
-            icon: const Icon(Icons.add),
-            label: const Text(
-              'RDV',
-              style: TextStyle(fontWeight: FontWeight.w800),
+          floatingActionButton: CoachTarget(
+            id: 'add-rdv',
+            child: FloatingActionButton.extended(
+              heroTag: 'fab-rdv',
+              backgroundColor: KColors.accent,
+              foregroundColor: Colors.white,
+              onPressed: () => showAppointmentSheet(
+                context,
+                overview: o,
+                childId: s.selectedChildId.value!,
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text(
+                'RDV',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
             ),
           ),
           body: ListView(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../coach/coach.dart';
 import '../help/help_screen.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -512,13 +513,13 @@ class _AssistantTabState extends State<_AssistantTab> {
 }
 
 /// Ouvre l'app remplie d'exemples, par-dessus la vraie.
-Future<void> openDemo(BuildContext context) async {
+Future<void> openDemo(BuildContext context, {Lesson? lesson}) async {
   final nav = Navigator.of(context, rootNavigator: true);
   final demo = await createDemoSession();
   await nav.push(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
-      builder: (_) => DemoHost(first: demo, onExit: nav.pop),
+      builder: (_) => DemoHost(first: demo, onExit: nav.pop, lesson: lesson),
     ),
   );
 }
@@ -526,9 +527,10 @@ Future<void> openDemo(BuildContext context) async {
 /// Tient la démo et permet de passer de Maman à Papa ou à la nounou, sur les
 /// mêmes données partagées.
 class DemoHost extends StatefulWidget {
-  const DemoHost({super.key, required this.first, this.onExit});
+  const DemoHost({super.key, required this.first, this.onExit, this.lesson});
   final AppSession first;
   final VoidCallback? onExit;
+  final Lesson? lesson;
 
   @override
   State<DemoHost> createState() => _DemoHostState();
@@ -549,6 +551,7 @@ class _DemoHostState extends State<DemoHost> {
       key: ValueKey(_s.me.uid),
       session: _s,
       onExitDemo: widget.onExit,
+      lesson: _s == widget.first ? widget.lesson : null,
     ),
   );
 }

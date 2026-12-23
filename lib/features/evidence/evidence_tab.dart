@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import '../coach/coach.dart';
+
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -50,10 +53,19 @@ class _EvidenceTabState extends State<EvidenceTab> {
           children: [
             Row(
               children: [
-                _AddButton(
-                  Icons.photo_camera_outlined,
-                  'Photo',
-                  () => _capture(context, video: false),
+                Expanded(
+                  child: CoachTarget(
+                    id: 'ev-photo',
+                    child: Row(
+                      children: [
+                        _AddButton(
+                          Icons.photo_camera_outlined,
+                          'Photo',
+                          () => _capture(context, video: false),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 _AddButton(
                   Icons.videocam_outlined,

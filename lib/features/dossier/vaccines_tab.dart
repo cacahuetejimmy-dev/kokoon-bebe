@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../coach/coach.dart';
 import '../../app/haptics.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
@@ -118,19 +119,24 @@ class VaccinesTab extends StatelessWidget {
                           for (final (n, v) in rows)
                             Row(
                               children: [
-                                IconButton(
-                                  tooltip: v == null
-                                      ? 'Marquer comme fait'
-                                      : 'Modifier',
-                                  onPressed: () => v == null
-                                      ? _record(context, n, date: due)
-                                      : _edit(context, v),
-                                  icon: Icon(
-                                    v == null
-                                        ? Icons.radio_button_unchecked
-                                        : Icons.check_circle,
-                                    size: 26,
-                                    color: v == null ? KColors.muted : _green,
+                                CoachTarget(
+                                  id: v == null
+                                      ? 'vaccine-first'
+                                      : 'vaccine-done',
+                                  child: IconButton(
+                                    tooltip: v == null
+                                        ? 'Marquer comme fait'
+                                        : 'Modifier',
+                                    onPressed: () => v == null
+                                        ? _record(context, n, date: due)
+                                        : _edit(context, v),
+                                    icon: Icon(
+                                      v == null
+                                          ? Icons.radio_button_unchecked
+                                          : Icons.check_circle,
+                                      size: 26,
+                                      color: v == null ? KColors.muted : _green,
+                                    ),
                                   ),
                                 ),
                                 Expanded(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../coach/coach.dart';
 import '../koko/koko_spot.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
@@ -75,9 +76,18 @@ class DossierScreen extends StatelessWidget {
                             Tab(text: 'Fiche'),
                             Tab(text: 'Consultations'),
                             Tab(text: 'Croissance'),
-                            Tab(text: 'Vaccins'),
-                            Tab(text: 'Documents'),
-                            Tab(text: 'Preuves'),
+                            CoachTarget(
+                              id: 'dtab-vaccins',
+                              child: Tab(text: 'Vaccins'),
+                            ),
+                            CoachTarget(
+                              id: 'dtab-documents',
+                              child: Tab(text: 'Documents'),
+                            ),
+                            CoachTarget(
+                              id: 'dtab-preuves',
+                              child: Tab(text: 'Preuves'),
+                            ),
                           ],
                         ),
                       ],

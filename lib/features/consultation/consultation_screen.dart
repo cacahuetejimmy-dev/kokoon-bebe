@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../coach/coach.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/media/sound_recorder.dart';
@@ -166,19 +168,23 @@ class _ConsentStep extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              SizedBox(
-                height: 64,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: KColors.alert,
-                    textStyle: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
+              CoachTarget(
+                id: 'consent-yes',
+                child: SizedBox(
+                  height: 64,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: KColors.alert,
+                      textStyle: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
+                    icon: const Icon(Icons.mic),
+                    label: const Text('Oui, on enregistre'),
+                    onPressed: () =>
+                        _choose(context, RecordingConsent.accepted),
                   ),
-                  icon: const Icon(Icons.mic),
-                  label: const Text('Oui, on enregistre'),
-                  onPressed: () => _choose(context, RecordingConsent.accepted),
                 ),
               ),
               const SizedBox(height: 10),
@@ -458,19 +464,22 @@ class _QuestionsStepState extends State<_QuestionsStep> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: SizedBox(
-            height: 56,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: KColors.hero,
-                textStyle: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
+          child: CoachTarget(
+            id: 'consult-finish',
+            child: SizedBox(
+              height: 56,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: KColors.hero,
+                  textStyle: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
+                icon: const Icon(Icons.stop_circle_outlined),
+                label: const Text('Terminer la consultation'),
+                onPressed: _finish,
               ),
-              icon: const Icon(Icons.stop_circle_outlined),
-              label: const Text('Terminer la consultation'),
-              onPressed: _finish,
             ),
           ),
         ),
@@ -804,14 +813,17 @@ class _UnplannedCardState extends State<_UnplannedCard> {
             ),
           ),
           const SizedBox(height: 10),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: KColors.alert,
-              foregroundColor: KColors.dark ? KColors.cream : Colors.white,
+          CoachTarget(
+            id: 'consult-now',
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: KColors.alert,
+                foregroundColor: KColors.dark ? KColors.cream : Colors.white,
+              ),
+              onPressed: widget.childId == null ? null : _start,
+              icon: const Icon(Icons.mic),
+              label: const Text('Démarrer maintenant'),
             ),
-            onPressed: widget.childId == null ? null : _start,
-            icon: const Icon(Icons.mic),
-            label: const Text('Démarrer maintenant'),
           ),
         ],
       ),

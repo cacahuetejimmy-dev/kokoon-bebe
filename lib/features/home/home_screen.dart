@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../coach/coach.dart';
 import '../koko/koko_spot.dart';
 import '../../app/person_pill.dart';
 import '../../app/reveal.dart';
@@ -58,27 +59,30 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    SizedBox(
-                      height: 56,
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: KColors.sand,
-                          side: BorderSide(color: KColors.sage, width: 2),
-                          textStyle: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                    CoachTarget(
+                      id: 'home-question',
+                      child: SizedBox(
+                        height: 56,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: KColors.sand,
+                            side: BorderSide(color: KColors.sage, width: 2),
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                        onPressed: s.selectedChildId.value == null
-                            ? null
-                            : () => showQuestionSheet(
-                                context,
-                                overview: o,
-                                childId: s.selectedChildId.value!,
-                              ),
-                        icon: const Icon(Icons.add_circle_outline),
-                        label: const Text(
-                          'Noter une question pour le pédiatre',
+                          onPressed: s.selectedChildId.value == null
+                              ? null
+                              : () => showQuestionSheet(
+                                  context,
+                                  overview: o,
+                                  childId: s.selectedChildId.value!,
+                                ),
+                          icon: const Icon(Icons.add_circle_outline),
+                          label: const Text(
+                            'Noter une question pour le pédiatre',
+                          ),
                         ),
                       ),
                     ),
