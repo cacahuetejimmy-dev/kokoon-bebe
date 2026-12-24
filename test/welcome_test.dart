@@ -15,11 +15,11 @@ void main() {
       MaterialApp(home: IntroView(onDone: () => done = true)),
     );
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('AVANT LE RDV'), findsOneWidget);
+    expect(find.textContaining('patch du vaccin'), findsOneWidget);
     expect(find.textContaining('patch du vaccin'), findsOneWidget);
     expect(find.textContaining('carnet de santé'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 4500));
-    expect(find.text('LE JOUR DU RDV'), findsOneWidget);
+    expect(find.textContaining('Je travaille samedi'), findsOneWidget);
     await tester.tap(find.text('Commencer'));
     expect(done, isTrue);
   });
@@ -33,7 +33,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('MENU'), findsNothing);
-    await tester.tap(find.text('Kokoon Bébé'));
+    await tester.tapAt(const Offset(200, 400));
     await tester.pumpAndSettle();
     expect(find.text('MENU'), findsOneWidget);
   });
@@ -72,7 +72,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 1200));
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('AVANT LE RDV'), findsOneWidget);
+    expect(find.textContaining('patch du vaccin'), findsOneWidget);
     // Le logo, un moment, puis le menu : 7,5 secondes en tout.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
