@@ -117,7 +117,7 @@ class _Scene {
 
 const _scenes = [
   _Scene(
-    'AVANT LE RDV',
+    'Avant le RDV',
     [
       (true, 'Le RDV du 4e mois, c’est samedi. Tu as des questions ?'),
       (false, 'Plein ! Mais je ne m’en souviens plus…'),
@@ -128,7 +128,7 @@ const _scenes = [
     'Vos questions sont notées au fil de l’eau, et la veille je rappelle le patch, le vaccin au frigo et le carnet.',
   ),
   _Scene(
-    'LE JOUR DU RDV',
+    'Le jour du RDV',
     [
       (false, 'Je travaille samedi, je ne pourrai pas venir.'),
       (true, 'Je vais oublier la moitié de ce qu’il dit…'),
@@ -139,7 +139,7 @@ const _scenes = [
     'Les questions défilent au cabinet, la consultation est enregistrée avec l’accord du médecin, Papa suit en direct.',
   ),
   _Scene(
-    'APRÈS LE RDV',
+    'Après le RDV',
     [
       (true, 'Le sirop, c’était 2 ou 3 fois par jour ?'),
       (false, 'Et celui de midi, c’est la nounou ?'),
@@ -150,7 +150,7 @@ const _scenes = [
     'Compte-rendu à valider, ordonnance photographiée, prises réparties : une prise cochée l’est pour tout le monde.',
   ),
   _Scene(
-    'IL GRANDIT',
+    'Il grandit',
     [
       (false, 'Il a assez grossi ce mois-ci, tu crois ?'),
       (true, 'Trois réveils par nuit… c’est normal ?'),
@@ -161,7 +161,7 @@ const _scenes = [
     'La courbe se met à jour à chaque pesée, et je garde ces questions pour le pédiatre au prochain RDV.',
   ),
   _Scene(
-    'UN SOIR D’INQUIÉTUDE',
+    'Un soir d’inquiétude',
     [
       (true, '38,5 °C… il est tout chaud.'),
       (false, 'On appelle qui à 23 h ? Le 15 ?'),
@@ -175,10 +175,13 @@ const _scenes = [
 
 /// Durée d'un moment à l'écran. La chorégraphie est écrite sur 7 s et
 /// jouée en accéléré pour rester dynamique.
-const _sceneSeconds = 6.0;
+const _sceneSeconds = 4.5;
+
+/// Variante d'ouverture à comparer (simulations A, B, C).
+const _variant = String.fromEnvironment('OPENING', defaultValue: 'A');
 
 /// Le logo se dessine pendant ce temps, avant le premier moment.
-const _logoSeconds = 1.5;
+const _logoSeconds = 1.2;
 const _choreoSeconds = 7.0;
 
 /// Présentation : les questions des parents en post-it qui arrivent à gauche
@@ -259,12 +262,16 @@ class _IntroViewState extends State<IntroView>
                   ? _lead + _sceneSeconds / 2
                   : _c.value * total;
               final now = math.max(0.0, elapsed - _lead);
-              // Pendant que le logo se dessine, le reste de la page attend.
+              // L'en-tête et le bas apparaissent pendant que le logo monte.
               final page = widget.drawLogo && !reduce
-                  ? ((elapsed - 1.45) / 0.4).clamp(0.0, 1.0)
+                  ? ((elapsed - 1.2) / 0.35).clamp(0.0, 1.0)
                   : 1.0;
               final k = (now ~/ _sceneSeconds).clamp(0, count - 1);
               final si = only ?? k;
+              // Au 1er moment de l'ouverture, les post-it sortent du logo.
+              final burst =
+                  widget.drawLogo && !reduce && k == 0 && _variant == 'A';
+
               final local = now - k * _sceneSeconds;
               final content = CustomPaint(
                 painter: _DotsPainter(),
@@ -276,15 +283,21 @@ class _IntroViewState extends State<IntroView>
                       Row(
                         children: [
                           Opacity(
-                            opacity:
-                                widget.drawLogo && !reduce && elapsed < 1.85
+                            opacity: !widget.drawLogo || reduce
+                                ? 1
+                                : _variant == 'B'
+                                ? page
+                                : elapsed < 1.55
                                 ? 0
                                 : 1,
                             child: KokoonLogo(key: _headerLogo, size: 32),
                           ),
                           const SizedBox(width: 10),
-                          const Expanded(
-                            child: Text('Kokoon Bébé', style: _brand),
+                          Expanded(
+                            child: Opacity(
+                              opacity: page,
+                              child: const Text('Kokoon Bébé', style: _brand),
+                            ),
                           ),
                           TextButton(
                             onPressed: widget.onDone,
@@ -299,78 +312,55 @@ class _IntroViewState extends State<IntroView>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Être parent, c’est mille questions.',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 25,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
-                          color: Color(0xFF0F2540),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          for (var i = 0; i < _scenes.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 6),
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(3),
-                                child: LinearProgressIndicator(
-                                  minHeight: 5,
-                                  value: i < si && only == null
-                                      ? 1
-                                      : i != si
-                                      ? 0
-                                      : (local / _sceneSeconds).clamp(0, 1),
-                                  backgroundColor: const Color(0xFFD5DEE8),
-                                  color: const Color(0xFF0E6E6B),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 8),
                       Expanded(
+                        key: _stageKey,
                         child: _stage(
                           _scenes[si],
                           local * _choreoSeconds / _sceneSeconds,
                           reduce,
+                          burst ? _burstOrigin(context) : null,
                         ),
                       ),
                       if (widget.tapToSkip)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 4),
-                          child: Text(
-                            'Touchez l’écran pour passer',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0B5C59),
+                        Opacity(
+                          opacity: page,
+                          child: const Padding(
+                            padding: EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              'Touchez l’écran pour passer',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF0B5C59),
+                              ),
                             ),
                           ),
                         ),
-                      const Text(
-                        'Kokoon organise et vous oriente, sans remplacer votre pédiatre. Urgence : 15.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11.5,
-                          color: Color(0xFF4B5D73),
+                      Opacity(
+                        opacity: page,
+                        child: const Text(
+                          'Kokoon organise et vous oriente, sans remplacer votre pédiatre. Urgence : 15.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11.5,
+                            color: Color(0xFF4B5D73),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF12355B),
+                      Opacity(
+                        opacity: page,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF12355B),
+                          ),
+                          onPressed: widget.onDone,
+                          child: const Text('Commencer'),
                         ),
-                        onPressed: widget.onDone,
-                        child: const Text('Commencer'),
                       ),
                     ],
                   ),
@@ -380,8 +370,12 @@ class _IntroViewState extends State<IntroView>
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  Opacity(opacity: page, child: content),
-                  if (elapsed < 1.9) _drawnLogo(context, elapsed),
+                  if (_variant == 'B') _watermark(context, elapsed),
+                  content,
+                  if (_variant == 'C' && elapsed < 1.6)
+                    _curtain(context, elapsed),
+                  if (_variant != 'B' && elapsed < 1.6)
+                    _drawnLogo(context, elapsed),
                 ],
               );
             },
@@ -393,72 +387,102 @@ class _IntroViewState extends State<IntroView>
 
   /// Le logo se dessine (cœur, tube, pavillon), bat une fois, puis monte
   /// à sa place dans l'en-tête.
-  Widget _drawnLogo(BuildContext context, double t) {
+  static const _big = 200.0;
+
+  /// Centre du logo dessiné, dans la zone sûre de l'écran.
+  Offset _logoCenter(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
-    const big = 200.0;
-    final start = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height * 0.42 - pad.top),
-      width: big,
-      height: big,
+    return Offset(size.width / 2, size.height * 0.42 - pad.top);
+  }
+
+  final _stageKey = GlobalKey();
+
+  /// Point d'où sortent les post-it (le logo), dans la zone des post-it.
+  Offset? _burstOrigin(BuildContext context) {
+    final box = _stageKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    final pad = MediaQuery.paddingOf(context);
+    return _logoCenter(context) -
+        (box.localToGlobal(Offset.zero) - Offset(0, pad.top));
+  }
+
+  /// B : le logo reste au centre, en filigrane derrière les post-it.
+  Widget _watermark(BuildContext context, double t) {
+    final k = Curves.easeInOutCubic.transform(
+      ((t - 1.2) / 0.5).clamp(0.0, 1.0),
     );
+    final r = Rect.fromCenter(
+      center: _logoCenter(context),
+      width: _big * (1 - 0.25 * k),
+      height: _big * (1 - 0.25 * k),
+    );
+    return Positioned.fromRect(
+      rect: r,
+      child: IgnorePointer(
+        child: Opacity(
+          opacity: 1 - 0.88 * k,
+          child: CustomPaint(painter: _LogoDrawPainter(t)),
+        ),
+      ),
+    );
+  }
+
+  /// C : fond bleu nuit qui se lève comme un rideau sur les post-it.
+  Widget _curtain(BuildContext context, double t) {
+    final k = Curves.easeInOutCubic.transform(
+      ((t - 1.2) / 0.4).clamp(0.0, 1.0),
+    );
+    final h = MediaQuery.sizeOf(context).height;
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Transform.translate(
+          offset: Offset(0, -h * k),
+          child: const ColoredBox(color: Color(0xFF12355B)),
+        ),
+      ),
+    );
+  }
+
+  Widget _drawnLogo(BuildContext context, double t) {
+    final start = Rect.fromCenter(
+      center: _logoCenter(context),
+      width: _big,
+      height: _big,
+    );
+    final pad = MediaQuery.paddingOf(context);
     final box = _headerLogo.currentContext?.findRenderObject();
     final end = box is RenderBox && box.hasSize
         ? (box.localToGlobal(Offset.zero) - Offset(0, pad.top)) & box.size
         : Rect.fromLTWH(22, 18, 32, 32);
     final move = Curves.easeInOutCubic.transform(
-      ((t - 1.45) / 0.4).clamp(0.0, 1.0),
+      ((t - 1.2) / 0.35).clamp(0.0, 1.0),
     );
     final r = Rect.lerp(start, end, move)!;
     return Positioned.fromRect(
       rect: r,
       child: IgnorePointer(
-        child: CustomPaint(painter: _LogoDrawPainter(t, tile: move)),
+        child: CustomPaint(
+          painter: _LogoDrawPainter(t, tile: _variant == 'C' ? 1 : move),
+        ),
       ),
     );
   }
 
-  Widget _stage(_Scene s, double t, bool reduce) {
-    double fadeIn(double start) => ((t - start) / 0.35).clamp(0, 1);
+  Widget _stage(_Scene s, double t, bool reduce, [Offset? origin]) {
     return LayoutBuilder(
       builder: (context, box) {
         final n = s.lines.length;
         final last = math.max(44.0, box.maxHeight * 0.55);
         final noteTop = [
-          for (var i = 0; i < n; i++) 40 + (last - 40) * i / math.max(1, n - 1),
+          for (var i = 0; i < n; i++) 12 + (last - 12) * i / math.max(1, n - 1),
         ];
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            Align(
-              alignment: Alignment.topCenter,
-              child: Opacity(
-                opacity: reduce ? 1 : (fadeIn(0) * (t < 6.5 ? 1 : 0)),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF12355B),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    s.title,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-              ),
-            ),
             for (final (i, (mum, text)) in s.lines.indexed)
-              _note(i, mum, text, t, noteTop[i], box.maxWidth, reduce),
-            _kokoon(s.answer, t, reduce),
+              _note(i, mum, text, t, noteTop[i], box.maxWidth, reduce, origin),
+            _kokoon(s, t, reduce),
           ],
         );
       },
@@ -473,8 +497,11 @@ class _IntroViewState extends State<IntroView>
     double top,
     double width,
     bool reduce,
+    Offset? origin,
   ) {
     final start = i * 0.45;
+    // Maman à gauche, Papa à droite, sans se cacher l’un l’autre.
+    final w = math.min(210.0, width * 0.495);
     final side = mum ? 1.0 : -1.0;
     final rot =
         (mum ? [-4.0, -2.0, -5.0, -3.0, -1.5] : [3.0, 5.0, 2.0, 4.0, 1.5])[i %
@@ -489,8 +516,17 @@ class _IntroViewState extends State<IntroView>
       } else if (local < 0.55) {
         final k = Curves.easeOutBack.transform(local / 0.55);
         opacity = (local / 0.3).clamp(0, 1);
-        dx = -side * 90 * (1 - k);
-        scale = 0.5 + 0.5 * k;
+        if (origin != null) {
+          // Le post-it jaillit du logo et file à sa place.
+          final home = Offset(mum ? w / 2 : width - w / 2, top + 45);
+          final from = origin - home;
+          dx = from.dx * (1 - k);
+          dy = from.dy * (1 - k);
+          scale = 0.15 + 0.85 * k;
+        } else {
+          dx = -side * 90 * (1 - k);
+          scale = 0.5 + 0.5 * k;
+        }
         angle = rot * k;
       } else if (t > 5.2 + i * 0.08) {
         final k = Curves.easeIn.transform(
@@ -502,8 +538,6 @@ class _IntroViewState extends State<IntroView>
         angle = rot * (1 + 5 * k);
       }
     }
-    // Maman à gauche, Papa à droite, sans se cacher l’un l’autre.
-    final w = math.min(210.0, width * 0.495);
     return Positioned(
       top: top,
       left: mum ? 0 : null,
@@ -590,7 +624,7 @@ class _IntroViewState extends State<IntroView>
     );
   }
 
-  Widget _kokoon(String answer, double t, bool reduce) {
+  Widget _kokoon(_Scene s, double t, bool reduce) {
     var opacity = 1.0, dy = 0.0;
     if (!reduce) {
       final local = t - 2.5;
@@ -637,14 +671,14 @@ class _IntroViewState extends State<IntroView>
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        const TextSpan(
-                          text: 'Kokoon s’en occupe. ',
-                          style: TextStyle(
+                        TextSpan(
+                          text: '${s.title} : ',
+                          style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF0B5C59),
                           ),
                         ),
-                        TextSpan(text: answer),
+                        TextSpan(text: s.answer),
                       ],
                     ),
                     style: const TextStyle(
@@ -716,9 +750,9 @@ class _LogoDrawPainter extends CustomPainter {
       );
     }
     // Un battement de cœur une fois dessiné.
-    final beat = t < 1.1 || t > 1.45
+    final beat = t < 0.9 || t > 1.2
         ? 1.0
-        : 1 + 0.12 * math.sin((t - 1.1) / 0.35 * math.pi);
+        : 1 + 0.12 * math.sin((t - 0.9) / 0.3 * math.pi);
     canvas.translate(247, 266);
     canvas.scale(beat);
     canvas.translate(-247, -266);
@@ -728,11 +762,11 @@ class _LogoDrawPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..color = const Color(0xFF4A6638);
-    final heart = Curves.easeOut.transform((t / 0.55).clamp(0.0, 1.0));
+    final heart = Curves.easeOut.transform((t / 0.45).clamp(0.0, 1.0));
     for (final h in _halves) {
       if (heart > 0) canvas.drawPath(_part(h, heart), stroke);
     }
-    final tube = Curves.easeOut.transform(((t - 0.5) / 0.35).clamp(0.0, 1.0));
+    final tube = Curves.easeOut.transform(((t - 0.4) / 0.3).clamp(0.0, 1.0));
     if (tube > 0) canvas.drawPath(_part(_tube, tube), stroke);
     final bell = Curves.elasticOut.transform(((t - 0.8) / 0.4).clamp(0.0, 1.0));
     if (bell > 0) {
