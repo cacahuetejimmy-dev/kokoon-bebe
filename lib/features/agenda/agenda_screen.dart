@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../coach/coach.dart';
 import '../../app/session.dart';
+import '../../app/style.dart';
 import '../../app/theme.dart';
 import 'add_appointment_sheet.dart';
 import 'appointment_screen.dart';
@@ -85,7 +86,21 @@ class _AppointmentsTab extends StatelessWidget {
                           width: 54,
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           decoration: BoxDecoration(
-                            color: i == 0 ? KColors.sageDark : KColors.sand,
+                            color: switch (KStyle.current) {
+                              KStyle.carnet => Colors.transparent,
+                              KStyle.mosaique =>
+                                i == 0
+                                    ? KColors.accent
+                                    : KStyle.current.tint(
+                                        o.upcoming
+                                                .map(o.whoOf)
+                                                .toSet()
+                                                .toList()
+                                                .indexOf(o.whoOf(a)) %
+                                            4,
+                                      ),
+                              _ => i == 0 ? KColors.sageDark : KColors.sand,
+                            },
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Column(
@@ -99,15 +114,21 @@ class _AppointmentsTab extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: i == 0 ? Colors.white : KColors.ink,
+                                  color: KStyle.current == KStyle.carnet
+                                      ? KColors.sageDark
+                                      : (i == 0 ? Colors.white : KColors.ink),
                                 ),
                               ),
                               Text(
                                 '${a.scheduledAt.day}',
                                 style: TextStyle(
-                                  fontSize: 20,
+                                  fontFamily: KStyle.current.display,
+                                  fontSize: KStyle.current.isNew ? 26 : 20,
+                                  height: KStyle.current.isNew ? 1.1 : null,
                                   fontWeight: FontWeight.w800,
-                                  color: i == 0 ? Colors.white : KColors.ink,
+                                  color: KStyle.current == KStyle.carnet
+                                      ? KColors.sageDark
+                                      : (i == 0 ? Colors.white : KColors.ink),
                                 ),
                               ),
                             ],

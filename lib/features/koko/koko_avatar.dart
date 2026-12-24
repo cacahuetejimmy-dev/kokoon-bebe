@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/style.dart';
+
 /// Koko, la mascotte de l'assistant : un petit cocon vert avec une pousse,
 /// des joues roses et des yeux qui clignent de temps en temps.
 class KokoAvatar extends StatefulWidget {
@@ -147,18 +149,31 @@ class _KokoPainter extends CustomPainter {
         ..strokeWidth = 2.5,
     );
 
+    // Visage clair dans le cocon coloré : plus vivant qu'une teinte unique.
+    if (KStyle.current.isNew) {
+      canvas.drawOval(
+        body.deflate(1.2),
+        Paint()..color = Color.lerp(accent, Colors.white, 0.45)!,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(24, 30), width: 28, height: 25),
+        Paint()..color = const Color(0xFFFFEBDA),
+      );
+    }
+
     // Bord du cocon.
     final band = Path()
       ..moveTo(11, 22)
       ..cubicTo(15, 19, 33, 19, 37, 22);
-    canvas.drawPath(
-      band,
-      Paint()
-        ..color = accent2
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round,
-    );
+    if (!KStyle.current.isNew)
+      canvas.drawPath(
+        band,
+        Paint()
+          ..color = accent2
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+      );
 
     // Yeux.
     final eye = Paint()..color = ink;

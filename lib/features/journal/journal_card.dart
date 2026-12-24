@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
 import '../../app/session.dart';
+import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/journal.dart';
 import '../consultation/measure_sheet.dart';
@@ -63,62 +64,137 @@ class JournalCard extends StatelessWidget {
             'dernier repas il y a ${_ago(now.difference(lastMeal.startedAt))}',
         ].join(' · ');
 
+        final st = KStyle.current;
+        final temp = mine.whereType<TemperatureReading>().firstOrNull;
+        final values = [
+          '$meals',
+          sleep.inMinutes < 60
+              ? '${sleep.inMinutes} min'
+              : '${sleep.inHours} h ${(sleep.inMinutes % 60).toString().padLeft(2, '0')}',
+          '$changes',
+          temp == null
+              ? '–'
+              : '${temp.celsius.toStringAsFixed(1).replaceAll('.', ',')}°',
+        ];
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Card(
             clipBehavior: Clip.antiAlias,
+            color: st == KStyle.mosaique ? Colors.transparent : null,
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-                  child: Row(
-                    children: [
-                      if (feeding == null)
-                        Expanded(
-                          child: CoachTarget(
-                            id: 'j-repas',
-                            child: Row(
+                  padding: st == KStyle.mosaique || st == KStyle.carnet
+                      ? const EdgeInsets.only(top: 4)
+                      : const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                  child: st == KStyle.mosaique
+                      ? Column(
+                          children: [
+                            Row(
                               children: [
-                                _Big('🍼', 'Repas', () => _meal(context)),
-                              ],
-                            ),
-                          ),
-                        )
-                      else
-                        // Le chrono de la tétée défile aussi sur l'accueil.
-                        Expanded(
-                          child: StreamBuilder<int>(
-                            stream: Stream.periodic(
-                              const Duration(seconds: 1),
-                              (i) => i,
-                            ),
-                            builder: (context, _) => Row(
-                              children: [
+                                CoachTarget(
+                                  id: 'j-repas',
+                                  child: const SizedBox.shrink(),
+                                ),
                                 _Big(
                                   '🍼',
-                                  'Tétée ${_clock(feeding.totalAt(s.clock()))}',
+                                  'Repas',
                                   () => _meal(context),
-                                  highlight: true,
+                                  value: values[0],
+                                ),
+                                _Big(
+                                  sleeping == null ? '😴' : '🌞',
+                                  sleeping == null ? 'Dodo' : 'Réveil',
+                                  () => _sleep(context, sleeping),
+                                  value: values[1],
+                                  highlight: sleeping != null,
                                 ),
                               ],
                             ),
-                          ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                _Big(
+                                  '🧷',
+                                  'Change',
+                                  () => _diaper(context),
+                                  value: values[2],
+                                ),
+                                _Big(
+                                  '🌡️',
+                                  'Température',
+                                  () => _temp(context),
+                                  value: values[3],
+                                ),
+                              ],
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            if (feeding == null)
+                              Expanded(
+                                child: CoachTarget(
+                                  id: 'j-repas',
+                                  child: Row(
+                                    children: [
+                                      _Big(
+                                        '🍼',
+                                        'Repas',
+                                        () => _meal(context),
+                                        value: values[0],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            else
+                              // Le chrono de la tétée défile aussi sur l'accueil.
+                              Expanded(
+                                child: StreamBuilder<int>(
+                                  stream: Stream.periodic(
+                                    const Duration(seconds: 1),
+                                    (i) => i,
+                                  ),
+                                  builder: (context, _) => Row(
+                                    children: [
+                                      _Big(
+                                        '🍼',
+                                        'Tétée ${_clock(feeding.totalAt(s.clock()))}',
+                                        () => _meal(context),
+                                        highlight: true,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            _Big(
+                              sleeping == null ? '😴' : '🌞',
+                              sleeping == null
+                                  ? 'Dodo'
+                                  : 'Réveil (${_ago(now.difference(sleeping.startedAt))})',
+                              () => _sleep(context, sleeping),
+                              highlight: sleeping != null,
+                              value: values[1],
+                            ),
+                            _Big(
+                              '🧷',
+                              'Change',
+                              () => _diaper(context),
+                              value: values[2],
+                            ),
+                            _Big(
+                              '🌡️',
+                              'Temp.',
+                              () => _temp(context),
+                              value: values[3],
+                            ),
+                          ],
                         ),
-                      _Big(
-                        sleeping == null ? '😴' : '🌞',
-                        sleeping == null
-                            ? 'Dodo'
-                            : 'Réveil (${_ago(now.difference(sleeping.startedAt))})',
-                        () => _sleep(context, sleeping),
-                        highlight: sleeping != null,
-                      ),
-                      _Big('🧷', 'Change', () => _diaper(context)),
-                      _Big('🌡️', 'Temp.', () => _temp(context)),
-                    ],
-                  ),
                 ),
                 ExpansionTile(
                   shape: const Border(),
+                  tilePadding: st == KStyle.carnet ? EdgeInsets.zero : null,
                   title: const Text(
                     'Journal du jour',
                     style: TextStyle(fontWeight: FontWeight.w800),
@@ -327,14 +403,143 @@ extension on String {
 }
 
 class _Big extends StatelessWidget {
-  const _Big(this.emoji, this.label, this.onTap, {this.highlight = false});
+  const _Big(
+    this.emoji,
+    this.label,
+    this.onTap, {
+    this.highlight = false,
+    this.value = '',
+  });
+  final String value;
   final String emoji;
   final String label;
   final VoidCallback onTap;
   final bool highlight;
 
   @override
-  Widget build(BuildContext context) => Expanded(
+  Widget build(BuildContext context) =>
+      KStyle.current.isNew ? _styled(context) : _classic(context);
+
+  Widget _styled(BuildContext context) {
+    final st = KStyle.current;
+    final (i, g) = switch (emoji) {
+      '🍼' => (0, KGlyph.bottle),
+      '😴' => (1, KGlyph.moon),
+      '🌞' => (1, KGlyph.sun),
+      '🧷' => (2, KGlyph.diaper),
+      _ => (3, KGlyph.thermo),
+    };
+    final tint = st.tint(i);
+    final name = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: st == KStyle.mosaique ? 15 : 13,
+        fontWeight: FontWeight.w700,
+        color: KColors.ink,
+      ),
+    );
+    Widget num(double size) => Text(value, maxLines: 1, style: st.title(size));
+    return Expanded(
+      child: switch (st) {
+        KStyle.mosaique => Padding(
+          padding: EdgeInsets.only(
+            left: i.isOdd ? 4 : 0,
+            right: i.isOdd ? 0 : 4,
+          ),
+          child: Material(
+            color: tint,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                height: 122,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: 12,
+                      top: 12,
+                      child: KIcon(
+                        g,
+                        size: 52,
+                        line: KColors.ink,
+                        fill: KColors.dark ? tint : Colors.white,
+                      ),
+                    ),
+                    Positioned(
+                      left: 16,
+                      bottom: 14,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [num(27), const SizedBox(height: 2), name],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        KStyle.carnet => InkWell(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              border: i == 0
+                  ? null
+                  : Border(left: BorderSide(color: KColors.line)),
+            ),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              children: [
+                KIcon(g, size: 36, line: KColors.sageDark, fill: tint),
+                const SizedBox(height: 8),
+                num(21),
+                const SizedBox(height: 3),
+                name,
+              ],
+            ),
+          ),
+        ),
+        _ => InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tint,
+                  ),
+                  child: KIcon(
+                    g,
+                    size: 38,
+                    line: KColors.ink,
+                    fill: KColors.dark ? tint : Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                name,
+                const SizedBox(height: 1),
+                Text(
+                  value,
+                  style: TextStyle(fontSize: 12.5, color: KColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+      },
+    );
+  }
+
+  Widget _classic(BuildContext context) => Expanded(
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
       child: Material(

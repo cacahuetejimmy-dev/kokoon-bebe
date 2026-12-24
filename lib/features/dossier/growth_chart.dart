@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/style.dart';
 import '../../app/theme.dart';
+import '../home/home_styles.dart' show smoothPath;
 import '../../core/growth/growth.dart';
 import '../../core/models/child.dart';
 
@@ -25,7 +27,7 @@ class GrowthChart extends StatelessWidget {
     return Semantics(
       label: 'Courbe ${measure.label} de ${child.firstName}',
       child: AspectRatio(
-        aspectRatio: 1.35,
+        aspectRatio: KStyle.current.isNew ? 1.1 : 1.35,
         child: CustomPaint(
           painter: _GrowthPainter(measure, child, points, now),
         ),
@@ -81,9 +83,10 @@ class _GrowthPainter extends CustomPainter {
       canvas.drawLine(
         Offset(x(m * 1.0), top),
         Offset(x(m * 1.0), top + h),
-        grid,
+        KStyle.current.isNew ? (Paint()..color = Colors.transparent) : grid,
       );
-      label('$m', Offset(x(m * 1.0) - 4, top + h + 4));
+      if (!KStyle.current.isNew || m < maxX)
+        label('$m', Offset(x(m * 1.0) - 4, top + h + 4));
     }
     final range = maxY - minY;
     final stepY = range > 40
@@ -139,15 +142,17 @@ class _GrowthPainter extends CustomPainter {
         ),
     ];
     if (pts.length > 1) {
-      final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+      var path = Path()..moveTo(pts.first.dx, pts.first.dy);
       for (final p in pts.skip(1)) {
         path.lineTo(p.dx, p.dy);
       }
+      if (KStyle.current.isNew) path = smoothPath(pts);
       canvas.drawPath(
         path,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2
+          ..strokeWidth = KStyle.current.isNew ? 3.5 : 2.2
+          ..strokeCap = StrokeCap.round
           ..color = KColors.important,
       );
     }
@@ -155,6 +160,35 @@ class _GrowthPainter extends CustomPainter {
       canvas
         ..drawCircle(p, 4.5, Paint()..color = Colors.white)
         ..drawCircle(p, 3.5, Paint()..color = KColors.important);
+    }
+    // Dernière mesure mise en avant, avec sa valeur.
+    if (KStyle.current.isNew && pts.isNotEmpty) {
+      final p = pts.last;
+      final tp = TextPainter(
+        text: TextSpan(
+          text:
+              '${points.last.value.toStringAsFixed(g.decimals).replaceAll('.', ',')} ${g.unit}',
+          style: KStyle.current.title(17, color: Colors.white),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final box = Rect.fromLTWH(
+        (p.dx - tp.width / 2 - 11).clamp(left, size.width - tp.width - 24),
+        p.dy - tp.height - 28,
+        tp.width + 22,
+        tp.height + 12,
+      );
+      canvas
+        ..drawCircle(p, 8, Paint()..color = Colors.white)
+        ..drawCircle(p, 6, Paint()..color = KColors.important)
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            box,
+            Radius.circular(KStyle.current == KStyle.carnet ? 4 : 14),
+          ),
+          Paint()..color = KColors.important,
+        );
+      tp.paint(canvas, box.topLeft + const Offset(11, 6));
     }
   }
 

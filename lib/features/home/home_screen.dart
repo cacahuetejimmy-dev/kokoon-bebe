@@ -5,7 +5,9 @@ import '../koko/koko_spot.dart';
 import '../../app/person_pill.dart';
 import '../../app/reveal.dart';
 import '../../app/session.dart';
+import '../../app/style.dart';
 import '../../app/theme.dart';
+import 'home_styles.dart';
 import '../../core/models/child.dart';
 import '../../core/models/family.dart';
 import '../agenda/agenda_logic.dart';
@@ -34,85 +36,118 @@ class HomeScreen extends StatelessWidget {
     final s = SessionScope.of(context);
     return Scaffold(
       body: SafeArea(
+        top: KStyle.current != KStyle.cocon,
         child: StreamBuilder<List<Child>>(
           stream: s.children.watchItems(),
           builder: (context, snap) {
             final kids = snap.data ?? const <Child>[];
             return PediatricBuilder(
               builder: (context, o, pending) {
+                final st = KStyle.current;
+                final cocon = st == KStyle.cocon;
+                final side = st == KStyle.carnet ? 22.0 : 16.0;
+                List<Widget> pad(List<Widget> l) => !cocon
+                    ? l
+                    : [
+                        l.first,
+                        for (final w in l.skip(1))
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: w,
+                          ),
+                      ];
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
-                  children: revealAll([
-                    _ChildHeader(kids: kids, pending: pending),
-                    const SizedBox(height: 14),
-                    if (kids
-                            .where((k) => k.id == s.selectedChildId.value)
-                            .firstOrNull
-                        case final child?)
-                      KokoCard(child: child, overview: o),
-                    _ReportReminders(o: o),
-                    KokoSpot(
-                      topic: 'prochain-rdv',
-                      child: _NextAppointmentCard(
-                        o: o,
-                        onOpenAgenda: onOpenAgenda,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    CoachTarget(
-                      id: 'home-question',
-                      child: SizedBox(
-                        height: 56,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: KColors.sand,
-                            side: BorderSide(color: KColors.sage, width: 2),
-                            textStyle: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          onPressed: s.selectedChildId.value == null
-                              ? null
-                              : () => showQuestionSheet(
-                                  context,
-                                  overview: o,
-                                  childId: s.selectedChildId.value!,
-                                ),
-                          icon: const Icon(Icons.add_circle_outline),
-                          label: const Text(
-                            'Noter une question pour le pédiatre',
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (s.selectedChildId.value case final id?)
+                  padding: cocon
+                      ? const EdgeInsets.only(bottom: 90)
+                      : EdgeInsets.fromLTRB(side, 12, side, 90),
+                  children: revealAll(
+                    pad([
+                      _ChildHeader(kids: kids, pending: pending),
+                      SizedBox(height: cocon ? 0 : 14),
+                      if (kids
+                              .where((k) => k.id == s.selectedChildId.value)
+                              .firstOrNull
+                          case final child?)
+                        KokoCard(child: child, overview: o),
+                      _ReportReminders(o: o),
                       KokoSpot(
-                        topic: 'journal',
-                        child: JournalCard(childId: id),
-                      ),
-                    const KokoSpot(topic: 'garde', child: _CareTodayCard()),
-                    TransmissionsFeed(childId: s.selectedChildId.value),
-                    const KokoSpot(
-                      topic: 'traitements',
-                      child: _TreatmentsCard(),
-                    ),
-                    if (o.upcoming.length > 1)
-                      Card(
-                        child: ListTile(
-                          onTap: onOpenAgenda,
-                          title: Text(
-                            '${o.upcoming.length} RDV à venir',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          subtitle: Text(
-                            'Dernier prévu : ${frDayShort(o.upcoming.last.scheduledAt)} ${o.upcoming.last.scheduledAt.year}',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
+                        topic: 'prochain-rdv',
+                        child: _NextAppointmentCard(
+                          o: o,
+                          onOpenAgenda: onOpenAgenda,
                         ),
                       ),
-                  ]),
+                      const SizedBox(height: 12),
+                      CoachTarget(
+                        id: 'home-question',
+                        child: st.isNew
+                            ? StyledQuestionButton(
+                                onTap: s.selectedChildId.value == null
+                                    ? null
+                                    : () => showQuestionSheet(
+                                        context,
+                                        overview: o,
+                                        childId: s.selectedChildId.value!,
+                                      ),
+                              )
+                            : SizedBox(
+                                height: 56,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: KColors.sand,
+                                    side: BorderSide(
+                                      color: KColors.sage,
+                                      width: 2,
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  onPressed: s.selectedChildId.value == null
+                                      ? null
+                                      : () => showQuestionSheet(
+                                          context,
+                                          overview: o,
+                                          childId: s.selectedChildId.value!,
+                                        ),
+                                  icon: const Icon(Icons.add_circle_outline),
+                                  label: const Text(
+                                    'Noter une question pour le pédiatre',
+                                  ),
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (s.selectedChildId.value case final id?)
+                        KokoSpot(
+                          topic: 'journal',
+                          child: JournalCard(childId: id),
+                        ),
+                      const KokoSpot(topic: 'garde', child: _CareTodayCard()),
+                      TransmissionsFeed(childId: s.selectedChildId.value),
+                      const KokoSpot(
+                        topic: 'traitements',
+                        child: _TreatmentsCard(),
+                      ),
+                      if (o.upcoming.length > 1)
+                        Card(
+                          child: ListTile(
+                            onTap: onOpenAgenda,
+                            title: Text(
+                              '${o.upcoming.length} RDV à venir',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Dernier prévu : ${frDayShort(o.upcoming.last.scheduledAt)} ${o.upcoming.last.scheduledAt.year}',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                          ),
+                        ),
+                    ]),
+                  ),
                 );
               },
             );
@@ -139,6 +174,14 @@ class _ChildHeader extends StatelessWidget {
         if (id != current.id) {
           WidgetsBinding.instance.addPostFrameCallback(
             (_) => s.selectedChildId.value = current.id,
+          );
+        }
+        if (KStyle.current.isNew) {
+          return StyledHeader(
+            kids: kids,
+            current: current,
+            pending: pending,
+            onSelect: (id) => s.selectedChildId.value = id,
           );
         }
         const palette = [
@@ -332,6 +375,20 @@ class _NextAppointmentCard extends StatelessWidget {
     }
     final n = o.openFor(a).length;
     final ready = o.readiness(a, vaccineMemoDone: a.prepDone.length >= 2);
+    if (KStyle.current.isNew) {
+      return StyledNextAppointment(
+        a: a,
+        o: o,
+        ready: ready,
+        questions: n,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => AppointmentScreen(appointmentId: a.id),
+          ),
+        ),
+      );
+    }
     return Material(
       color: KColors.accent,
       borderRadius: BorderRadius.circular(22),
@@ -478,8 +535,15 @@ class _ReportReminders extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Material(
-                color: running ? KColors.alert : KColors.warm,
-                borderRadius: BorderRadius.circular(20),
+                color: running
+                    ? KColors.alert
+                    : switch (KStyle.current) {
+                        KStyle.cocon => KColors.card,
+                        KStyle.carnet => KColors.warm,
+                        KStyle.mosaique => KStyle.current.tint(3),
+                        _ => KColors.warm,
+                      },
+                borderRadius: BorderRadius.circular(KStyle.current.radius),
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,

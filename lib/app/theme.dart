@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'style.dart';
+
 /// Une ambiance : fond, texte, cartes… La couleur principale se choisit à part.
 class KPalette {
   const KPalette({
@@ -182,10 +184,13 @@ class KLook {
   final bool sharp;
   final double textScale;
 
-  KPalette get p => palettes[palette] ?? palettes['pro']!;
+  KPalette get p =>
+      (palette == 'pro' ? KStyle.current.palette : null) ??
+      palettes[palette] ??
+      palettes['pro']!;
   Color get accentColor => accent ?? p.defaultAccent;
   KFont get fontOrDefault => font ?? p.defaultFont;
-  double get radius => sharp ? 10 : 20;
+  double get radius => sharp ? 10 : KStyle.current.radius;
 
   @override
   bool operator ==(Object other) =>
@@ -232,29 +237,76 @@ ThemeData kokoonTheme([KLook look = const KLook()]) {
       elevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
-        fontFamily: family,
-        fontSize: 20,
+        fontFamily: KStyle.current.display ?? family,
+        fontSize: KStyle.current == KStyle.actuel ? 20 : 27,
+        letterSpacing: KStyle.current == KStyle.actuel ? 0 : -0.5,
         fontWeight: FontWeight.w800,
         color: p.ink,
       ),
     ),
-    cardTheme: CardThemeData(
-      color: p.card,
-      surfaceTintColor: Colors.transparent,
-      elevation: look.depth ? 4 : 0,
-      shadowColor: look.depth
-          ? (KColors.dark ? Colors.black : p.ink).withValues(
-              alpha: KColors.dark ? 0.6 : 0.22,
-            )
-          : null,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(r),
-        side: BorderSide(
-          color: look.depth ? p.line.withValues(alpha: 0.5) : p.line,
+    floatingActionButtonTheme: KStyle.current == KStyle.actuel
+        ? null
+        : FloatingActionButtonThemeData(
+            backgroundColor: accent,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(r),
+            ),
+          ),
+    segmentedButtonTheme: KStyle.current == KStyle.actuel
+        ? null
+        : SegmentedButtonThemeData(
+            style: ButtonStyle(
+              side: WidgetStatePropertyAll(
+                KStyle.current == KStyle.carnet
+                    ? BorderSide(color: p.line)
+                    : BorderSide.none,
+              ),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
+              ),
+              textStyle: WidgetStatePropertyAll(
+                TextStyle(
+                  fontFamily: family,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              backgroundColor: WidgetStateProperty.resolveWith(
+                (st) => st.contains(WidgetState.selected)
+                    ? (KStyle.current == KStyle.mosaique ? p.ink : accent)
+                    : (KStyle.current == KStyle.carnet
+                          ? Colors.transparent
+                          : p.card),
+              ),
+              foregroundColor: WidgetStateProperty.resolveWith(
+                (st) => st.contains(WidgetState.selected)
+                    ? (p.dark && KStyle.current == KStyle.mosaique
+                          ? p.bg
+                          : Colors.white)
+                    : p.ink,
+              ),
+            ),
+          ),
+    cardTheme:
+        KStyle.current.cards(p, accent, r) ??
+        CardThemeData(
+          color: p.card,
+          surfaceTintColor: Colors.transparent,
+          elevation: look.depth ? 4 : 0,
+          shadowColor: look.depth
+              ? (KColors.dark ? Colors.black : p.ink).withValues(
+                  alpha: KColors.dark ? 0.6 : 0.22,
+                )
+              : null,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(r),
+            side: BorderSide(
+              color: look.depth ? p.line.withValues(alpha: 0.5) : p.line,
+            ),
+          ),
         ),
-      ),
-    ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.bg,
       surfaceTintColor: Colors.transparent,
