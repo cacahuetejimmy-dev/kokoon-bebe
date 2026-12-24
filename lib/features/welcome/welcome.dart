@@ -44,7 +44,7 @@ class _WelcomeGateState extends State<WelcomeGate> {
       // secondes.
       if (p.getBool(_seenAllKey) ?? false) {
         final next = p.getInt(_nextSceneKey) ?? 0;
-        _scene = next % _scenes.length;
+        _scene = next % _shownScenes.length;
         p.setInt(_nextSceneKey, next + 1);
       } else {
         p.setBool(_seenAllKey, true);
@@ -128,7 +128,7 @@ const _scenes = [
     'Vos questions sont notées au fil de l’eau, et la veille je rappelle le patch, le vaccin au frigo et le carnet.',
   ),
   _Scene(
-    'Le jour du RDV',
+    'Pendant le RDV',
     [
       (false, 'Je travaille samedi, je ne pourrai pas venir.'),
       (true, 'Je vais oublier la moitié de ce qu’il dit…'),
@@ -180,8 +180,12 @@ const _sceneSeconds = 4.5;
 /// Variante d'ouverture à comparer (simulations A, B, C).
 const _variant = String.fromEnvironment('OPENING', defaultValue: 'A');
 
+/// Moments joués : Avant / Pendant / Après le RDV (B : les cinq).
+List<_Scene> get _shownScenes =>
+    _variant == 'B' ? _scenes : _scenes.sublist(0, 3);
+
 /// Le logo se dessine pendant ce temps, avant le premier moment.
-const _logoSeconds = 1.2;
+const _logoSeconds = 1.6;
 const _choreoSeconds = 7.0;
 
 /// Présentation : les questions des parents en post-it qui arrivent à gauche
@@ -214,7 +218,8 @@ class _IntroViewState extends State<IntroView>
     vsync: this,
     duration: Duration(
       milliseconds:
-          (((widget.onlyScene == null ? _scenes.length : 1) * _sceneSeconds +
+          (((widget.onlyScene == null ? _shownScenes.length : 1) *
+                          _sceneSeconds +
                       _lead) *
                   1000)
               .round(),
@@ -222,7 +227,6 @@ class _IntroViewState extends State<IntroView>
   );
 
   double get _lead => widget.drawLogo ? _logoSeconds : 0;
-  final _headerLogo = GlobalKey();
 
   @override
   void initState() {
@@ -256,7 +260,7 @@ class _IntroViewState extends State<IntroView>
             animation: _c,
             builder: (context, _) {
               final only = widget.onlyScene;
-              final count = only == null ? _scenes.length : 1;
+              final count = only == null ? _shownScenes.length : 1;
               final total = count * _sceneSeconds + _lead;
               final elapsed = reduce
                   ? _lead + _sceneSeconds / 2
@@ -268,9 +272,8 @@ class _IntroViewState extends State<IntroView>
                   : 1.0;
               final k = (now ~/ _sceneSeconds).clamp(0, count - 1);
               final si = only ?? k;
-              // Au 1er moment de l'ouverture, les post-it sortent du logo.
-              final burst =
-                  widget.drawLogo && !reduce && k == 0 && _variant == 'A';
+              // À l'ouverture, les post-it sortent de derrière le logo.
+              final burst = widget.drawLogo && !reduce;
 
               final local = now - k * _sceneSeconds;
               final content = CustomPaint(
@@ -282,23 +285,14 @@ class _IntroViewState extends State<IntroView>
                     children: [
                       Row(
                         children: [
-                          Opacity(
-                            opacity: !widget.drawLogo || reduce
-                                ? 1
-                                : _variant == 'B'
-                                ? page
-                                : elapsed < 1.55
-                                ? 0
-                                : 1,
-                            child: KokoonLogo(key: _headerLogo, size: 32),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Opacity(
-                              opacity: page,
-                              child: const Text('Kokoon Bébé', style: _brand),
+                          if (!widget.drawLogo) ...[
+                            const KokoonLogo(size: 32),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Text('Kokoon Bébé', style: _brand),
                             ),
-                          ),
+                          ] else
+                            const Spacer(),
                           TextButton(
                             onPressed: widget.onDone,
                             child: const Text(
@@ -312,11 +306,19 @@ class _IntroViewState extends State<IntroView>
                           ),
                         ],
                       ),
+                      if (widget.drawLogo) ...[
+                        SizedBox(key: _slot, height: _small),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 40,
+                          child: _moment(si, local, page, reduce),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       Expanded(
                         key: _stageKey,
                         child: _stage(
-                          _scenes[si],
+                          _shownScenes[si],
                           local * _choreoSeconds / _sceneSeconds,
                           reduce,
                           burst ? _burstOrigin(context) : null,
@@ -370,12 +372,9 @@ class _IntroViewState extends State<IntroView>
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (_variant == 'B') _watermark(context, elapsed),
                   content,
-                  if (_variant == 'C' && elapsed < 1.6)
-                    _curtain(context, elapsed),
-                  if (_variant != 'B' && elapsed < 1.6)
-                    _drawnLogo(context, elapsed),
+                  // Le logo reste au-dessus : les post-it sortent de derrière.
+                  _drawnLogo(context, elapsed),
                 ],
               );
             },
@@ -397,51 +396,146 @@ class _IntroViewState extends State<IntroView>
   }
 
   final _stageKey = GlobalKey();
+  final _slot = GlobalKey();
+  static const _small = 92.0;
+
+  /// Place du logo une fois posé : en haut, au centre.
+  Rect _slotRect(BuildContext context) {
+    final box = _slot.currentContext?.findRenderObject();
+    final pad = MediaQuery.paddingOf(context);
+    if (box is RenderBox && box.hasSize) {
+      final o = box.localToGlobal(Offset.zero) - Offset(0, pad.top);
+      return Rect.fromCenter(
+        center: o + box.size.center(Offset.zero),
+        width: _small,
+        height: _small,
+      );
+    }
+    final w = MediaQuery.sizeOf(context).width;
+    return Rect.fromCenter(
+      center: Offset(w / 2, 58 + _small / 2),
+      width: _small,
+      height: _small,
+    );
+  }
+
+  /// Le moment en cours : Avant / Pendant / Après le RDV (3 façons).
+  Widget _moment(int si, double local, double page, bool reduce) {
+    final list = _shownScenes;
+    // Le libellé sort de derrière le logo au début de chaque moment.
+    final pop = reduce
+        ? 1.0
+        : Curves.easeOutBack.transform((local / 0.45).clamp(0.0, 1.0));
+    final fade = reduce ? 1.0 : (local / 0.3).clamp(0.0, 1.0);
+    const navy = Color(0xFF12355B);
+    switch (_variant) {
+      case 'A':
+        // Frise : les trois étapes, l'étape en cours allumée.
+        return Opacity(
+          opacity: page,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < list.length; i++) ...[
+                  if (i > 0)
+                    Container(
+                      width: 14,
+                      height: 2,
+                      color: const Color(0xFFC9D6E4),
+                    ),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: i == si ? navy : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: i == si ? navy : const Color(0xFFC9D6E4),
+                      ),
+                    ),
+                    child: Text(
+                      list[i].title,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: i == si ? Colors.white : const Color(0xFF4B5D73),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      case 'B':
+        // Étiquette qui glisse de derrière le logo à chaque moment.
+        return Center(
+          child: Opacity(
+            opacity: fade,
+            child: Transform.translate(
+              offset: Offset(0, -40 * (1 - pop)),
+              child: Transform.scale(
+                scale: 0.6 + 0.4 * pop,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: navy,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    list[si].title.toUpperCase(),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      default:
+        // Grand titre qui monte sous le logo.
+        return Center(
+          child: Opacity(
+            opacity: fade,
+            child: Transform.translate(
+              offset: Offset(0, 14 * (1 - pop)),
+              child: Text(
+                list[si].title,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F2540),
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ),
+          ),
+        );
+    }
+  }
 
   /// Point d'où sortent les post-it (le logo), dans la zone des post-it.
   Offset? _burstOrigin(BuildContext context) {
     final box = _stageKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return null;
     final pad = MediaQuery.paddingOf(context);
-    return _logoCenter(context) -
+    return _slotRect(context).center -
         (box.localToGlobal(Offset.zero) - Offset(0, pad.top));
-  }
-
-  /// B : le logo reste au centre, en filigrane derrière les post-it.
-  Widget _watermark(BuildContext context, double t) {
-    final k = Curves.easeInOutCubic.transform(
-      ((t - 1.2) / 0.5).clamp(0.0, 1.0),
-    );
-    final r = Rect.fromCenter(
-      center: _logoCenter(context),
-      width: _big * (1 - 0.25 * k),
-      height: _big * (1 - 0.25 * k),
-    );
-    return Positioned.fromRect(
-      rect: r,
-      child: IgnorePointer(
-        child: Opacity(
-          opacity: 1 - 0.88 * k,
-          child: CustomPaint(painter: _LogoDrawPainter(t)),
-        ),
-      ),
-    );
-  }
-
-  /// C : fond bleu nuit qui se lève comme un rideau sur les post-it.
-  Widget _curtain(BuildContext context, double t) {
-    final k = Curves.easeInOutCubic.transform(
-      ((t - 1.2) / 0.4).clamp(0.0, 1.0),
-    );
-    final h = MediaQuery.sizeOf(context).height;
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: Transform.translate(
-          offset: Offset(0, -h * k),
-          child: const ColoredBox(color: Color(0xFF12355B)),
-        ),
-      ),
-    );
   }
 
   Widget _drawnLogo(BuildContext context, double t) {
@@ -450,21 +544,15 @@ class _IntroViewState extends State<IntroView>
       width: _big,
       height: _big,
     );
-    final pad = MediaQuery.paddingOf(context);
-    final box = _headerLogo.currentContext?.findRenderObject();
-    final end = box is RenderBox && box.hasSize
-        ? (box.localToGlobal(Offset.zero) - Offset(0, pad.top)) & box.size
-        : Rect.fromLTWH(22, 18, 32, 32);
+    final end = _slotRect(context);
     final move = Curves.easeInOutCubic.transform(
-      ((t - 1.2) / 0.35).clamp(0.0, 1.0),
+      ((t - 1.2) / 0.4).clamp(0.0, 1.0),
     );
     final r = Rect.lerp(start, end, move)!;
     return Positioned.fromRect(
       rect: r,
       child: IgnorePointer(
-        child: CustomPaint(
-          painter: _LogoDrawPainter(t, tile: _variant == 'C' ? 1 : move),
-        ),
+        child: CustomPaint(painter: _LogoDrawPainter(math.min(t, 1.6))),
       ),
     );
   }
@@ -671,9 +759,9 @@ class _IntroViewState extends State<IntroView>
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(
-                          text: '${s.title} : ',
-                          style: const TextStyle(
+                        const TextSpan(
+                          text: 'Kokoon s’en occupe. ',
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF0B5C59),
                           ),
@@ -707,11 +795,8 @@ const _brand = TextStyle(
 
 /// Le logo qui se dessine, en secondes depuis l'ouverture ([t]).
 class _LogoDrawPainter extends CustomPainter {
-  _LogoDrawPainter(this.t, {this.tile = 0});
+  _LogoDrawPainter(this.t);
   final double t;
-
-  /// Apparition de la tuile crème (0 à 1) quand le logo arrive en haut.
-  final double tile;
 
   static final _halves = [
     Path()
@@ -740,15 +825,6 @@ class _LogoDrawPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 512);
-    if (tile > 0) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(0, 0, 512, 512),
-          const Radius.circular(112),
-        ),
-        Paint()..color = const Color(0xFFFDFBF7).withValues(alpha: tile),
-      );
-    }
     // Un battement de cœur une fois dessiné.
     final beat = t < 0.9 || t > 1.2
         ? 1.0
@@ -782,7 +858,7 @@ class _LogoDrawPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LogoDrawPainter old) => old.t != t || old.tile != tile;
+  bool shouldRepaint(_LogoDrawPainter old) => old.t != t;
 }
 
 class _DotsPainter extends CustomPainter {

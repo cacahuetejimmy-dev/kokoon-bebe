@@ -33,7 +33,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('MENU'), findsNothing);
-    await tester.tap(find.text('Kokoon Bébé'));
+    await tester.tapAt(const Offset(200, 400));
     await tester.pumpAndSettle();
     expect(find.text('MENU'), findsOneWidget);
   });
