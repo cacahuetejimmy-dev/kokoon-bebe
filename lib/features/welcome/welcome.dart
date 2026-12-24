@@ -810,6 +810,11 @@ class _LogoDrawPainter extends CustomPainter {
 const _version = String.fromEnvironment('OPENING', defaultValue: 'P1');
 const _chat = _version == 'D1' || _version == 'D2';
 
+/// Post-it 2 et Discussion 2 : Avant, Pendant puis Après dans la même
+/// ouverture, chacune avec ses questions.
+const _cycle = _version == 'P2' || _version == 'D2';
+const _stepFrom = 1.5, _stepDur = 2.0;
+
 /// Étape : P = aucune, Q = discrète, R = pastille.
 const _stepStyle = _version == 'P2'
     ? 'Q'
@@ -830,7 +835,11 @@ class LaunchView extends StatefulWidget {
 
 class _LaunchViewState extends State<LaunchView>
     with SingleTickerProviderStateMixin {
-  static const _total = _chat ? 5.8 : 5.0;
+  static const _total = _cycle
+      ? _stepFrom + 3 * _stepDur + 0.4
+      : _chat
+      ? 5.8
+      : 5.0;
   late final _c = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: (_total * 1000).round()),
@@ -851,12 +860,12 @@ class _LaunchViewState extends State<LaunchView>
   }
 
   /// Début de sortie de chaque question (secondes).
-  static double _start(int i) => 1.3 + i * 0.45;
+  static double _start(int i) => 1.3 + i * (_cycle ? 0.4 : 0.45);
 
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.of(context).disableAnimations;
-    final scene = _scenes[widget.scene % _scenes.length];
+    final first = widget.scene % _scenes.length;
     return Scaffold(
       backgroundColor: _paper,
       body: GestureDetector(
@@ -867,8 +876,24 @@ class _LaunchViewState extends State<LaunchView>
             animation: _c,
             builder: (context, _) {
               final t = reduce ? _total : _c.value * _total;
+              // Étape en cours, et temps des questions de cette étape.
+              var scene = _scenes[first];
+              var q = t;
+              var fade = 1.0;
+              if (_cycle) {
+                final step = ((t - _stepFrom) / _stepDur).floor().clamp(0, 2);
+                final local = t - _stepFrom - step * _stepDur;
+                scene = _scenes[step];
+                q = (_chat ? 1.6 : 1.3) + local;
+                if (step < 2) {
+                  fade = 1 - ((local - (_stepDur - 0.3)) / 0.3).clamp(0.0, 1.0);
+                }
+                if (reduce) q = 9;
+              }
               // Tout s'efface à la fin, puis l'accueil apparaît.
-              final out = reduce ? 1.0 : 1 - ((t - 4.4) / 0.6).clamp(0.0, 1.0);
+              final out = reduce
+                  ? 1.0
+                  : 1 - ((t - (_total - 0.6)) / 0.6).clamp(0.0, 1.0);
               final page = reduce ? 1.0 : ((t - 1.0) / 0.4).clamp(0.0, 1.0);
               return Opacity(
                 opacity: out,
@@ -895,8 +920,8 @@ class _LaunchViewState extends State<LaunchView>
                       ),
                       Expanded(
                         child: _chat
-                            ? _discussion(scene, t, reduce)
-                            : _arena(scene, t, reduce),
+                            ? _discussion(scene, t, q, fade, reduce)
+                            : _arena(scene, t, q, fade, reduce),
                       ),
                       Opacity(
                         opacity: page,
@@ -933,49 +958,61 @@ class _LaunchViewState extends State<LaunchView>
     Offset(0.16, 0.83),
   ];
 
-  Widget _arena(_Scene scene, double t, bool reduce) => LayoutBuilder(
-    builder: (context, box) {
-      final w = box.maxWidth, h = box.maxHeight;
-      final logo = math.min(140.0, h * 0.2);
-      final c = Offset(w / 2, h * 0.45);
-      final nw = math.min(184.0, w * 0.48);
-      return Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (final (i, (who, text)) in scene.lines.indexed)
-            if (i < _spots.length)
-              _flying(
-                i,
-                who,
-                text,
-                t,
-                reduce,
-                Offset(math.min(_spots[i].dx * w, w - nw), _spots[i].dy * h),
-                c,
-                nw,
+  Widget _arena(_Scene scene, double t, double q, double fade, bool reduce) =>
+      LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth, h = box.maxHeight;
+          final logo = math.min(140.0, h * 0.2);
+          final c = Offset(w / 2, h * 0.45);
+          final nw = math.min(184.0, w * 0.48);
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (final (i, (who, text))
+                  in scene.lines.take(_cycle ? 3 : 5).indexed)
+                if (i < _spots.length)
+                  _flying(
+                    i,
+                    who,
+                    text,
+                    q,
+                    reduce,
+                    Offset(
+                      math.min(_spots[i].dx * w, w - nw),
+                      _spots[i].dy * h,
+                    ),
+                    c,
+                    nw,
+                    fade,
+                  ),
+              if (_stepStyle != 'P')
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: c.dy + logo / 2 + 4,
+                  child: Center(child: _pill(scene, q, reduce)),
+                ),
+              // Le logo par-dessus : les questions sortent de derrière lui.
+              Positioned.fromRect(
+                rect: Rect.fromCenter(center: c, width: logo, height: logo),
+                child: CustomPaint(
+                  painter: _LogoDrawPainter(reduce ? 2 : math.min(t, 1.6)),
+                ),
               ),
-          if (_stepStyle != 'P')
-            Positioned(
-              left: 0,
-              right: 0,
-              top: c.dy + logo / 2 + 4,
-              child: Center(child: _pill(scene, t, reduce)),
-            ),
-          // Le logo par-dessus : les questions sortent de derrière lui.
-          Positioned.fromRect(
-            rect: Rect.fromCenter(center: c, width: logo, height: logo),
-            child: CustomPaint(
-              painter: _LogoDrawPainter(reduce ? 2 : math.min(t, 1.6)),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       );
-    },
-  );
 
   /// Version discussion : le logo se dessine, monte en haut, et Maman et
   /// Papa échangent en bulles, comme dans une messagerie.
-  Widget _discussion(_Scene scene, double t, bool reduce) => LayoutBuilder(
+  Widget _discussion(
+    _Scene scene,
+    double t,
+    double q,
+    double fade,
+    bool reduce,
+  ) => LayoutBuilder(
     builder: (context, box) {
       final w = box.maxWidth, h = box.maxHeight;
       final big = math.min(150.0, h * 0.22);
@@ -1011,7 +1048,7 @@ class _LaunchViewState extends State<LaunchView>
               left: 0,
               right: 0,
               top: small + 10,
-              child: Center(child: _pill(scene, t, reduce)),
+              child: Center(child: _pill(scene, q, reduce)),
             ),
           Positioned(
             left: 0,
@@ -1019,8 +1056,9 @@ class _LaunchViewState extends State<LaunchView>
             top: small + 18 + pill,
             child: Column(
               children: [
-                for (final (i, (who, text)) in scene.lines.indexed)
-                  _bubble(i, who, text, t, reduce, w),
+                for (final (i, (who, text))
+                    in scene.lines.take(_cycle ? 3 : 5).indexed)
+                  _bubble(i, who, text, q, fade, reduce, w),
               ],
             ),
           ),
@@ -1034,18 +1072,19 @@ class _LaunchViewState extends State<LaunchView>
     _Who who,
     String text,
     double t,
+    double fade,
     bool reduce,
     double w,
   ) {
     final mum = who.left;
-    final local = t - (1.6 + i * 0.5);
+    final local = t - (1.6 + i * (_cycle ? 0.4 : 0.5));
     final k = reduce
         ? 1.0
         : local <= 0
         ? 0.0
         : Curves.easeOutCubic.transform((local / 0.35).clamp(0.0, 1.0));
     return Opacity(
-      opacity: k,
+      opacity: k * fade,
       child: Transform.translate(
         offset: Offset(0, 24 * (1 - k)),
         child: Align(
@@ -1155,6 +1194,7 @@ class _LaunchViewState extends State<LaunchView>
     Offset at,
     Offset c,
     double nw,
+    double fade,
   ) {
     final local = t - _start(i);
     final k = reduce
@@ -1171,7 +1211,7 @@ class _LaunchViewState extends State<LaunchView>
       top: at.dy,
       width: nw,
       child: Opacity(
-        opacity: k.clamp(0.0, 1.0),
+        opacity: k.clamp(0.0, 1.0) * fade,
         child: Transform.translate(
           offset: from,
           child: Transform.scale(
