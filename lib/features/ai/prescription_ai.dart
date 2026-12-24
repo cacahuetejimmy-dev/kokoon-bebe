@@ -73,7 +73,8 @@ class _MedsSheet extends StatefulWidget {
 class _MedsSheetState extends State<_MedsSheet> {
   late final _keep = {
     for (var i = 0; i < widget.meds.length; i++)
-      if (widget.meds[i].slots.isNotEmpty) i,
+      // Sans dose lue, le parent doit cocher lui-même après vérification.
+      if (widget.meds[i].slots.isNotEmpty && widget.meds[i].dose.isNotEmpty) i,
   };
 
   void _create() {
@@ -153,7 +154,9 @@ class _MedsSheetState extends State<_MedsSheet> {
                           children: [
                             TextSpan(
                               text: [
-                                m.dose,
+                                m.dose.isEmpty
+                                    ? 'dose non lue, voir l’ordonnance'
+                                    : m.dose,
                                 if (m.slots.isNotEmpty) m.slots.join(', '),
                                 m.days == null
                                     ? 'durée non lue'

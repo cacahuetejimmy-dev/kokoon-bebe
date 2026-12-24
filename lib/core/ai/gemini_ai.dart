@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:firebase_ai/firebase_ai.dart';
 
+import 'koko_guard.dart';
 import 'kokoon_ai.dart';
 
 /// Gemini via Firebase AI Logic (Gemini Developer API, utilisable en forfait
@@ -37,7 +38,9 @@ ${jsonEncode(questions)}
  "conclusion":"ce que le médecin conclut, avec ses mots"|null,
  "instructions":"consignes données (traitement, examens, prochain RDV)"|null,
  "summary":"résumé de la consultation en 5 lignes maximum"}
-N’invente rien : si une réponse ou une mesure n’est pas dite, mets null ou omets-la.''';
+N’invente rien : si une réponse ou une mesure n’est pas dite, mets null ou omets-la.
+Ne rapporte que ce que dit le médecin : une supposition des parents n’est ni une réponse ni une conclusion.
+N’ajoute aucun avis, cause ou conseil de ta part. Recopie une dose seulement si le médecin la dit clairement ; si elle est mal audible, écris « dose à vérifier sur l’ordonnance ».''';
     final r = await _model(json: true).generateContent([
       Content.multi([
         TextPart(prompt),
@@ -56,7 +59,8 @@ N’invente rien : si une réponse ou une mesure n’est pas dite, mets null ou 
 Lis cette ordonnance (photo, éventuellement manuscrite). Renvoie uniquement un objet JSON :
 {"medications":[{"name":"…","dose":"ex. 5 ml, 1 dose-poids","slots":["matin","midi","gouter","soir","coucher"],
 "days":nombre|null,"notes":"…"|null,"uncertain":["mots mal lus"]}]}
-Recopie fidèlement ce qui est écrit, sans rien ajouter. Mets dans "uncertain" chaque mot dont tu n’es pas sûr.''';
+Recopie fidèlement ce qui est écrit, sans rien ajouter. Mets dans "uncertain" chaque mot dont tu n’es pas sûr.
+Ne complète et ne corrige jamais une dose, même si elle te semble incomplète ou étonnante : si elle est absente ou illisible, mets "dose":"" et ajoute "dose" dans "uncertain". Même règle pour les moments de prise et la durée.''';
     final r = await _model(json: true).generateContent([
       Content.multi([const TextPart(prompt), InlineDataPart(mime, image)]),
     ]);
@@ -72,7 +76,11 @@ Recopie fidèlement ce qui est écrit, sans rien ajouter. Mets dans "uncertain" 
     final r = await _model(json: true, system: kokoonSafety).generateContent([
       Content.text('$journalSummaryPrompt\n\nNotes :\n$facts'),
     ]);
-    return AiJournalSummary.fromJson(parseJsonObject(r.text ?? ''));
+    final j = AiJournalSummary.fromJson(parseJsonObject(r.text ?? ''));
+    return AiJournalSummary(
+      summary: factsOnly(j.summary),
+      questions: j.questions,
+    );
   }
 
   @override
@@ -83,14 +91,12 @@ Recopie fidèlement ce qui est écrit, sans rien ajouter. Mets dans "uncertain" 
     required String name,
   }) async {
     final r =
-        await _model(
-          system:
-              '$kokoonSafety Tu t’appelles $name. Ton : $tone. Réponses courtes (5 lignes maximum).',
-        ).generateContent([
-          Content.text(
-            'Contexte de la famille :\n$context\n\nQuestion : $question',
-          ),
-        ]);
+        await _model(system: '$kokoRules\nTu t’appelles $name. Ton : $tone.')
+            .generateContent([
+              Content.text(
+                'Contexte de la famille :\n$context\n\nQuestion : $question',
+              ),
+            ]);
     return r.text?.trim() ?? '';
   }
 

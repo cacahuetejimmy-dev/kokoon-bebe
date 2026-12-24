@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/prefs.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import '../../core/ai/koko_guard.dart';
 import '../ai/consultation_ai.dart';
 import 'koko_avatar.dart';
 
@@ -11,44 +13,69 @@ import 'koko_avatar.dart';
 Future<void> openKokoChat(
   BuildContext context, {
   required String familyContext,
+  int? ageDays,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
   backgroundColor: KColors.cream,
-  builder: (_) => _KokoChat(familyContext: familyContext),
+  builder: (_) => _KokoChat(familyContext: familyContext, ageDays: ageDays),
 );
 
 class _KokoChat extends StatefulWidget {
-  const _KokoChat({required this.familyContext});
+  const _KokoChat({required this.familyContext, this.ageDays});
   final String familyContext;
+  final int? ageDays;
   @override
   State<_KokoChat> createState() => _KokoChatState();
 }
 
 class _KokoChatState extends State<_KokoChat> {
   final _c = TextEditingController();
-  final _msgs = <(bool, String)>[];
+  final _scroll = ScrollController();
+  final _msgs = <(bool, KokoReply)>[];
   bool _busy = false;
 
   @override
   void dispose() {
     _c.dispose();
+    _scroll.dispose();
     super.dispose();
   }
+
+  /// Montre la dernière réponse, et ses boutons d'appel.
+  void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_scroll.hasClients) {
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    }
+  });
 
   Future<void> _send([String? preset]) async {
     final s = SessionScope.of(context);
     final q = (preset ?? _c.text).trim();
-    if (q.isEmpty || _busy || s.ai == null) return;
+    if (q.isEmpty || _busy) return;
+    // Urgence évoquée : réponse immédiate de l'appli, sans attendre l'IA.
+    final urgent = urgentReply(q, ageDays: widget.ageDays);
+    if (urgent != null) {
+      _c.clear();
+      setState(
+        () => _msgs
+          ..add((true, KokoReply(q)))
+          ..add((false, urgent)),
+      );
+      _toEnd();
+      return;
+    }
+    if (s.ai == null) return;
     _c.clear();
     setState(() {
-      _msgs.add((true, q));
+      _msgs.add((true, KokoReply(q)));
       _busy = true;
     });
-    String answer;
+    _toEnd();
+    KokoReply answer;
     try {
-      answer = await s.ai!
+      final raw = await s.ai!
           .ask(
             q,
             context: widget.familyContext,
@@ -56,14 +83,22 @@ class _KokoChatState extends State<_KokoChat> {
             name: s.prefs.kokoName,
           )
           .timeout(const Duration(seconds: 40));
+      answer = checkAnswer(
+        raw,
+        prescribed: widget.familyContext
+            .split('\n')
+            .where((l) => l.startsWith('Traitements'))
+            .join('\n'),
+      );
     } catch (e) {
-      answer = aiErrorText(e);
+      answer = KokoReply(aiErrorText(e));
     }
     if (!mounted) return;
     setState(() {
       _msgs.add((false, answer));
       _busy = false;
     });
+    _toEnd();
   }
 
   @override
@@ -98,33 +133,42 @@ class _KokoChatState extends State<_KokoChat> {
               ),
             ),
             Expanded(
-              child: ListView(
+              child: SingleChildScrollView(
+                controller: _scroll,
                 padding: const EdgeInsets.all(16),
-                children: [
-                  _Bubble(
-                    mine: false,
-                    text:
-                        'Bonjour ! Je suis ${p.kokoName}. Je connais le dossier, les RDV, les traitements et la garde. Que puis-je faire pour vous ?',
-                  ),
-                  if (_msgs.isEmpty)
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final q in [
-                          'Quelles questions poser au prochain RDV ?',
-                          'Résume la semaine de mon bébé',
-                          'Que dois-je emporter au RDV ?',
-                          'Qui garde demain ?',
-                          'Quels traitements aujourd’hui ?',
-                        ])
-                          ActionChip(label: Text(q), onPressed: () => _send(q)),
-                      ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Bubble(
+                      mine: false,
+                      text:
+                          'Bonjour ! Je suis ${p.kokoName}. Je connais le dossier, les RDV, les traitements et la garde. Que puis-je faire pour vous ?',
                     ),
-                  for (final (mine, text) in _msgs)
-                    _Bubble(mine: mine, text: text),
-                  if (_busy) const _Typing(),
-                ],
+                    if (_msgs.isEmpty)
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final q in [
+                            'Quelles questions poser au prochain RDV ?',
+                            'Résume la semaine de mon bébé',
+                            'Que dois-je emporter au RDV ?',
+                            'Qui garde demain ?',
+                            'Quels traitements aujourd’hui ?',
+                          ])
+                            ActionChip(
+                              label: Text(q),
+                              onPressed: () => _send(q),
+                            ),
+                        ],
+                      ),
+                    for (final (mine, r) in _msgs) ...[
+                      _Bubble(mine: mine, text: r.text),
+                      if (r.lines.isNotEmpty) _CallButtons(r.lines),
+                    ],
+                    if (_busy) const _Typing(),
+                  ],
+                ),
               ),
             ),
             Padding(
@@ -154,6 +198,34 @@ class _KokoChatState extends State<_KokoChat> {
       ),
     );
   }
+}
+
+/// Numéros à appeler d'un geste, sous la réponse.
+class _CallButtons extends StatelessWidget {
+  const _CallButtons(this.lines);
+  final List<HelpLine> lines;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 36, bottom: 12),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final l in lines)
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: l == lines.first ? KColors.alert : KColors.card,
+              foregroundColor: l == lines.first ? Colors.white : KColors.ink,
+              minimumSize: const Size(0, 48),
+            ),
+            onPressed: () => launchUrl(Uri.parse(l.uri)),
+            icon: Icon(l.uri.startsWith('sms') ? Icons.sms : Icons.call),
+            label: Text(l.label),
+          ),
+      ],
+    ),
+  );
 }
 
 class _Bubble extends StatelessWidget {

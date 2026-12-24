@@ -214,8 +214,14 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
         'D’où viennent ses conseils sur bébé ?',
         'Uniquement de sources officielles françaises, citées à chaque fois '
             '(sante.fr, service-public.gouv.fr, ministère de la Santé, '
-            'ANSM). Koko ne fait jamais de diagnostic : en cas de doute, '
+            'ANSM, Anses). Koko ne fait jamais de diagnostic : en cas de doute, '
             'appelez le pédiatre ou le 15.',
+      ),
+      HelpEntry(
+        'Koko peut-il me donner une dose ou un avis médical ?',
+        'Non, même si on insiste. Il vous aide à noter ce qui sera utile au '
+            'pédiatre et à préparer la question. S’il repère une urgence dans '
+            'votre message, il affiche tout de suite le numéro à appeler.',
       ),
     ],
   ),
