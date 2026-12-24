@@ -17,21 +17,11 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('AVANT LE RDV'), findsOneWidget);
     expect(find.textContaining('patch du vaccin'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 3500));
+    expect(find.textContaining('carnet de santé'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 4500));
     expect(find.text('LE JOUR DU RDV'), findsOneWidget);
     await tester.tap(find.text('Commencer'));
     expect(done, isTrue);
-  });
-
-  testWidgets('ouverture : un geste la passe', (tester) async {
-    var done = 0;
-    await tester.pumpWidget(
-      MaterialApp(home: SplashView(onDone: () => done++)),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Kokoon Bébé'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    expect(done, 1);
   });
 
   testWidgets('à chaque ouverture : un toucher passe au menu', (tester) async {
@@ -83,8 +73,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1200));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('AVANT LE RDV'), findsOneWidget);
-    // Environ 6 secondes en tout, puis le menu.
-    await tester.pump(const Duration(milliseconds: 3500));
+    // Le logo, un moment, puis le menu : 7,5 secondes en tout.
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(find.text('MENU'), findsOneWidget);
     final p = await SharedPreferences.getInstance();

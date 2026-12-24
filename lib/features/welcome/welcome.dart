@@ -9,8 +9,8 @@ import '../../app/theme.dart';
 /// Présentation jouée à chaque ouverture (réglable dans Réglages > Apparence).
 const introAtLaunchKey = 'welcome:introAtLaunch';
 
-/// À chaque ouverture : logo animé, puis la présentation en post-it, puis
-/// l'app. Un toucher sur l'écran passe directement au menu.
+/// À chaque ouverture, une seule page : le logo se dessine, bat, monte en
+/// haut, et les post-it arrivent. Un toucher passe directement au menu.
 class WelcomeGate extends StatefulWidget {
   const WelcomeGate({super.key, required this.child});
   final Widget child;
@@ -18,28 +18,30 @@ class WelcomeGate extends StatefulWidget {
   State<WelcomeGate> createState() => _WelcomeGateState();
 }
 
-enum _Step { splash, intro, app }
+enum _Step { loading, intro, app }
 
 class _WelcomeGateState extends State<WelcomeGate> {
-  _Step _step = _Step.splash;
-  SharedPreferences? _prefs;
-
-  @override
-  void initState() {
-    super.initState();
-    SharedPreferences.getInstance().then((p) => _prefs = p);
-  }
+  _Step _step = _Step.loading;
 
   /// Moment montré à cette ouverture (null : toute la présentation).
   int? _scene;
 
-  void _afterSplash() {
-    if (!mounted || _step != _Step.splash) return;
-    final p = _prefs;
+  static const _seenAllKey = 'intro_seen_all';
+  static const _nextSceneKey = 'intro_next_scene';
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then(_ready, onError: (_) => _ready(null));
+  }
+
+  void _ready(SharedPreferences? p) {
+    if (!mounted || _step != _Step.loading) return;
     final intro = p?.getBool(introAtLaunchKey) ?? true;
     if (intro && p != null) {
       // 1re ouverture : les 5 moments. Ensuite, un seul moment par
-      // ouverture, à tour de rôle : la présentation reste, en 5 secondes.
+      // ouverture, à tour de rôle : la présentation reste, en quelques
+      // secondes.
       if (p.getBool(_seenAllKey) ?? false) {
         final next = p.getInt(_nextSceneKey) ?? 0;
         _scene = next % _scenes.length;
@@ -51,9 +53,6 @@ class _WelcomeGateState extends State<WelcomeGate> {
     setState(() => _step = intro ? _Step.intro : _Step.app);
   }
 
-  static const _seenAllKey = 'intro_seen_all';
-  static const _nextSceneKey = 'intro_next_scene';
-
   void _toApp() {
     if (mounted) setState(() => _step = _Step.app);
   }
@@ -64,24 +63,19 @@ class _WelcomeGateState extends State<WelcomeGate> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: kokoonTheme(),
-      home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 450),
-        child: _step == _Step.splash
-            ? SplashView(
-                key: const ValueKey('splash'),
-                onDone: _afterSplash,
-                onSkip: _toApp,
-              )
-            : IntroView(
-                key: const ValueKey('intro'),
-                onDone: _toApp,
-                tapToSkip: true,
-                onlyScene: _scene,
-              ),
-      ),
+      home: _step == _Step.loading
+          ? const ColoredBox(color: _paper)
+          : IntroView(
+              onDone: _toApp,
+              tapToSkip: true,
+              onlyScene: _scene,
+              drawLogo: true,
+            ),
     );
   }
 }
+
+const _paper = Color(0xFFF5F8FB);
 
 /// Logo Kokoon (icône de l'appli) : stéthoscope en forme de cœur, sur sa
 /// tuile crème. Le même dessin que l'icône du téléphone.
@@ -114,170 +108,6 @@ class KokoonLogo extends StatelessWidget {
   }
 }
 
-/// Écran d'ouverture : le logo, des ondes douces, le nom qui monte.
-class SplashView extends StatefulWidget {
-  const SplashView({super.key, required this.onDone, this.onSkip});
-  final VoidCallback onDone;
-
-  /// Toucher l'écran : directement au menu (sinon [onDone]).
-  final VoidCallback? onSkip;
-  @override
-  State<SplashView> createState() => _SplashViewState();
-}
-
-class _SplashViewState extends State<SplashView>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _c.forward().whenComplete(widget.onDone);
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reduce = MediaQuery.of(context).disableAnimations;
-    return Scaffold(
-      backgroundColor: KColors.hero,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          _c.stop();
-          (widget.onSkip ?? widget.onDone)();
-        },
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final t = reduce ? 1.0 : _c.value;
-            final up = Curves.easeOut.transform(
-              ((t - 0.25) / 0.35).clamp(0, 1),
-            );
-            return Stack(
-              alignment: Alignment.center,
-              fit: StackFit.expand,
-              children: [
-                if (!reduce)
-                  for (var i = 0; i < 3; i++)
-                    Builder(
-                      builder: (_) {
-                        final r = ((t * 1.6 - i * 0.33) % 1 + 1) % 1;
-                        return Center(
-                          child: Transform.translate(
-                            offset: const Offset(0, -78),
-                            child: Transform.scale(
-                              scale: 0.6 + r * 1.8,
-                              child: Container(
-                                width: 120,
-                                height: 120,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: const Color(0xFF7FD1C7)
-                                        .withValues(alpha: 0.6 * (1 - r)),
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Transform.scale(
-                      scale:
-                          0.85 +
-                          0.15 *
-                              Curves.easeOutBack.transform(
-                                (t / 0.3).clamp(0, 1),
-                              ),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(23),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 24,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: const KokoonLogo(size: 104),
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    Opacity(
-                      opacity: up,
-                      child: Transform.translate(
-                        offset: Offset(0, 14 * (1 - up)),
-                        child: const Column(
-                          children: [
-                            Text(
-                              'Kokoon Bébé',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                color: Colors.white,
-                                fontSize: 32,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            SizedBox(height: 10),
-                            SizedBox(
-                              width: 270,
-                              child: Text(
-                                'Rendez-vous, carnet de santé et ordonnances de vos enfants, réunis.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  color: Color(0xFFC9D6E4),
-                                  fontSize: 16,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Positioned(
-                  bottom: 50,
-                  left: 0,
-                  right: 0,
-                  child: Text(
-                    textAlign: TextAlign.center,
-                    'VOTRE FAMILLE, VOS DONNÉES',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      color: Color(0xFFC9D6E4),
-                      fontSize: 12,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
 class _Scene {
   const _Scene(this.title, this.lines, this.answer);
   final String title;
@@ -292,6 +122,8 @@ const _scenes = [
       (true, 'Le RDV du 4e mois, c’est samedi. Tu as des questions ?'),
       (false, 'Plein ! Mais je ne m’en souviens plus…'),
       (true, 'Le patch du vaccin, on le pose quand ?'),
+      (false, 'On prend le carnet de santé ?'),
+      (true, 'Et ses nuits agitées, on en parle ?'),
     ],
     'Vos questions sont notées au fil de l’eau, et la veille je rappelle le patch, le vaccin au frigo et le carnet.',
   ),
@@ -301,6 +133,8 @@ const _scenes = [
       (false, 'Je travaille samedi, je ne pourrai pas venir.'),
       (true, 'Je vais oublier la moitié de ce qu’il dit…'),
       (false, 'Tu me diras ce qu’il pense de ses nuits ?'),
+      (true, 'Il parle vite, je n’ai pas le temps de noter.'),
+      (false, 'Demande-lui pour la crèche !'),
     ],
     'Les questions défilent au cabinet, la consultation est enregistrée avec l’accord du médecin, Papa suit en direct.',
   ),
@@ -310,6 +144,8 @@ const _scenes = [
       (true, 'Le sirop, c’était 2 ou 3 fois par jour ?'),
       (false, 'Et celui de midi, c’est la nounou ?'),
       (true, 'L’ordonnance est quelque part dans mon sac…'),
+      (false, 'On revient dans combien de temps ?'),
+      (true, 'Je dois tout réexpliquer à la nounou…'),
     ],
     'Compte-rendu à valider, ordonnance photographiée, prises réparties : une prise cochée l’est pour tout le monde.',
   ),
@@ -319,6 +155,8 @@ const _scenes = [
       (false, 'Il a assez grossi ce mois-ci, tu crois ?'),
       (true, 'Trois réveils par nuit… c’est normal ?'),
       (false, 'La diversification, on commence quand ?'),
+      (true, 'Il tient assis, c’est quand d’habitude ?'),
+      (false, 'Le prochain vaccin, c’est quand ?'),
     ],
     'La courbe se met à jour à chaque pesée, et je garde ces questions pour le pédiatre au prochain RDV.',
   ),
@@ -328,6 +166,8 @@ const _scenes = [
       (true, '38,5 °C… il est tout chaud.'),
       (false, 'On appelle qui à 23 h ? Le 15 ?'),
       (true, 'C’est quoi déjà, son poids exact ?'),
+      (false, 'Il a eu son traitement ce matin ?'),
+      (true, 'Où est sa carte Vitale ?'),
     ],
     'Je ne donne pas d’avis médical : SOS appelle le 15 en un geste, avec sa fiche à lire (âge, poids, allergies).',
   ),
@@ -335,7 +175,10 @@ const _scenes = [
 
 /// Durée d'un moment à l'écran. La chorégraphie est écrite sur 7 s et
 /// jouée en accéléré pour rester dynamique.
-const _sceneSeconds = 5.0;
+const _sceneSeconds = 6.0;
+
+/// Le logo se dessine pendant ce temps, avant le premier moment.
+const _logoSeconds = 1.5;
 const _choreoSeconds = 7.0;
 
 /// Présentation : les questions des parents en post-it qui arrivent à gauche
@@ -346,8 +189,12 @@ class IntroView extends StatefulWidget {
     required this.onDone,
     this.tapToSkip = false,
     this.onlyScene,
+    this.drawLogo = false,
   });
   final VoidCallback onDone;
+
+  /// À l'ouverture : le logo se dessine au centre puis monte dans l'en-tête.
+  final bool drawLogo;
 
   /// Ne joue que ce moment (ouvertures suivantes), sinon les cinq.
   final int? onlyScene;
@@ -364,12 +211,15 @@ class _IntroViewState extends State<IntroView>
     vsync: this,
     duration: Duration(
       milliseconds:
-          ((widget.onlyScene == null ? _scenes.length : 1) *
-                  _sceneSeconds *
+          (((widget.onlyScene == null ? _scenes.length : 1) * _sceneSeconds +
+                      _lead) *
                   1000)
               .round(),
     ),
   );
+
+  double get _lead => widget.drawLogo ? _logoSeconds : 0;
+  final _headerLogo = GlobalKey();
 
   @override
   void initState() {
@@ -404,12 +254,19 @@ class _IntroViewState extends State<IntroView>
             builder: (context, _) {
               final only = widget.onlyScene;
               final count = only == null ? _scenes.length : 1;
-              final total = count * _sceneSeconds;
-              final now = reduce ? _sceneSeconds / 2 : _c.value * total;
+              final total = count * _sceneSeconds + _lead;
+              final elapsed = reduce
+                  ? _lead + _sceneSeconds / 2
+                  : _c.value * total;
+              final now = math.max(0.0, elapsed - _lead);
+              // Pendant que le logo se dessine, le reste de la page attend.
+              final page = widget.drawLogo && !reduce
+                  ? ((elapsed - 1.45) / 0.4).clamp(0.0, 1.0)
+                  : 1.0;
               final k = (now ~/ _sceneSeconds).clamp(0, count - 1);
               final si = only ?? k;
               final local = now - k * _sceneSeconds;
-              return CustomPaint(
+              final content = CustomPaint(
                 painter: _DotsPainter(),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(22, 10, 22, 18),
@@ -418,7 +275,13 @@ class _IntroViewState extends State<IntroView>
                     children: [
                       Row(
                         children: [
-                          const KokoonLogo(size: 32),
+                          Opacity(
+                            opacity:
+                                widget.drawLogo && !reduce && elapsed < 1.85
+                                ? 0
+                                : 1,
+                            child: KokoonLogo(key: _headerLogo, size: 32),
+                          ),
                           const SizedBox(width: 10),
                           const Expanded(
                             child: Text('Kokoon Bébé', style: _brand),
@@ -513,9 +376,44 @@ class _IntroViewState extends State<IntroView>
                   ),
                 ),
               );
+              if (!widget.drawLogo || reduce) return content;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Opacity(opacity: page, child: content),
+                  if (elapsed < 1.9) _drawnLogo(context, elapsed),
+                ],
+              );
             },
           ),
         ),
+      ),
+    );
+  }
+
+  /// Le logo se dessine (cœur, tube, pavillon), bat une fois, puis monte
+  /// à sa place dans l'en-tête.
+  Widget _drawnLogo(BuildContext context, double t) {
+    final size = MediaQuery.sizeOf(context);
+    final pad = MediaQuery.paddingOf(context);
+    const big = 200.0;
+    final start = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height * 0.42 - pad.top),
+      width: big,
+      height: big,
+    );
+    final box = _headerLogo.currentContext?.findRenderObject();
+    final end = box is RenderBox && box.hasSize
+        ? (box.localToGlobal(Offset.zero) - Offset(0, pad.top)) & box.size
+        : Rect.fromLTWH(22, 18, 32, 32);
+    final move = Curves.easeInOutCubic.transform(
+      ((t - 1.45) / 0.4).clamp(0.0, 1.0),
+    );
+    final r = Rect.lerp(start, end, move)!;
+    return Positioned.fromRect(
+      rect: r,
+      child: IgnorePointer(
+        child: CustomPaint(painter: _LogoDrawPainter(t, tile: move)),
       ),
     );
   }
@@ -524,10 +422,10 @@ class _IntroViewState extends State<IntroView>
     double fadeIn(double start) => ((t - start) / 0.35).clamp(0, 1);
     return LayoutBuilder(
       builder: (context, box) {
+        final n = s.lines.length;
+        final last = math.max(44.0, box.maxHeight * 0.55);
         final noteTop = [
-          44.0,
-          44.0 + box.maxHeight * 0.22,
-          44.0 + box.maxHeight * 0.44,
+          for (var i = 0; i < n; i++) 40 + (last - 40) * i / math.max(1, n - 1),
         ];
         return Stack(
           clipBehavior: Clip.none,
@@ -576,9 +474,13 @@ class _IntroViewState extends State<IntroView>
     double width,
     bool reduce,
   ) {
-    final start = i * 0.75;
+    final start = i * 0.45;
     final side = mum ? 1.0 : -1.0;
-    final rot = (mum ? [-4.0, -2.0, -5.0] : [3.0, 5.0, 2.0])[i] * math.pi / 180;
+    final rot =
+        (mum ? [-4.0, -2.0, -5.0, -3.0, -1.5] : [3.0, 5.0, 2.0, 4.0, 1.5])[i %
+            5] *
+        math.pi /
+        180;
     var opacity = 1.0, dx = 0.0, dy = 0.0, scale = 1.0, angle = rot;
     if (!reduce) {
       final local = t - start;
@@ -590,15 +492,18 @@ class _IntroViewState extends State<IntroView>
         dx = -side * 90 * (1 - k);
         scale = 0.5 + 0.5 * k;
         angle = rot * k;
-      } else if (local > 4.2) {
-        final k = Curves.easeIn.transform(((local - 4.2) / 0.9).clamp(0, 1));
+      } else if (t > 5.2 + i * 0.08) {
+        final k = Curves.easeIn.transform(
+          ((t - 5.2 - i * 0.08) / 0.9).clamp(0, 1),
+        );
         opacity = 1 - k;
         dx = -side * 150 * k;
         dy = -140 * k;
         angle = rot * (1 + 5 * k);
       }
     }
-    final w = math.min(236.0, width * 0.68);
+    // Maman à gauche, Papa à droite, sans se cacher l’un l’autre.
+    final w = math.min(210.0, width * 0.495);
     return Positioned(
       top: top,
       left: mum ? 0 : null,
@@ -616,7 +521,7 @@ class _IntroViewState extends State<IntroView>
                 clipBehavior: Clip.none,
                 children: [
                   Container(
-                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
                     decoration: BoxDecoration(
                       color: mum
                           ? const Color(0xFFFFE98A)
@@ -655,7 +560,7 @@ class _IntroViewState extends State<IntroView>
                           text,
                           style: const TextStyle(
                             fontFamily: 'Caveat',
-                            fontSize: 24,
+                            fontSize: 21,
                             fontWeight: FontWeight.w700,
                             height: 1.12,
                             color: Color(0xFF0F2540),
@@ -688,15 +593,15 @@ class _IntroViewState extends State<IntroView>
   Widget _kokoon(String answer, double t, bool reduce) {
     var opacity = 1.0, dy = 0.0;
     if (!reduce) {
-      final local = t - 2.4;
+      final local = t - 2.5;
       if (local < 0) {
         opacity = 0;
       } else if (local < 0.5) {
         final k = Curves.easeOutBack.transform(local / 0.5);
         opacity = (local / 0.3).clamp(0, 1);
         dy = 40 * (1 - k);
-      } else if (local > 3.85) {
-        final k = ((local - 3.85) / 0.7).clamp(0.0, 1.0);
+      } else if (local > 3.75) {
+        final k = ((local - 3.75) / 0.6).clamp(0.0, 1.0);
         opacity = 1 - k;
         dy = -30 * k;
       }
@@ -765,6 +670,86 @@ const _brand = TextStyle(
   fontWeight: FontWeight.w700,
   color: Color(0xFF0F2540),
 );
+
+/// Le logo qui se dessine, en secondes depuis l'ouverture ([t]).
+class _LogoDrawPainter extends CustomPainter {
+  _LogoDrawPainter(this.t, {this.tile = 0});
+  final double t;
+
+  /// Apparition de la tuile crème (0 à 1) quand le logo arrive en haut.
+  final double tile;
+
+  static final _halves = [
+    Path()
+      ..moveTo(190, 152)
+      ..cubicTo(156, 122, 110, 146, 110, 194)
+      ..cubicTo(110, 242, 160, 274, 208, 312),
+    Path()
+      ..moveTo(226, 152)
+      ..cubicTo(260, 122, 306, 146, 306, 194)
+      ..cubicTo(306, 242, 256, 274, 208, 312),
+  ];
+  static final _tube = Path()
+    ..moveTo(208, 312)
+    ..lineTo(208, 336)
+    ..cubicTo(208, 414, 354, 414, 354, 336)
+    ..lineTo(354, 318);
+
+  static Path _part(Path p, double k) {
+    final out = Path();
+    for (final m in p.computeMetrics()) {
+      out.addPath(m.extractPath(0, m.length * k), Offset.zero);
+    }
+    return out;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 512);
+    if (tile > 0) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(0, 0, 512, 512),
+          const Radius.circular(112),
+        ),
+        Paint()..color = const Color(0xFFFDFBF7).withValues(alpha: tile),
+      );
+    }
+    // Un battement de cœur une fois dessiné.
+    final beat = t < 1.1 || t > 1.45
+        ? 1.0
+        : 1 + 0.12 * math.sin((t - 1.1) / 0.35 * math.pi);
+    canvas.translate(247, 266);
+    canvas.scale(beat);
+    canvas.translate(-247, -266);
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 27
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFF4A6638);
+    final heart = Curves.easeOut.transform((t / 0.55).clamp(0.0, 1.0));
+    for (final h in _halves) {
+      if (heart > 0) canvas.drawPath(_part(h, heart), stroke);
+    }
+    final tube = Curves.easeOut.transform(((t - 0.5) / 0.35).clamp(0.0, 1.0));
+    if (tube > 0) canvas.drawPath(_part(_tube, tube), stroke);
+    final bell = Curves.elasticOut.transform(((t - 0.8) / 0.4).clamp(0.0, 1.0));
+    if (bell > 0) {
+      canvas.drawCircle(
+        const Offset(354, 280),
+        30 * bell,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 26 * bell
+          ..color = const Color(0xFFB4533C),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LogoDrawPainter old) => old.t != t || old.tile != tile;
+}
 
 class _DotsPainter extends CustomPainter {
   @override
