@@ -80,4 +80,31 @@ void main() {
     final p = await SharedPreferences.getInstance();
     expect(p.getInt('intro_next_scene'), 1);
   });
+
+  testWidgets('logo posé au-dessus de la frise, barre d\'état comprise', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    // Proportions d'un Android 1080 x 2404, avec barre d'état et de geste.
+    tester.view.physicalSize = const Size(1080, 2404);
+    tester.view.devicePixelRatio = 2.625;
+    tester.view.padding = const FakeViewPadding(top: 126, bottom: 63);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const WelcomeGate(
+        child: MaterialApp(home: Scaffold(body: Text('MENU'))),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 2));
+    final logo = find.byWidgetPredicate(
+      (w) =>
+          w is CustomPaint &&
+          w.painter.runtimeType.toString() == '_LogoDrawPainter',
+    );
+    final r = tester.getRect(logo);
+    final frise = tester.getRect(find.text('Avant le RDV'));
+    expect(r.bottom, lessThanOrEqualTo(frise.top));
+    expect(r.top, greaterThanOrEqualTo(126 / 2.625));
+  });
 }

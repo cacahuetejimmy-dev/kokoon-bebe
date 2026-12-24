@@ -26,7 +26,6 @@ class _WelcomeGateState extends State<WelcomeGate> {
   /// Moment montré à cette ouverture (null : toute la présentation).
   int? _scene;
 
-  static const _seenAllKey = 'intro_seen_all';
   static const _nextSceneKey = 'intro_next_scene';
 
   @override
@@ -39,16 +38,11 @@ class _WelcomeGateState extends State<WelcomeGate> {
     if (!mounted || _step != _Step.loading) return;
     final intro = p?.getBool(introAtLaunchKey) ?? true;
     if (intro && p != null) {
-      // 1re ouverture : les 3 moments. Ensuite, un seul moment par
-      // ouverture, à tour de rôle : la présentation reste, en quelques
-      // secondes.
-      if (p.getBool(_seenAllKey) ?? false) {
-        final next = p.getInt(_nextSceneKey) ?? 0;
-        _scene = next % _shownScenes.length;
-        p.setInt(_nextSceneKey, next + 1);
-      } else {
-        p.setBool(_seenAllKey, true);
-      }
+      // Une seule étape par ouverture (Avant, Pendant ou Après le RDV),
+      // à tour de rôle : courte, comme le veut Elodie.
+      final next = p.getInt(_nextSceneKey) ?? 0;
+      _scene = next % _shownScenes.length;
+      p.setInt(_nextSceneKey, next + 1);
     }
     setState(() => _step = intro ? _Step.intro : _Step.app);
   }
@@ -192,13 +186,15 @@ class _IntroViewState extends State<IntroView>
     vsync: this,
     duration: Duration(
       milliseconds:
-          (((widget.onlyScene == null ? _shownScenes.length : 1) *
-                          _sceneSeconds +
+          (((widget.onlyScene == null ? _shownScenes.length : 1) * _sec +
                       _lead) *
                   1000)
               .round(),
     ),
   );
+
+  /// À l'ouverture, une étape courte ; dans les Réglages, le rythme normal.
+  double get _sec => widget.drawLogo ? 4.0 : _sceneSeconds;
 
   double get _lead => widget.drawLogo ? _logoSeconds : 0;
 
@@ -235,112 +231,108 @@ class _IntroViewState extends State<IntroView>
             builder: (context, _) {
               final only = widget.onlyScene;
               final count = only == null ? _shownScenes.length : 1;
-              final total = count * _sceneSeconds + _lead;
-              final elapsed = reduce
-                  ? _lead + _sceneSeconds / 2
-                  : _c.value * total;
+              final total = count * _sec + _lead;
+              final elapsed = reduce ? _lead + _sec / 2 : _c.value * total;
               final now = math.max(0.0, elapsed - _lead);
               // L'en-tête et le bas apparaissent pendant que le logo monte.
               final page = widget.drawLogo && !reduce
                   ? ((elapsed - 1.2) / 0.35).clamp(0.0, 1.0)
                   : 1.0;
-              final k = (now ~/ _sceneSeconds).clamp(0, count - 1);
+              final k = (now ~/ _sec).clamp(0, count - 1);
               final si = only ?? k;
               // À l'ouverture, les post-it sortent de derrière le logo.
               final burst = widget.drawLogo && !reduce;
 
-              final local = now - k * _sceneSeconds;
-              final content = CustomPaint(
-                painter: _DotsPainter(),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 10, 22, 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          if (!widget.drawLogo) ...[
-                            const KokoonLogo(size: 32),
-                            const SizedBox(width: 10),
-                            const Expanded(
-                              child: Text('Kokoon Bébé', style: _brand),
-                            ),
-                          ] else
-                            const Spacer(),
-                          TextButton(
-                            onPressed: widget.onDone,
-                            child: const Text(
-                              'Passer',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                color: Color(0xFF0B5C59),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+              final local = now - k * _sec;
+              final content = Padding(
+                padding: const EdgeInsets.fromLTRB(22, 10, 22, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        if (!widget.drawLogo) ...[
+                          const KokoonLogo(size: 32),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text('Kokoon Bébé', style: _brand),
                           ),
-                        ],
-                      ),
-                      if (widget.drawLogo) ...[
-                        SizedBox(key: _slot, height: _small),
-                        const SizedBox(height: 10),
-                        SizedBox(height: 40, child: _moment(si, page)),
-                      ],
-                      const SizedBox(height: 8),
-                      Expanded(
-                        key: _stageKey,
-                        child: _stage(
-                          _shownScenes[si],
-                          local * _choreoSeconds / _sceneSeconds,
-                          reduce,
-                          burst ? _burstOrigin(context) : null,
-                        ),
-                      ),
-                      if (widget.tapToSkip)
-                        Opacity(
-                          opacity: page,
-                          child: const Padding(
-                            padding: EdgeInsets.only(bottom: 4),
-                            child: Text(
-                              'Touchez l’écran pour passer',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF0B5C59),
-                              ),
-                            ),
-                          ),
-                        ),
-                      Opacity(
-                        opacity: page,
-                        child: const Text(
-                          'Kokoon organise et vous oriente, sans remplacer votre pédiatre. Urgence : 15.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11.5,
-                            color: Color(0xFF4B5D73),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Opacity(
-                        opacity: page,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF12355B),
-                          ),
+                        ] else
+                          const Spacer(),
+                        TextButton(
                           onPressed: widget.onDone,
-                          child: const Text('Commencer'),
+                          child: const Text(
+                            'Passer',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: Color(0xFF0B5C59),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (widget.drawLogo) ...[
+                      SizedBox(key: _slot, height: _small),
+                      const SizedBox(height: 10),
+                      SizedBox(height: 40, child: _moment(si, page)),
+                    ],
+                    const SizedBox(height: 8),
+                    Expanded(
+                      key: _stageKey,
+                      child: _stage(
+                        _shownScenes[si],
+                        local * _choreoSeconds / _sec,
+                        reduce,
+                        burst ? _burstOrigin(context) : null,
+                      ),
+                    ),
+                    if (widget.tapToSkip)
+                      Opacity(
+                        opacity: page,
+                        child: const Padding(
+                          padding: EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            'Touchez l’écran pour passer',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0B5C59),
+                            ),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    Opacity(
+                      opacity: page,
+                      child: const Text(
+                        'Kokoon organise et vous oriente, sans remplacer votre pédiatre. Urgence : 15.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11.5,
+                          color: Color(0xFF4B5D73),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Opacity(
+                      opacity: page,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF12355B),
+                        ),
+                        onPressed: widget.onDone,
+                        child: const Text('Commencer'),
+                      ),
+                    ),
+                  ],
                 ),
               );
               if (!widget.drawLogo || reduce) return content;
               return Stack(
+                key: _root,
                 fit: StackFit.expand,
                 children: [
                   content,
@@ -359,11 +351,26 @@ class _IntroViewState extends State<IntroView>
   /// à sa place dans l'en-tête.
   static const _big = 200.0;
 
-  /// Centre du logo dessiné, dans la zone sûre de l'écran.
+  /// Repère commun : la page entière qui porte le logo dessiné.
+  final _root = GlobalKey();
+
+  RenderBox? get _rootBox {
+    final b = _root.currentContext?.findRenderObject();
+    return b is RenderBox && b.hasSize ? b : null;
+  }
+
+  /// Position d'un élément de la page dans ce repère.
+  Rect? _rectIn(GlobalKey key) {
+    final root = _rootBox;
+    final b = key.currentContext?.findRenderObject();
+    if (root == null || b is! RenderBox || !b.hasSize) return null;
+    return b.localToGlobal(Offset.zero, ancestor: root) & b.size;
+  }
+
+  /// Centre du logo pendant qu'il se dessine.
   Offset _logoCenter(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final pad = MediaQuery.paddingOf(context);
-    return Offset(size.width / 2, size.height * 0.42 - pad.top);
+    final size = _rootBox?.size ?? MediaQuery.sizeOf(context);
+    return Offset(size.width / 2, size.height * 0.4);
   }
 
   final _stageKey = GlobalKey();
@@ -372,12 +379,10 @@ class _IntroViewState extends State<IntroView>
 
   /// Place du logo une fois posé : en haut, au centre.
   Rect _slotRect(BuildContext context) {
-    final box = _slot.currentContext?.findRenderObject();
-    final pad = MediaQuery.paddingOf(context);
-    if (box is RenderBox && box.hasSize) {
-      final o = box.localToGlobal(Offset.zero) - Offset(0, pad.top);
+    final slot = _rectIn(_slot);
+    if (slot != null) {
       return Rect.fromCenter(
-        center: o + box.size.center(Offset.zero),
+        center: slot.center,
         width: _small,
         height: _small,
       );
@@ -437,11 +442,9 @@ class _IntroViewState extends State<IntroView>
 
   /// Point d'où sortent les post-it (le logo), dans la zone des post-it.
   Offset? _burstOrigin(BuildContext context) {
-    final box = _stageKey.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return null;
-    final pad = MediaQuery.paddingOf(context);
-    return _slotRect(context).center -
-        (box.localToGlobal(Offset.zero) - Offset(0, pad.top));
+    final stage = _rectIn(_stageKey);
+    if (stage == null) return null;
+    return _slotRect(context).center - stage.topLeft;
   }
 
   Widget _drawnLogo(BuildContext context, double t) {
@@ -476,7 +479,8 @@ class _IntroViewState extends State<IntroView>
           children: [
             for (final (i, (mum, text)) in s.lines.indexed)
               _note(i, mum, text, t, noteTop[i], box.maxWidth, reduce, origin),
-            _kokoon(s, t, reduce),
+            // À l'ouverture : l'étape et ses questions, sans la réponse.
+            if (!widget.drawLogo) _kokoon(s, t, reduce),
           ],
         );
       },
@@ -522,7 +526,7 @@ class _IntroViewState extends State<IntroView>
           scale = 0.5 + 0.5 * k;
         }
         angle = rot * k;
-      } else if (t > 5.2 + i * 0.08) {
+      } else if (!widget.drawLogo && t > 5.2 + i * 0.08) {
         final k = Curves.easeIn.transform(
           ((t - 5.2 - i * 0.08) / 0.9).clamp(0, 1),
         );
@@ -765,19 +769,4 @@ class _LogoDrawPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LogoDrawPainter old) => old.t != t;
-}
-
-class _DotsPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = const Color(0xFFD5DEE8);
-    for (var y = 11.0; y < size.height; y += 22) {
-      for (var x = 11.0; x < size.width; x += 22) {
-        canvas.drawCircle(Offset(x, y), 1.2, p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DotsPainter old) => false;
 }
