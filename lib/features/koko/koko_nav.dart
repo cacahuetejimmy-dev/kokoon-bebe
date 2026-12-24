@@ -9,6 +9,7 @@ import '../consultation/report_screen.dart';
 import '../dossier/dossier_screen.dart';
 import '../evidence/evidence_viewer.dart';
 import '../help/help_screen.dart';
+import '../journal/dictation_panel.dart';
 import '../journal/prep_summary_screen.dart';
 import '../settings/settings_screen.dart';
 import '../treatments/treatments_screen.dart';
@@ -81,7 +82,7 @@ class KokoNav extends NavigatorObserver {
     }
     return switch (w) {
       AppointmentScreen() => 'rdv',
-      ConsultationScreen() || DemoHost() => 'hidden',
+      ConsultationScreen() || DictationScreen() || DemoHost() => 'hidden',
       PrepSummaryScreen() => 'synthese',
       ReportScreen() => 'compte-rendu',
       EvidenceViewer() => 'preuve',

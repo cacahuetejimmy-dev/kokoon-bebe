@@ -5,26 +5,46 @@ import '../../app/prefs.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/ai/koko_guard.dart';
+import '../../core/models/child.dart';
+import '../agenda/agenda_logic.dart';
 import '../ai/consultation_ai.dart';
+import '../consultation/report_screen.dart';
+import '../journal/journal_digest.dart';
+import '../questions/add_question_sheet.dart';
 import 'koko_avatar.dart';
+import 'report_search.dart';
 
 /// Discussion avec l'assistant (Gemini). Organisation et repères, jamais de
 /// diagnostic : il renvoie vers le pédiatre ou le 15.
 Future<void> openKokoChat(
   BuildContext context, {
   required String familyContext,
+  required Child child,
+  required PediatricOverview overview,
   int? ageDays,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
   backgroundColor: KColors.cream,
-  builder: (_) => _KokoChat(familyContext: familyContext, ageDays: ageDays),
+  builder: (_) => _KokoChat(
+    familyContext: familyContext,
+    child: child,
+    overview: overview,
+    ageDays: ageDays,
+  ),
 );
 
 class _KokoChat extends StatefulWidget {
-  const _KokoChat({required this.familyContext, this.ageDays});
+  const _KokoChat({
+    required this.familyContext,
+    required this.child,
+    required this.overview,
+    this.ageDays,
+  });
   final String familyContext;
+  final Child child;
+  final PediatricOverview overview;
   final int? ageDays;
   @override
   State<_KokoChat> createState() => _KokoChatState();
@@ -33,8 +53,28 @@ class _KokoChat extends StatefulWidget {
 class _KokoChatState extends State<_KokoChat> {
   final _c = TextEditingController();
   final _scroll = ScrollController();
-  final _msgs = <(bool, KokoReply)>[];
+  final _msgs = <(bool, KokoReply, List<ReportHit>)>[];
   bool _busy = false;
+
+  /// Réponses « rien trouvé », suivies du bouton « Noter une question ».
+  final _askable = <int>{};
+
+  /// Les 7 derniers jours du journal, en chiffres : Koko peut les résumer.
+  Future<String> _journalFacts(AppSession s) async {
+    final now = s.clock();
+    final entries = await s.journal.watchItems().first;
+    final measures = await s.measures.watchItems().first;
+    final d = digestJournal(
+      entries: entries,
+      measures: measures,
+      childId: widget.child.id,
+      from: DateTime(now.year, now.month, now.day - 6),
+      to: now,
+    );
+    return d.isEmpty
+        ? 'Journal des 7 derniers jours : rien de noté.'
+        : d.asFacts('Journal des 7 derniers jours (notes des parents) :');
+  }
 
   @override
   void dispose() {
@@ -60,25 +100,62 @@ class _KokoChatState extends State<_KokoChat> {
       _c.clear();
       setState(
         () => _msgs
-          ..add((true, KokoReply(q)))
-          ..add((false, urgent)),
+          ..add((true, KokoReply(q), const []))
+          ..add((false, urgent, const [])),
       );
+      _toEnd();
+      return;
+    }
+    // Ce qui a été dit à un RDV : recopié du compte-rendu, sans IA.
+    if (asksAboutPast(q)) {
+      _c.clear();
+      setState(() {
+        _msgs.add((true, KokoReply(q), const []));
+        _busy = true;
+      });
+      final o = widget.overview;
+      final reports = await s.consultations.watchItems().first;
+      if (!mounted) return;
+      final hits = searchReports(
+        question: q,
+        childId: widget.child.id,
+        childName: widget.child.firstName,
+        appointments: [...o.past, ...o.upcoming],
+        reports: reports,
+        questions: o.questions,
+      );
+      setState(() {
+        _busy = false;
+        _msgs.add((
+          false,
+          KokoReply(
+            hits.isEmpty
+                ? 'Je n’ai rien trouvé là-dessus dans les comptes-rendus de '
+                      '${widget.child.firstName}. Voulez-vous le demander au '
+                      'pédiatre ?'
+                : 'Voici ce qui est écrit dans vos comptes-rendus :',
+          ),
+          hits,
+        ));
+        if (hits.isEmpty) _askable.add(_msgs.length - 1);
+      });
       _toEnd();
       return;
     }
     if (s.ai == null) return;
     _c.clear();
     setState(() {
-      _msgs.add((true, KokoReply(q)));
+      _msgs.add((true, KokoReply(q), const []));
       _busy = true;
     });
     _toEnd();
     KokoReply answer;
     try {
+      final journal = await _journalFacts(s);
       final raw = await s.ai!
           .ask(
             q,
-            context: widget.familyContext,
+            context: '${widget.familyContext}\n$journal',
             tone: s.prefs.kokoTone.label.toLowerCase(),
             name: s.prefs.kokoName,
           )
@@ -95,7 +172,7 @@ class _KokoChatState extends State<_KokoChat> {
     }
     if (!mounted) return;
     setState(() {
-      _msgs.add((false, answer));
+      _msgs.add((false, answer, const []));
       _busy = false;
     });
     _toEnd();
@@ -151,6 +228,7 @@ class _KokoChatState extends State<_KokoChat> {
                         children: [
                           for (final q in [
                             'Quelles questions poser au prochain RDV ?',
+                            'Qu’a dit le pédiatre au dernier RDV ?',
                             'Résume la semaine de mon bébé',
                             'Que dois-je emporter au RDV ?',
                             'Qui garde demain ?',
@@ -162,8 +240,32 @@ class _KokoChatState extends State<_KokoChat> {
                             ),
                         ],
                       ),
-                    for (final (mine, r) in _msgs) ...[
+                    for (final (i, (mine, r, hits)) in _msgs.indexed) ...[
                       _Bubble(mine: mine, text: r.text),
+                      for (final h in hits)
+                        _ReportHitCard(
+                          h,
+                          who: widget.overview.whoOf(h.appointment),
+                        ),
+                      if (_askable.contains(i))
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              left: 36,
+                              bottom: 12,
+                            ),
+                            child: OutlinedButton.icon(
+                              onPressed: () => showQuestionSheet(
+                                context,
+                                overview: widget.overview,
+                                childId: widget.child.id,
+                              ),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Noter une question'),
+                            ),
+                          ),
+                        ),
                       if (r.lines.isNotEmpty) _CallButtons(r.lines),
                     ],
                     if (_busy) const _Typing(),
@@ -198,6 +300,67 @@ class _KokoChatState extends State<_KokoChat> {
       ),
     );
   }
+}
+
+/// Un passage recopié d'un compte-rendu, avec sa source.
+class _ReportHitCard extends StatelessWidget {
+  const _ReportHitCard(this.hit, {required this.who});
+  final ReportHit hit;
+  final String who;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 36, bottom: 10),
+    child: Material(
+      color: KColors.warm,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => openReport(context, hit.appointment.id),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (hit.question != null) ...[
+                Text(
+                  hit.question!,
+                  style: TextStyle(color: KColors.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+              ],
+              Text(
+                '« ${hit.text} »',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    Icons.description_outlined,
+                    size: 16,
+                    color: KColors.accent,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${hit.label} · $who · ${frDate(hit.appointment.scheduledAt)}'
+                      '${hit.validated ? '' : ' · compte-rendu pas encore validé'}',
+                      style: TextStyle(color: KColors.muted, fontSize: 12),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, size: 18),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Numéros à appeler d'un geste, sous la réponse.

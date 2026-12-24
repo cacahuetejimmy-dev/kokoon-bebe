@@ -171,6 +171,8 @@ class _KokoCardState extends State<KokoCard>
                           onPressed: () => openKokoChat(
                             context,
                             familyContext: _context(data),
+                            child: child,
+                            overview: overview,
                             ageDays: data.now
                                 .difference(child.birthDate)
                                 .inDays,

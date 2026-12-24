@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'dictation.dart';
 import 'kokoon_ai.dart';
 
 /// IA de démonstration : réponses d'exemple, sans réseau.
@@ -52,6 +53,36 @@ class DemoAi implements KokoonAi {
         notes: 'Maximum 4 fois par jour',
       ),
     ];
+  }
+
+  @override
+  Future<Dictation> hearJournal({
+    required Uint8List audio,
+    required String mime,
+    required DateTime now,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    String ago(int minutes) {
+      final d = now.subtract(Duration(minutes: minutes));
+      return '${d.hour}:${d.minute.toString().padLeft(2, '0')}';
+    }
+
+    String say(int minutes) {
+      final p = ago(minutes).split(':');
+      return '${p[0]} h${p[1] == '00' ? '' : ' ${p[1]}'}';
+    }
+
+    return readDictation({
+      'heard':
+          'Lou a bu 120 à ${say(80)}, change à ${say(65)}, et elle dort '
+          'depuis ${say(35)}. Il faudra demander quand commencer les purées.',
+      'items': [
+        {'kind': 'bottle', 'time': ago(80), 'ml': 120},
+        {'kind': 'diaper', 'time': ago(65), 'pee': true},
+        {'kind': 'sleep', 'time': ago(35)},
+        {'kind': 'question', 'text': 'Quand commencer les purées ?'},
+      ],
+    }, now);
   }
 
   @override
@@ -173,7 +204,9 @@ String demoAssistantAnswer(
     final m = line('Traitements');
     return [
       'Cette semaine pour $kid :',
-      '• Journal : repas, dodos et changes notés au fil des jours.',
+      for (final l
+          in context.split('\n').where((l) => l.startsWith('- ')).take(4))
+        '• ${l.substring(2)}',
       if (m.isNotEmpty) '• $m',
       if (next.isNotEmpty) '• $next',
       '• ${line('Garde').isEmpty ? 'Garde : à renseigner.' : line('Garde')}',

@@ -10,6 +10,7 @@ import '../../app/theme.dart';
 import '../../core/models/journal.dart';
 import '../consultation/measure_sheet.dart';
 import '../../app/koko_snack.dart';
+import 'dictation_panel.dart';
 
 /// Journal du jour sur l'accueil : 4 gros boutons et un résumé replié.
 class JournalCard extends StatelessWidget {
@@ -117,6 +118,7 @@ class JournalCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (s.ai != null) _DictateButton(childId: childId),
                 ExpansionTile(
                   shape: const Border(),
                   title: const Text(
@@ -324,6 +326,46 @@ class JournalCard extends StatelessWidget {
 
 extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+/// « Dicter à Koko », sous les 4 boutons du journal.
+class _DictateButton extends StatefulWidget {
+  const _DictateButton({required this.childId});
+  final String childId;
+  @override
+  State<_DictateButton> createState() => _DictateButtonState();
+}
+
+class _DictateButtonState extends State<_DictateButton> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_open) {
+      return DictationPanel(
+        childId: widget.childId,
+        style: DictationStyle.inline,
+        onClose: () => setState(() => _open = false),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(13, 10, 13, 0),
+      child: CoachTarget(
+        id: 'j-dictee',
+        child: SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: FilledButton.icon(
+            onPressed: () => dictationStyle == DictationStyle.inline
+                ? setState(() => _open = true)
+                : openDictation(context, widget.childId),
+            icon: const Icon(Icons.mic),
+            label: const Text('Dicter à Koko'),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Big extends StatelessWidget {
