@@ -39,6 +39,20 @@ const ageTips = <AgeTip>[
   ),
   AgeTip(
     0,
+    2,
+    'Avant 3 mois, une fièvre se montre à un médecin le jour même, de '
+        'préférence aux urgences de l’hôpital, quels que soient les signes.',
+    'sante.fr, fièvre de l’enfant',
+  ),
+  AgeTip(
+    0,
+    11,
+    'Pas de miel avant 1 an, même un peu sur la tétine : risque de '
+        'botulisme infantile.',
+    'Anses',
+  ),
+  AgeTip(
+    0,
     18,
     'La vitamine D est recommandée chez le nourrisson : sous forme de '
         'médicament prescrit, pas de complément alimentaire. La dose, c’est '

@@ -106,7 +106,7 @@ String demoDoctorAnswer(String q) {
     return 'Les quantités sont adaptées. Introduire un nouvel aliment à la fois, sur 3 jours.';
   }
   if (has(['fièvre', 'température', '°'])) {
-    return 'Au-delà de 38 °C, paracétamol dose-poids et surveiller. Rappeler si plus de 48 h ou s’il est mal.';
+    return 'Suivre l’ordonnance en cas de fièvre, et rappeler le cabinet au moindre doute (exemple).';
   }
   if (has(['vaccin', 'piqûre'])) {
     return 'Vaccins à jour. Les prochains au prochain RDV, avec le patch posé 1 h avant.';
@@ -160,7 +160,7 @@ String demoAssistantAnswer(
   }
   if (has(['fièvre', 'température', 'chaud'])) {
     return 'Je ne donne pas d’avis médical, mais voici ce qui aide le médecin : notez la température et l’heure dans le journal (bouton Temp.), ce qu’il boit, et son comportement. '
-        'Avant 3 mois, toute fièvre ≥ 38 °C justifie d’appeler le pédiatre ou le 15. Voulez-vous que j’ajoute une question pour le prochain RDV ?';
+        'Appelez le pédiatre aujourd’hui, ou le 116 117 s’il est fermé, et le 15 si son état change ou si vous êtes inquiet.';
   }
   if (has(['rdv', 'rendez', 'pédiatre', 'médecin', 'prochain'])) {
     final next = line('Prochain RDV');

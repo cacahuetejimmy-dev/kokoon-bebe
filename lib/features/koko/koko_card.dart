@@ -11,6 +11,8 @@ import '../dossier/dossier_screen.dart';
 import '../family_data/family_data.dart';
 import '../questions/add_question_sheet.dart';
 import '../treatments/treatments_screen.dart';
+import '../questions/frequent_questions.dart' show ageInMonths;
+import 'age_tips.dart';
 import 'confetti.dart';
 import 'koko.dart';
 import 'koko_avatar.dart';
@@ -27,7 +29,13 @@ class KokoCard extends StatefulWidget {
   State<KokoCard> createState() => _KokoCardState();
 }
 
-class _KokoCardState extends State<KokoCard> {
+class _KokoCardState extends State<KokoCard>
+    with AutomaticKeepAliveClientMixin {
+  /// Gardée en mémoire au défilement : sinon elle se recrée vide puis
+  /// regrandit, et l'accueil saute quand on remonte.
+  @override
+  bool get wantKeepAlive => true;
+
   int _index = 0;
   String? _celebrated;
 
@@ -36,6 +44,7 @@ class _KokoCardState extends State<KokoCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final s = SessionScope.of(context);
     final p = s.prefs;
     final scheme = Theme.of(context).colorScheme;
@@ -162,6 +171,9 @@ class _KokoCardState extends State<KokoCard> {
                           onPressed: () => openKokoChat(
                             context,
                             familyContext: _context(data),
+                            ageDays: data.now
+                                .difference(child.birthDate)
+                                .inDays,
                           ),
                           icon: const Icon(Icons.chat_bubble_outline, size: 18),
                           label: const Text('Demander'),
@@ -223,6 +235,7 @@ class _KokoCardState extends State<KokoCard> {
     final next = o.next;
     final meds = data.activeTreatments(child.id, now);
     return [
+      'Aujourd’hui : ${frDay(now)}.',
       'Enfant : ${child.firstName}, ${child.ageLabel(now)}.',
       if (child.allergies.isNotEmpty)
         'Allergies : ${child.allergies.join(', ')}.',
@@ -231,6 +244,12 @@ class _KokoCardState extends State<KokoCard> {
       if (next != null)
         'Prochain RDV : ${frDay(next.scheduledAt)}, ${o.reasonOf(next)}, questions prévues : ${o.openFor(next).map((q) => q.text).join(' ; ')}.',
       'Garde aujourd’hui : ${data.careDay(child.id, now).keeper.label}, demain : ${data.careDay(child.id, now.add(const Duration(days: 1))).keeper.label}.',
+      'Repères officiels pour son âge :',
+      for (final t in ageTipTexts(
+        ageInMonths(child.birthDate, now),
+        now.difference(child.birthDate).inDays,
+      ))
+        '- ${t.replaceAll('\n', ' ')}',
     ].join('\n');
   }
 
