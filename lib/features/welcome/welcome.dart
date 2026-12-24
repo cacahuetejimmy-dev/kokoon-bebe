@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,11 +30,29 @@ class _WelcomeGateState extends State<WelcomeGate> {
     SharedPreferences.getInstance().then((p) => _prefs = p);
   }
 
+  /// Moment montré à cette ouverture (null : toute la présentation).
+  int? _scene;
+
   void _afterSplash() {
     if (!mounted || _step != _Step.splash) return;
-    final intro = _prefs?.getBool(introAtLaunchKey) ?? true;
+    final p = _prefs;
+    final intro = p?.getBool(introAtLaunchKey) ?? true;
+    if (intro && p != null) {
+      // 1re ouverture : les 5 moments. Ensuite, un seul moment par
+      // ouverture, à tour de rôle : la présentation reste, en 5 secondes.
+      if (p.getBool(_seenAllKey) ?? false) {
+        final next = p.getInt(_nextSceneKey) ?? 0;
+        _scene = next % _scenes.length;
+        p.setInt(_nextSceneKey, next + 1);
+      } else {
+        p.setBool(_seenAllKey, true);
+      }
+    }
     setState(() => _step = intro ? _Step.intro : _Step.app);
   }
+
+  static const _seenAllKey = 'intro_seen_all';
+  static const _nextSceneKey = 'intro_next_scene';
 
   void _toApp() {
     if (mounted) setState(() => _step = _Step.app);
@@ -57,59 +76,42 @@ class _WelcomeGateState extends State<WelcomeGate> {
                 key: const ValueKey('intro'),
                 onDone: _toApp,
                 tapToSkip: true,
+                onlyScene: _scene,
               ),
       ),
     );
   }
 }
 
-/// Logo Kokoon : un cocon et sa petite feuille.
+/// Logo Kokoon (icône de l'appli) : stéthoscope en forme de cœur, sur sa
+/// tuile crème. Le même dessin que l'icône du téléphone.
 class KokoonLogo extends StatelessWidget {
-  const KokoonLogo({super.key, this.size = 64, this.color = Colors.white});
+  const KokoonLogo({super.key, this.size = 64, this.tile = true});
   final double size;
-  final Color color;
-  @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _LogoPainter(color));
-}
 
-class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.color);
-  final Color color;
+  /// Avec la tuile crème arrondie (comme l'icône), sinon le dessin seul.
+  final bool tile;
+
+  static const _art =
+      '<g fill="none" stroke="#4A6638" stroke-width="27" '
+      'stroke-linecap="round" stroke-linejoin="round">'
+      '<path d="M190 152C156 122 110 146 110 194C110 242 160 274 208 312'
+      'C256 274 306 242 306 194C306 146 260 122 226 152"/>'
+      '<path d="M208 312V336C208 414 354 414 354 336V318"/></g>'
+      '<circle cx="354" cy="280" r="43" fill="#B4533C"/>'
+      '<circle cx="354" cy="280" r="17" fill="#FDFBF7"/>';
+
   @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / 48;
-    canvas.scale(s);
-    const leaf = Color(0xFF7FD1C7);
-    canvas.drawPath(
-      Path()
-        ..moveTo(24, 6)
-        ..cubicTo(27, 6, 29, 8, 29, 10.5)
-        ..cubicTo(26.6, 10.5, 24.8, 9.1, 24, 6)
-        ..close(),
-      Paint()..color = leaf,
+  Widget build(BuildContext context) {
+    final svg = SvgPicture.string(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
+      '${tile ? '<rect width="512" height="512" rx="112" fill="#FDFBF7"/>' : ''}'
+      '$_art</svg>',
+      width: size,
+      height: size,
     );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(24, 27), width: 28, height: 30),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = color,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(13, 22.5)
-        ..quadraticBezierTo(24, 17.5, 35, 22.5),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.6
-        ..strokeCap = StrokeCap.round
-        ..color = leaf,
-    );
+    return Semantics(label: 'Logo Kokoon Bébé', image: true, child: svg);
   }
-
-  @override
-  bool shouldRepaint(_LogoPainter old) => old.color != color;
 }
 
 /// Écran d'ouverture : le logo, des ondes douces, le nom qui monte.
@@ -127,7 +129,7 @@ class _SplashViewState extends State<SplashView>
     with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2200),
+    duration: const Duration(milliseconds: 1100),
   );
 
   @override
@@ -201,15 +203,18 @@ class _SplashViewState extends State<SplashView>
                               Curves.easeOutBack.transform(
                                 (t / 0.3).clamp(0, 1),
                               ),
-                      child: Container(
-                        width: 104,
-                        height: 104,
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(30),
+                          borderRadius: BorderRadius.circular(23),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.25),
+                              blurRadius: 24,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
                         ),
-                        alignment: Alignment.center,
-                        child: const KokoonLogo(size: 64),
+                        child: const KokoonLogo(size: 104),
                       ),
                     ),
                     const SizedBox(height: 30),
@@ -328,13 +333,24 @@ const _scenes = [
   ),
 ];
 
-const _sceneSeconds = 7.0;
+/// Durée d'un moment à l'écran. La chorégraphie est écrite sur 7 s et
+/// jouée en accéléré pour rester dynamique.
+const _sceneSeconds = 5.0;
+const _choreoSeconds = 7.0;
 
 /// Présentation : les questions des parents en post-it qui arrivent à gauche
 /// (Maman) et à droite (Papa), puis s'envolent ; Kokoon répond.
 class IntroView extends StatefulWidget {
-  const IntroView({super.key, required this.onDone, this.tapToSkip = false});
+  const IntroView({
+    super.key,
+    required this.onDone,
+    this.tapToSkip = false,
+    this.onlyScene,
+  });
   final VoidCallback onDone;
+
+  /// Ne joue que ce moment (ouvertures suivantes), sinon les cinq.
+  final int? onlyScene;
 
   /// Un toucher n'importe où ferme la présentation.
   final bool tapToSkip;
@@ -347,7 +363,11 @@ class _IntroViewState extends State<IntroView>
   late final _c = AnimationController(
     vsync: this,
     duration: Duration(
-      milliseconds: (_scenes.length * _sceneSeconds * 1000).round(),
+      milliseconds:
+          ((widget.onlyScene == null ? _scenes.length : 1) *
+                  _sceneSeconds *
+                  1000)
+              .round(),
     ),
   );
 
@@ -382,10 +402,13 @@ class _IntroViewState extends State<IntroView>
           child: AnimatedBuilder(
             animation: _c,
             builder: (context, _) {
-              final total = _scenes.length * _sceneSeconds;
-              final now = reduce ? 3.5 : _c.value * total;
-              final si = (now ~/ _sceneSeconds).clamp(0, _scenes.length - 1);
-              final local = now - si * _sceneSeconds;
+              final only = widget.onlyScene;
+              final count = only == null ? _scenes.length : 1;
+              final total = count * _sceneSeconds;
+              final now = reduce ? _sceneSeconds / 2 : _c.value * total;
+              final k = (now ~/ _sceneSeconds).clamp(0, count - 1);
+              final si = only ?? k;
+              final local = now - k * _sceneSeconds;
               return CustomPaint(
                 painter: _DotsPainter(),
                 child: Padding(
@@ -395,16 +418,7 @@ class _IntroViewState extends State<IntroView>
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF12355B),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: const KokoonLogo(size: 20),
-                          ),
+                          const KokoonLogo(size: 32),
                           const SizedBox(width: 10),
                           const Expanded(
                             child: Text('Kokoon Bébé', style: _brand),
@@ -443,9 +457,9 @@ class _IntroViewState extends State<IntroView>
                                 borderRadius: BorderRadius.circular(3),
                                 child: LinearProgressIndicator(
                                   minHeight: 5,
-                                  value: i < si
+                                  value: i < si && only == null
                                       ? 1
-                                      : i > si
+                                      : i != si
                                       ? 0
                                       : (local / _sceneSeconds).clamp(0, 1),
                                   backgroundColor: const Color(0xFFD5DEE8),
@@ -457,7 +471,13 @@ class _IntroViewState extends State<IntroView>
                         ],
                       ),
                       const SizedBox(height: 14),
-                      Expanded(child: _stage(_scenes[si], local, reduce)),
+                      Expanded(
+                        child: _stage(
+                          _scenes[si],
+                          local * _choreoSeconds / _sceneSeconds,
+                          reduce,
+                        ),
+                      ),
                       if (widget.tapToSkip)
                         const Padding(
                           padding: EdgeInsets.only(bottom: 4),
@@ -706,16 +726,7 @@ class _IntroViewState extends State<IntroView>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0E6E6B),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  alignment: Alignment.center,
-                  child: const KokoonLogo(size: 22),
-                ),
+                const KokoonLogo(size: 34),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text.rich(

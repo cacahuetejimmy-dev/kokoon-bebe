@@ -14,10 +14,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: IntroView(onDone: () => done = true)),
     );
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 2));
     expect(find.text('AVANT LE RDV'), findsOneWidget);
     expect(find.textContaining('patch du vaccin'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 7));
+    await tester.pump(const Duration(milliseconds: 3500));
     expect(find.text('LE JOUR DU RDV'), findsOneWidget);
     await tester.tap(find.text('Commencer'));
     expect(done, isTrue);
@@ -66,5 +66,28 @@ void main() {
     await tester.tapAt(const Offset(200, 400));
     await tester.pumpAndSettle();
     expect(find.text('MENU'), findsOneWidget);
+  });
+
+  testWidgets('ouvertures suivantes : un seul moment, à tour de rôle', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'intro_seen_all': true});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const WelcomeGate(
+        child: MaterialApp(home: Scaffold(body: Text('MENU'))),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('AVANT LE RDV'), findsOneWidget);
+    // Environ 6 secondes en tout, puis le menu.
+    await tester.pump(const Duration(milliseconds: 3500));
+    await tester.pumpAndSettle();
+    expect(find.text('MENU'), findsOneWidget);
+    final p = await SharedPreferences.getInstance();
+    expect(p.getInt('intro_next_scene'), 1);
   });
 }

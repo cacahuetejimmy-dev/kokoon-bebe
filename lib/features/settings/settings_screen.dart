@@ -606,18 +606,7 @@ class _LookPreview extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: KColors.accent,
-                      borderRadius: BorderRadius.circular(
-                        prefs.sharpCorners ? 8 : 14,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: const KokoonLogo(size: 26),
-                  ),
+                  const KokoonLogo(size: 40),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
