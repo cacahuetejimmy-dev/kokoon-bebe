@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -34,7 +37,11 @@ class ReminderService {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_notification'),
       ),
+      // Notification touchée pendant que l'appli tourne.
+      onDidReceiveNotificationResponse: (r) => collect(tapped: r),
     );
+    // À chaque retour dans l'appli, Koko remontre les rappels arrivés.
+    _life = AppLifecycleListener(onResume: () => collect().ignore());
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -46,8 +53,80 @@ class ReminderService {
       _exact = await android?.canScheduleExactNotifications() ?? false;
     }
     _ready = true;
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    await collect(
+      tapped: launch?.didNotificationLaunchApp ?? false
+          ? launch!.notificationResponse
+          : null,
+    );
     return true;
   }
+
+  // Gardé pour que l'écoute du retour dans l'appli reste active.
+  // ignore: unused_field
+  AppLifecycleListener? _life;
+
+  static ReminderKind _kindOf(String? channelOrPayload) =>
+      ReminderKind.values
+          .where((k) => k.name == channelOrPayload)
+          .firstOrNull ??
+      _channels.entries
+          .where((e) => e.value.$1 == channelOrPayload)
+          .firstOrNull
+          ?.key ??
+      ReminderKind.dose;
+
+  /// Regarde les rappels arrivés (ceux qui allument le point sur l'icône) et
+  /// les confie à Koko, puis les retire du téléphone : vus dans l'appli.
+  Future<void> collect({NotificationResponse? tapped}) async {
+    if (!_ready) return;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    List<ActiveNotification> shown = const [];
+    try {
+      shown = await android?.getActiveNotifications() ?? const [];
+    } catch (_) {}
+    shown = shown.where((n) => n.id != null && n.title != null).toList();
+    ReminderNotice? notice;
+    if (tapped != null) {
+      final same = shown.where((n) => n.id == tapped.id).firstOrNull;
+      notice = ReminderNotice(
+        kind: _kindOf(tapped.payload ?? same?.channelId),
+        title: same?.title ?? 'Rappel',
+        body: same?.body ?? '',
+        count: math.max(1, shown.length),
+      );
+    } else if (shown.isNotEmpty) {
+      // Les traitements d'abord, puis le plus récent.
+      final pick =
+          shown
+              .where((n) => _kindOf(n.channelId) == ReminderKind.dose)
+              .lastOrNull ??
+          shown.last;
+      notice = ReminderNotice(
+        kind: _kindOf(pick.payload ?? pick.channelId),
+        title: pick.title!,
+        body: pick.body ?? '',
+        count: shown.length,
+      );
+    }
+    if (notice != null) reminderNotice.value = notice;
+    if (shown.isEmpty) return;
+    for (final n in shown) {
+      await _plugin.cancel(id: n.id!, tag: n.tag);
+    }
+    // Un numéro retiré peut avoir été réutilisé par un rappel à venir :
+    // on reprogramme la liste en cours.
+    final list = _list;
+    if (list != null) {
+      _last = '';
+      await sync(list);
+    }
+  }
+
+  List<Reminder>? _list;
 
   static const _channels = {
     ReminderKind.leave: ('kokoon_leave', 'Partir du travail'),
@@ -77,6 +156,7 @@ class ReminderService {
 
   /// Remplace tous les rappels programmés par [list].
   Future<void> sync(List<Reminder> list) async {
+    _list = list;
     if (!await _init()) return;
     final key = list.map((r) => '${r.id}${r.at}${r.title}${r.body}').join('|');
     if (key == _last) return;
@@ -94,6 +174,7 @@ class ReminderService {
             : AndroidScheduleMode.inexactAllowWhileIdle,
         title: r.title,
         body: r.body,
+        payload: r.kind.name,
       );
     }
   }

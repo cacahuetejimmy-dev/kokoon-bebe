@@ -3,6 +3,8 @@ import 'package:kokoon_bebe/app/app.dart';
 import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:kokoon_bebe/features/koko/koko_avatar.dart';
 import 'package:kokoon_bebe/features/koko/koko_buddy.dart';
+import 'package:kokoon_bebe/features/reminders/reminder_plan.dart';
+import 'package:kokoon_bebe/features/treatments/treatments_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -60,6 +62,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Autre conseil'), findsNothing);
     // Laisse expirer le minuteur de la bulle.
+    await tester.pump(const Duration(seconds: 11));
+  });
+  testWidgets('un rappel arrivé est montré par Koko à l\'ouverture', (
+    tester,
+  ) async {
+    KokoBuddy.enabled = true;
+    addTearDown(() => KokoBuddy.enabled = false);
+    addTearDown(() => reminderNotice.value = null);
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final session = await tester.runAsync(
+      () => createDemoSession(clock: morningClock()),
+    );
+    await tester.pumpWidget(KokoonApp(session: session!));
+    await tester.pumpAndSettle();
+    reminderNotice.value = const ReminderNotice(
+      kind: ReminderKind.dose,
+      title: 'Amoxicilline · Lou',
+      body: 'Matin : 5 ml.',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Rappel de traitement'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Voir la prise'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TreatmentsScreen), findsOneWidget);
+    expect(reminderNotice.value, isNull);
     await tester.pump(const Duration(seconds: 11));
   });
 }

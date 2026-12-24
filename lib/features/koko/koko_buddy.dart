@@ -26,6 +26,10 @@ import 'koko_nav.dart';
 import 'koko_spot.dart';
 import '../consultation/consultation_screen.dart';
 import '../settings/settings_screen.dart';
+import '../reminders/reminder_plan.dart';
+import '../treatments/treatments_screen.dart';
+import '../agenda/care_tab.dart' show hm;
+import '../../core/models/treatment.dart' show Giver, DoseSlotInfo;
 
 /// Ce que Koko propose de faire en un geste.
 enum BuddyAction {
@@ -40,6 +44,7 @@ enum BuddyAction {
   settings,
   faq,
   tour,
+  treatments,
   none,
 }
 
@@ -48,6 +53,27 @@ class BuddyTip {
   final String text;
   final String? cta;
   final BuddyAction action;
+}
+
+/// Ce que Koko dit d'un rappel arrivé sur le téléphone.
+BuddyTip noticeTip(ReminderNotice n) {
+  final more = n.count > 1
+      ? ' (et ${n.count - 1} autre${n.count > 2 ? 's' : ''} rappel${n.count > 2 ? 's' : ''})'
+      : '';
+  final body = n.body.isEmpty ? '' : ' ${n.body}';
+  return switch (n.kind) {
+    ReminderKind.dose => BuddyTip(
+      'Rappel de traitement : ${n.title}.$body$more',
+      cta: 'Voir la prise',
+      action: BuddyAction.treatments,
+    ),
+    ReminderKind.appointment => BuddyTip(
+      'Rappel : ${n.title}.$body$more',
+      cta: 'Voir le RDV',
+      action: BuddyAction.openNextRdv,
+    ),
+    ReminderKind.leave => BuddyTip('Rappel : ${n.title}.$body$more'),
+  };
 }
 
 /// Conseils de Koko pour une page, du plus utile au plus calme.
@@ -185,6 +211,29 @@ List<BuddyTip> buddyTips(
         ),
       );
     case 'home':
+      // Une prise des parents est passée et pas cochée : en premier.
+      final late = data
+          .dosesOn(null, data.now)
+          .where(
+            (d) =>
+                d.given == null &&
+                d.giver == Giver.parents &&
+                d.due.isBefore(data.now) &&
+                data.now.difference(d.due).inHours < 4,
+          )
+          .lastOrNull;
+      if (late != null) {
+        tips.add(
+          BuddyTip(
+            'Prise ${late.plan.slot.label.toLowerCase()} de '
+            '${late.treatment.medication} (${hm(late.due.hour * 60 + late.due.minute)}) '
+            'pas encore cochée. Une fois donnée, cochez-la pour que tout le '
+            'monde le voie.',
+            cta: 'Voir la prise',
+            action: BuddyAction.treatments,
+          ),
+        );
+      }
       if (next != null) {
         tips.add(
           BuddyTip(
@@ -524,6 +573,33 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     _ => Alignment.bottomRight,
   };
 
+  /// Rappel arrivé sur le téléphone : Koko le montre en priorité.
+  ReminderNotice? _notice = reminderNotice.value;
+
+  void _noticed() {
+    if (!mounted) return;
+    final n = reminderNotice.value;
+    if (n != null) Haptics.tap(context);
+    setState(() {
+      _notice = n;
+      if (n != null) {
+        _open = true;
+        _gone = false;
+      }
+    });
+    _arm();
+  }
+
+  void _clearNotice() {
+    reminderNotice.value = null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    reminderNotice.addListener(_noticed);
+  }
+
   KokoNav? _nav;
   String _page = 'home';
   bool _open = false;
@@ -586,9 +662,10 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     if (!mounted) return;
     final level = _level;
     final speak =
-        level.index >= KokoLevel.normal.index &&
-        !_closedPages.contains(_page) &&
-        !_cardOnHome;
+        _notice != null ||
+        (level.index >= KokoLevel.normal.index &&
+            !_closedPages.contains(_page) &&
+            !_cardOnHome);
     setState(() => _open = speak);
     _arm();
   }
@@ -598,7 +675,13 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     _again?.cancel();
     if (!mounted || !KokoBuddy.enabled) return;
     final fort = _level == KokoLevel.fort;
-    if (_open) {
+    if (_open && _notice != null) {
+      // Un rappel reste une minute à l'écran.
+      _hide = Timer(const Duration(seconds: 60), () {
+        if (mounted) setState(() => _open = false);
+        _clearNotice();
+      });
+    } else if (_open) {
       _hide = Timer(Duration(seconds: fort ? 20 : 10), () {
         if (mounted) setState(() => _open = false);
         _arm();
@@ -618,6 +701,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    reminderNotice.removeListener(_noticed);
     _nav?.page.removeListener(_moved);
     _nav?.tourActive.removeListener(_tour);
     _nav?.lesson.removeListener(_tour);
@@ -630,6 +714,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
 
   void _run(BuddyTip t, PediatricOverview o, String childId) {
     Haptics.tap(context);
+    if (_notice != null) _clearNotice();
     setState(() => _open = false);
     _arm();
     final ctx = _nav?.navigatorKey.currentContext;
@@ -667,6 +752,10 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
         openHelp(ctx);
       case BuddyAction.tour:
         startTour(ctx);
+      case BuddyAction.treatments:
+        Navigator.of(ctx).push(
+          MaterialPageRoute<void>(builder: (_) => const TreatmentsScreen()),
+        );
       case BuddyAction.none:
         break;
     }
@@ -682,7 +771,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
         final mq = MediaQuery.of(context);
         final visible =
             KokoBuddy.enabled &&
-            p.kokoLevel != KokoLevel.off &&
+            (p.kokoLevel != KokoLevel.off || _notice != null) &&
             _page != 'hidden' &&
             !(_nav?.tourActive.value ?? false) &&
             _nav?.lesson.value == null &&
@@ -726,7 +815,9 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
                     ageDays: data.now.difference(kid.birthDate).inDays,
                     o: o,
                   );
-            final t = spot ?? tips[_i % tips.length];
+            final t = _notice != null
+                ? noticeTip(_notice!)
+                : spot ?? tips[_i % tips.length];
             return LayoutBuilder(
               builder: (context, box) => AnimatedBuilder(
                 animation: Listenable.merge([_hop, _idle]),
@@ -939,7 +1030,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
         Wrap(
           alignment: WrapAlignment.end,
           children: [
-            if (tips.length > 1 || _spotTopic != null)
+            if (_notice == null && (tips.length > 1 || _spotTopic != null))
               TextButton(
                 onPressed: () {
                   Haptics.tap(context);
@@ -956,13 +1047,18 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
               ),
             TextButton(
               onPressed: () {
+                if (_notice != null) {
+                  setState(() => _open = false);
+                  _clearNotice();
+                  return;
+                }
                 setState(() {
                   _open = false;
                   _closedPages.add(_page);
                 });
                 _arm();
               },
-              child: const Text('Plus tard'),
+              child: Text(_notice != null ? 'Vu' : 'Plus tard'),
             ),
             if (t.cta != null)
               FilledButton(

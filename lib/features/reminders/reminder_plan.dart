@@ -4,7 +4,29 @@ import '../../core/models/treatment.dart';
 import '../agenda/care_tab.dart' show hm;
 import '../family_data/family_data.dart';
 
+import 'package:flutter/foundation.dart';
+
 enum ReminderKind { leave, dose, appointment }
+
+/// Rappel arrivé sur le téléphone, à remontrer par Koko à l'ouverture de
+/// l'appli (le point de notification seul ne dit pas de quoi il s'agit).
+class ReminderNotice {
+  const ReminderNotice({
+    required this.kind,
+    required this.title,
+    required this.body,
+    this.count = 1,
+  });
+  final ReminderKind kind;
+  final String title;
+  final String body;
+
+  /// Nombre de rappels arrivés (le plus récent est affiché).
+  final int count;
+}
+
+/// Dernier rappel arrivé et pas encore vu dans l'appli.
+final reminderNotice = ValueNotifier<ReminderNotice?>(null);
 
 /// Un rappel à programmer sur le téléphone.
 class Reminder {
