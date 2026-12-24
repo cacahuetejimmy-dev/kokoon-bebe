@@ -59,12 +59,7 @@ class _WelcomeGateState extends State<WelcomeGate> {
       theme: kokoonTheme(),
       home: _step == _Step.loading
           ? const ColoredBox(color: _paper)
-          : IntroView(
-              onDone: _toApp,
-              tapToSkip: true,
-              onlyScene: _scene,
-              drawLogo: true,
-            ),
+          : LaunchView(onDone: _toApp, scene: _scene ?? 0),
     );
   }
 }
@@ -769,4 +764,372 @@ class _LogoDrawPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LogoDrawPainter old) => old.t != t;
+}
+
+/// Variante d'affichage de l'étape, à comparer (simulations X, Y, Z).
+const _stepStyle = String.fromEnvironment('OPENING', defaultValue: 'X');
+
+/// Ouverture : le logo se dessine au milieu, puis les questions en sortent
+/// une à une, comme une discussion (haut gauche, haut droite, bas gauche,
+/// bas droite). L'étape (Avant / Pendant / Après le RDV) est rappelée.
+class LaunchView extends StatefulWidget {
+  const LaunchView({super.key, required this.onDone, this.scene = 0});
+  final VoidCallback onDone;
+  final int scene;
+  @override
+  State<LaunchView> createState() => _LaunchViewState();
+}
+
+class _LaunchViewState extends State<LaunchView>
+    with SingleTickerProviderStateMixin {
+  static const _total = 5.2;
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 5200),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _c.forward().whenComplete(() {
+      if (mounted && _c.isCompleted) widget.onDone();
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  /// Début de sortie de chaque question (secondes).
+  static double _start(int i) => 1.3 + i * 0.55;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.of(context).disableAnimations;
+    final scene = _scenes[widget.scene % _scenes.length];
+    return Scaffold(
+      backgroundColor: _paper,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onDone,
+        child: SafeArea(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              final t = reduce ? _total : _c.value * _total;
+              final page = reduce ? 1.0 : ((t - 1.0) / 0.4).clamp(0.0, 1.0);
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Spacer(),
+                        TextButton(
+                          onPressed: widget.onDone,
+                          child: const Text(
+                            'Passer',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: Color(0xFF0B5C59),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_stepStyle != 'X')
+                      Opacity(opacity: page, child: _header()),
+                    Expanded(child: _arena(scene, t, reduce)),
+                    Opacity(
+                      opacity: page,
+                      child: const Column(
+                        children: [
+                          Text(
+                            'Touchez l’écran pour passer',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0B5C59),
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Kokoon organise et vous oriente, sans remplacer '
+                            'votre pédiatre. Urgence : 15.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11.5,
+                              color: Color(0xFF4B5D73),
+                            ),
+                          ),
+                          SizedBox(height: 10),
+                        ],
+                      ),
+                    ),
+                    Opacity(
+                      opacity: page,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF12355B),
+                        ),
+                        onPressed: widget.onDone,
+                        child: const Text('Commencer'),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const _navy = Color(0xFF12355B);
+
+  /// Y : frise des trois étapes. Z : grand titre et trois points.
+  Widget _header() {
+    final i = widget.scene % _scenes.length;
+    if (_stepStyle == 'Y') {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          children: [
+            for (var k = 0; k < _scenes.length; k++) ...[
+              if (k > 0)
+                Container(width: 14, height: 2, color: const Color(0xFFC9D6E4)),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: k == i ? _navy : Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: k == i ? _navy : const Color(0xFFC9D6E4),
+                  ),
+                ),
+                child: Text(
+                  _scenes[k].title,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: k == i ? Colors.white : const Color(0xFF4B5D73),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+    return Column(
+      children: [
+        Text(
+          _scenes[i].title,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF0F2540),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var k = 0; k < _scenes.length; k++)
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: k == i ? 26 : 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: k == i ? _navy : const Color(0xFFC9D6E4),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _arena(_Scene scene, double t, bool reduce) => LayoutBuilder(
+    builder: (context, box) {
+      final w = box.maxWidth, h = box.maxHeight;
+      final logo = math.min(130.0, h * 0.24);
+      final c = Offset(w / 2, h / 2);
+      final nw = math.min(184.0, w * 0.48);
+      // X : l'étape s'écrit sous le logo, les questions du bas s'écartent.
+      final pill = _stepStyle == 'X' ? 44.0 : 0.0;
+      final upper = c.dy - logo / 2 - 8;
+      final lower = c.dy + logo / 2 + pill + 8;
+      final spots = [
+        (Alignment.bottomLeft, Offset(0, upper)),
+        (Alignment.bottomRight, Offset(w, upper - 14)),
+        (Alignment.topLeft, Offset(0, lower + 14)),
+        (Alignment.topRight, Offset(w, lower)),
+      ];
+      final lines = scene.lines.take(4).toList();
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final (i, (mum, text)) in lines.indexed)
+            _flying(i, mum, text, t, reduce, spots[i], c, nw, h),
+          if (_stepStyle == 'X')
+            Positioned(
+              left: 0,
+              right: 0,
+              top: c.dy + logo / 2 + 6,
+              child: Center(child: _pill(scene, t, reduce)),
+            ),
+          // Le logo par-dessus : les questions sortent de derrière lui.
+          Positioned.fromRect(
+            rect: Rect.fromCenter(center: c, width: logo, height: logo),
+            child: CustomPaint(
+              painter: _LogoDrawPainter(reduce ? 2 : math.min(t, 1.6)),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _pill(_Scene scene, double t, bool reduce) {
+    final k = reduce
+        ? 1.0
+        : Curves.easeOutBack.transform(((t - 1.0) / 0.4).clamp(0.0, 1.0));
+    return Opacity(
+      opacity: k.clamp(0.0, 1.0),
+      child: Transform.translate(
+        offset: Offset(0, -30 * (1 - k)),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: _navy,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            scene.title,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Une question qui sort de derrière le logo et file à sa place.
+  Widget _flying(
+    int i,
+    bool mum,
+    String text,
+    double t,
+    bool reduce,
+    (Alignment, Offset) spot,
+    Offset c,
+    double nw,
+    double h,
+  ) {
+    final local = t - _start(i);
+    final k = reduce
+        ? 1.0
+        : local <= 0
+        ? 0.0
+        : Curves.easeOutBack.transform((local / 0.5).clamp(0.0, 1.0));
+    if (k == 0) return const SizedBox.shrink();
+    final (anchor, at) = spot;
+    final left = anchor.x < 0 ? at.dx : at.dx - nw;
+    final top = anchor.y > 0;
+    final rot = [-5.0, 4.0, -3.0, 5.0][i] * math.pi / 180;
+    // Centre approximatif du post-it posé, pour partir du logo.
+    final home = Offset(left + nw / 2, top ? at.dy - 50 : at.dy + 50);
+    final from = (c - home) * (1 - k);
+    return Positioned(
+      left: left,
+      width: nw,
+      top: top ? null : at.dy,
+      bottom: top ? h - at.dy : null,
+      child: Opacity(
+        opacity: k.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: from,
+          child: Transform.scale(
+            scale: 0.15 + 0.85 * k,
+            child: Transform.rotate(
+              angle: rot * k,
+              child: _PostIt(mum: mum, text: text),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Post-it Maman (jaune) ou Papa (bleu).
+class _PostIt extends StatelessWidget {
+  const _PostIt({required this.mum, required this.text});
+  final bool mum;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+    decoration: BoxDecoration(
+      color: mum ? const Color(0xFFFFE98A) : const Color(0xFFCFE6FF),
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(3),
+        topRight: Radius.circular(3),
+        bottomLeft: Radius.circular(3),
+        bottomRight: Radius.circular(18),
+      ),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x290F2540),
+          blurRadius: 22,
+          offset: Offset(0, 10),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          mum ? 'MAMAN' : 'PAPA',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+            color: mum ? const Color(0xFF6B5500) : const Color(0xFF12355B),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          text,
+          style: const TextStyle(
+            fontFamily: 'Caveat',
+            fontSize: 21,
+            fontWeight: FontWeight.w700,
+            height: 1.12,
+            color: Color(0xFF0F2540),
+          ),
+        ),
+      ],
+    ),
+  );
 }
