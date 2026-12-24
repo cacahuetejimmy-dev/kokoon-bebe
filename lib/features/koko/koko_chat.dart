@@ -162,9 +162,10 @@ class _KokoChatState extends State<_KokoChat> {
           .timeout(const Duration(seconds: 40));
       answer = checkAnswer(
         raw,
-        prescribed: widget.familyContext
+        // Quantités déjà notées par les parents : traitements et biberons.
+        prescribed: '${widget.familyContext}\n$journal'
             .split('\n')
-            .where((l) => l.startsWith('Traitements'))
+            .where((l) => l.startsWith('Traitements') || l.contains('biberon'))
             .join('\n'),
       );
     } catch (e) {

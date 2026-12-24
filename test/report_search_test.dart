@@ -5,6 +5,8 @@ import 'package:kokoon_bebe/features/koko/report_search.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_clock.dart';
+
 void main() {
   test('reconnaît une question sur un ancien RDV', () {
     for (final q in [
@@ -80,6 +82,29 @@ void main() {
     await tester.tap(hit);
     await tester.pumpAndSettle();
     expect(find.textContaining('Compte-rendu'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('« Résume la semaine » s’appuie sur le journal, quantités '
+      'des biberons comprises', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final s = await tester.runAsync(
+      () => createDemoSession(clock: morningClock()),
+    );
+    await tester.pumpWidget(KokoonApp(session: s!));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Demander').first);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Résume la semaine de mon bébé'));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('le plus gros 150 ml'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

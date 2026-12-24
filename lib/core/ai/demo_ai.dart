@@ -200,15 +200,17 @@ String demoAssistantAnswer(
         : '$next. Je vous les ressortirai au cabinet, dans le mode Consulter.';
   }
   if (has(['résume', 'resume', 'semaine', 'bilan'])) {
-    final next = line('Prochain RDV');
     final m = line('Traitements');
+    final week = context
+        .split('Journal des 7 derniers jours')
+        .last
+        .split('\n')
+        .where((l) => l.startsWith('- '))
+        .take(5);
     return [
       'Cette semaine pour $kid :',
-      for (final l
-          in context.split('\n').where((l) => l.startsWith('- ')).take(4))
-        '• ${l.substring(2)}',
+      for (final l in week) '• ${l.substring(2)}',
       if (m.isNotEmpty) '• $m',
-      if (next.isNotEmpty) '• $next',
       '• ${line('Garde').isEmpty ? 'Garde : à renseigner.' : line('Garde')}',
     ].join('\n');
   }
