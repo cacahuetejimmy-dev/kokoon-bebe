@@ -17,7 +17,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.textContaining('patch du vaccin'), findsOneWidget);
     expect(find.textContaining('patch du vaccin'), findsOneWidget);
-    expect(find.textContaining('carnet de santé'), findsOneWidget);
+    expect(find.textContaining('petits boutons'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 4500));
     expect(find.textContaining('Je travaille samedi'), findsOneWidget);
     await tester.tap(find.text('Commencer'));
@@ -38,50 +38,7 @@ void main() {
     expect(find.text('MENU'), findsOneWidget);
   });
 
-  testWidgets('sans toucher : ouverture, présentation puis menu', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      const WelcomeGate(
-        child: MaterialApp(home: Scaffold(body: Text('MENU'))),
-      ),
-    );
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Touchez l’écran pour passer'), findsOneWidget);
-    await tester.tapAt(const Offset(200, 400));
-    await tester.pumpAndSettle();
-    expect(find.text('MENU'), findsOneWidget);
-  });
-
-  testWidgets('ouvertures suivantes : un seul moment, à tour de rôle', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({'intro_seen_all': true});
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      const WelcomeGate(
-        child: MaterialApp(home: Scaffold(body: Text('MENU'))),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 1200));
-    await tester.pump(const Duration(seconds: 2));
-    expect(find.textContaining('patch du vaccin'), findsOneWidget);
-    // Le logo, un moment, puis le menu : 7,5 secondes en tout.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
-    expect(find.text('MENU'), findsOneWidget);
-    final p = await SharedPreferences.getInstance();
-    expect(p.getInt('intro_next_scene'), 1);
-  });
-
-  testWidgets('logo posé au-dessus de la frise, barre d\'état comprise', (
+  testWidgets('sans toucher : Avant, Pendant, Après, puis l\'accueil', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -96,15 +53,28 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(seconds: 2));
-    final logo = find.byWidgetPredicate(
-      (w) =>
-          w is CustomPaint &&
-          w.painter.runtimeType.toString() == '_LogoDrawPainter',
+    await tester.pump(const Duration(milliseconds: 2900));
+    expect(find.text('Avant le RDV'), findsOneWidget);
+    expect(find.textContaining('petits boutons'), findsOneWidget);
+    // Le logo, au milieu, ne cache pas l'étape écrite dessous.
+    final logo = tester.getRect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is CustomPaint &&
+            w.painter.runtimeType.toString() == '_LogoDrawPainter',
+      ),
     );
-    final r = tester.getRect(logo);
-    final frise = tester.getRect(find.text('Avant le RDV'));
-    expect(r.bottom, lessThanOrEqualTo(frise.top));
-    expect(r.top, greaterThanOrEqualTo(126 / 2.625));
+    final step = tester.getRect(find.text('Avant le RDV'));
+    expect(step.top, greaterThanOrEqualTo(logo.bottom));
+    expect(logo.center.dx, closeTo(1080 / 2.625 / 2, 2));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Pendant le RDV'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Après le RDV'), findsOneWidget);
+    expect(find.text('MENU'), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('MENU'), findsOneWidget);
+    expect(find.text('Après le RDV'), findsNothing);
   });
 }
