@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
+import '../../app/landscape.dart';
 import '../../app/prefs.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
@@ -766,7 +767,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     final s = SessionScope.of(context);
     final p = s.prefs;
     return ListenableBuilder(
-      listenable: p,
+      listenable: Listenable.merge([p, Land.openSides]),
       builder: (context, _) {
         final mq = MediaQuery.of(context);
         final visible =
@@ -775,10 +776,13 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
             _page != 'hidden' &&
             !(_nav?.tourActive.value ?? false) &&
             _nav?.lesson.value == null &&
+            Land.openSides.value == 0 &&
             mq.viewInsets.bottom == 0;
         if (!visible) return const SizedBox.shrink();
         // Au-dessus du menu du bas sur les onglets, plus bas ailleurs.
-        final bottom = (_nav?.onShell ?? true) ? 96.0 : 16 + mq.padding.bottom;
+        final bottom = (_nav?.onShell ?? true) && !Land.of(context)
+            ? 96.0
+            : 16 + mq.padding.bottom;
         if (_gone) return _peek(context, p, bottom);
         return _content(context, p, bottom);
       },
@@ -847,12 +851,17 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
   ) {
     final w = box.maxWidth, h = box.maxHeight;
     final top = MediaQuery.paddingOf(context).top + 8;
+    // Couché, Koko reste sur la page, entre le menu et le panneau.
+    final (l, r) = Land.reserved(context, shell: _nav?.onShell ?? true);
     Offset clampPos(Offset v) => Offset(
-      v.dx.clamp(8.0, math.max(8.0, w - _size - 8)),
+      v.dx.clamp(l + 8, math.max(l + 8, w - r - _size - 8)),
       v.dy.clamp(top, math.max(top, h - _size - 8)),
     );
     final spot = _spot(_page);
-    final base = Offset(spot.x > 0 ? w - _size - 14 : 14, h - bottom - _size);
+    final base = Offset(
+      spot.x > 0 ? w - r - _size - 14 : l + 14,
+      h - bottom - _size,
+    );
     final target = clampPos(base + (_drag[_page] ?? Offset.zero));
     // Saut de page en page : arc + petit écrasement à l'atterrissage.
     final k = _hop.value;
@@ -877,12 +886,12 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     final scale = _held ? 1.15 : 1.0;
 
     // La bulle va du côté de l'écran où il y a de la place pour lire.
-    final kokoRight = pos.dx + _size / 2 > w / 2;
+    final kokoRight = pos.dx + _size / 2 > (l + w - r) / 2;
     final below = pos.dy < h * 0.42;
-    final bubbleW = math.min(340.0, w - 24);
+    final bubbleW = math.min(340.0, w - l - r - 24);
     final bubbleLeft = kokoRight
-        ? math.max(12.0, pos.dx + _size - bubbleW)
-        : math.min(pos.dx, w - bubbleW - 12);
+        ? math.max(l + 12, pos.dx + _size - bubbleW)
+        : math.min(pos.dx, w - r - bubbleW - 12);
     return Material(
       type: MaterialType.transparency,
       child: Stack(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/childcare.dart';
@@ -75,7 +76,7 @@ class CareTab extends StatelessWidget {
           final tomorrowCare = childId == null
               ? null
               : data.careDay(childId, tomorrow);
-          return Scaffold(
+          return KScaffold(
             appBar: AppBar(
               title: const Text('Agenda'),
               actions: [
@@ -94,6 +95,7 @@ class CareTab extends StatelessWidget {
                 ),
               ),
             ),
+            side: [tabs],
             body: childId == null || kid == null
                 ? const Center(
                     child: Text('Choisissez un enfant sur l’accueil.'),

@@ -6,7 +6,7 @@
   "background_color": "#FDFBF7",
   "theme_color": "#87A96B",
   "description": "Le carnet partagé pour ne rien oublier chez le pédiatre.",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "prefer_related_applications": false,
   "icons": [
     {

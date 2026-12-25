@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../coach/coach.dart';
 import '../koko/koko_spot.dart';
+import '../../app/landscape.dart';
 import '../../app/person_pill.dart';
 import '../../app/reveal.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
 import '../../core/models/family.dart';
+import '../agenda/add_appointment_sheet.dart';
 import '../agenda/agenda_logic.dart';
 import '../agenda/appointment_screen.dart';
 import '../agenda/pediatric_builder.dart';
@@ -32,7 +34,13 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
-    return Scaffold(
+    return KScaffold(
+      side: [
+        ValueListenableBuilder<String?>(
+          valueListenable: s.selectedChildId,
+          builder: (context, id, _) => _QuickSide(childId: id),
+        ),
+      ],
       body: SafeArea(
         child: StreamBuilder<List<Child>>(
           stream: s.children.watchItems(),
@@ -40,25 +48,23 @@ class HomeScreen extends StatelessWidget {
             final kids = snap.data ?? const <Child>[];
             return PediatricBuilder(
               builder: (context, o, pending) {
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
-                  children: revealAll([
-                    _ChildHeader(kids: kids, pending: pending),
-                    const SizedBox(height: 14),
-                    if (kids
-                            .where((k) => k.id == s.selectedChildId.value)
-                            .firstOrNull
-                        case final child?)
-                      KokoCard(child: child, overview: o),
-                    _ReportReminders(o: o),
-                    KokoSpot(
-                      topic: 'prochain-rdv',
-                      child: _NextAppointmentCard(
-                        o: o,
-                        onOpenAgenda: onOpenAgenda,
-                      ),
+                final left = <Widget>[
+                  if (kids
+                          .where((k) => k.id == s.selectedChildId.value)
+                          .firstOrNull
+                      case final child?)
+                    KokoCard(child: child, overview: o),
+                  _ReportReminders(o: o),
+                  KokoSpot(
+                    topic: 'prochain-rdv',
+                    child: _NextAppointmentCard(
+                      o: o,
+                      onOpenAgenda: onOpenAgenda,
                     ),
-                    const SizedBox(height: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  // Couché, ce bouton est dans le panneau.
+                  if (!Land.of(context)) ...[
                     CoachTarget(
                       id: 'home-question',
                       child: SizedBox(
@@ -87,37 +93,113 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    if (s.selectedChildId.value case final id?)
-                      KokoSpot(
-                        topic: 'journal',
-                        child: JournalCard(childId: id),
-                      ),
-                    const KokoSpot(topic: 'garde', child: _CareTodayCard()),
-                    TransmissionsFeed(childId: s.selectedChildId.value),
-                    const KokoSpot(
-                      topic: 'traitements',
-                      child: _TreatmentsCard(),
+                  ],
+                ];
+                final right = <Widget>[
+                  if (s.selectedChildId.value case final id?)
+                    KokoSpot(
+                      topic: 'journal',
+                      child: JournalCard(childId: id),
                     ),
-                    if (o.upcoming.length > 1)
-                      Card(
-                        child: ListTile(
-                          onTap: onOpenAgenda,
-                          title: Text(
-                            '${o.upcoming.length} RDV à venir',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          subtitle: Text(
-                            'Dernier prévu : ${frDayShort(o.upcoming.last.scheduledAt)} ${o.upcoming.last.scheduledAt.year}',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
+                  const KokoSpot(topic: 'garde', child: _CareTodayCard()),
+                  TransmissionsFeed(childId: s.selectedChildId.value),
+                  const KokoSpot(
+                    topic: 'traitements',
+                    child: _TreatmentsCard(),
+                  ),
+                  if (o.upcoming.length > 1)
+                    Card(
+                      child: ListTile(
+                        onTap: onOpenAgenda,
+                        title: Text(
+                          '${o.upcoming.length} RDV à venir',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
+                        subtitle: Text(
+                          'Dernier prévu : ${frDayShort(o.upcoming.last.scheduledAt)} ${o.upcoming.last.scheduledAt.year}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
                       ),
-                  ]),
+                    ),
+                ];
+                final cards = revealAll([
+                  _ChildHeader(kids: kids, pending: pending),
+                  const SizedBox(height: 14),
+                  ...left,
+                  ...right,
+                ]);
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
+                  children: [
+                    ...cards.take(2),
+                    ...Land.columns(
+                      context,
+                      cards.skip(2).toList(),
+                      at: left.length,
+                    ),
+                  ],
                 );
               },
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+void _openSettings(BuildContext context) =>
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+
+/// Paysage : les gestes de l'accueil, toujours visibles sur le côté.
+class _QuickSide extends StatelessWidget {
+  const _QuickSide({required this.childId});
+  final String? childId;
+
+  @override
+  Widget build(BuildContext context) {
+    return PediatricBuilder(
+      builder: (context, o, _) => Column(
+        spacing: 8,
+        children: [
+          CoachTarget(
+            id: 'home-question',
+            child: SideButton(
+              'Question',
+              icon: Icons.add_comment_outlined,
+              color: KColors.accent,
+              onTap: childId == null
+                  ? null
+                  : () => showQuestionSheet(
+                      context,
+                      overview: o,
+                      childId: childId!,
+                    ),
+            ),
+          ),
+          SideButton(
+            'RDV',
+            icon: Icons.event_outlined,
+            onTap: childId == null
+                ? null
+                : () => showAppointmentSheet(
+                    context,
+                    overview: o,
+                    childId: childId!,
+                  ),
+          ),
+          SideButton(
+            'Traitements',
+            icon: Icons.medication_outlined,
+            onTap: () => openTreatments(context),
+          ),
+          SideButton(
+            'Réglages',
+            icon: Icons.tune,
+            onTap: () => _openSettings(context),
+          ),
+        ],
       ),
     );
   }
@@ -149,6 +231,24 @@ class _ChildHeader extends StatelessWidget {
         ];
         final hour = s.clock().hour;
         final hello = hour < 5 || hour >= 18 ? 'Bonsoir' : 'Bonjour';
+        final land = Land.of(context);
+        final chips = SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (i, k) in kids.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: _KidChip(
+                    child: k,
+                    color: palette[i % palette.length],
+                    selected: k.id == current.id,
+                    onTap: () => s.selectedChildId.value = k.id,
+                  ),
+                ),
+            ],
+          ),
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -178,39 +278,21 @@ class _ChildHeader extends StatelessWidget {
                   ),
                 ),
                 const PersonPill(),
-                const SizedBox(width: 4),
-                IconButton.outlined(
-                  tooltip: 'Réglages',
-                  icon: const Icon(Icons.tune),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SettingsScreen(),
-                    ),
+                if (!land) const SizedBox(width: 4),
+                if (!land)
+                  IconButton.outlined(
+                    tooltip: 'Réglages',
+                    icon: const Icon(Icons.tune),
+                    onPressed: () => _openSettings(context),
                   ),
-                ),
               ],
             ),
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (i, k) in kids.indexed)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: _KidChip(
-                        child: k,
-                        color: palette[i % palette.length],
-                        selected: k.id == current.id,
-                        onTap: () => s.selectedChildId.value = k.id,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
+            // Couché, les enfants et l'âge tiennent sur une ligne.
+            if (!land) ...[const SizedBox(height: 10), chips],
+            SizedBox(height: land ? 6 : 10),
             Row(
               children: [
+                if (land) ...[Flexible(child: chips), const SizedBox(width: 8)],
                 Expanded(
                   child: Text(
                     '${current.firstName} · ${current.ageLabel(s.clock())}',

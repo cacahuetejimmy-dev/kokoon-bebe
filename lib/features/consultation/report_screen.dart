@@ -11,6 +11,7 @@ import '../ai/prescription_ai.dart';
 import '../evidence/evidence_service.dart';
 import '../evidence/evidence_viewer.dart';
 
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
@@ -68,7 +69,7 @@ class ReportScreen extends StatelessWidget {
         final all = snap.data;
         final r = all?.where((x) => x.id == appointmentId).firstOrNull;
         if (all == null || r == null) {
-          return Scaffold(
+          return KScaffold(
             appBar: AppBar(title: const Text('Compte-rendu')),
             body: const Center(child: CircularProgressIndicator()),
           );
@@ -77,7 +78,7 @@ class ReportScreen extends StatelessWidget {
           builder: (context, o, _) {
             final a = o.byId(appointmentId);
             if (a == null) {
-              return Scaffold(
+              return KScaffold(
                 appBar: AppBar(),
                 body: const Center(child: Text('Ce RDV n’existe plus.')),
               );
@@ -119,7 +120,16 @@ class ReportScreen extends StatelessWidget {
               }
             }
 
-            return Scaffold(
+            return KScaffold(
+              sideAction: CoachTarget(
+                id: 'report-done',
+                child: SideButton(
+                  r.validated ? 'Accueil' : 'Valider le RDV',
+                  icon: r.validated ? Icons.home_outlined : Icons.verified,
+                  color: KColors.accent,
+                  onTap: finish,
+                ),
+              ),
               bottomNavigationBar: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),

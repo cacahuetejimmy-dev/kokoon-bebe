@@ -103,99 +103,102 @@ class _DemoTourState extends State<DemoTour> {
       alignment: Alignment.bottomCenter,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-        child: Material(
-          elevation: 10,
-          color: KColors.hero,
-          borderRadius: BorderRadius.circular(22),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: Column(
-                key: ValueKey(_i),
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconTheme(
-                          data: const IconThemeData(
-                            color: Colors.white,
-                            size: 26,
-                          ),
-                          child: Center(child: step.icon),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          step.title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Fermer la visite',
-                        onPressed: widget.onClose,
-                        icon: const Icon(Icons.close, color: Colors.white70),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    step.text,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      for (var k = 0; k < tourSteps.length; k++)
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Material(
+            elevation: 10,
+            color: KColors.hero,
+            borderRadius: BorderRadius.circular(22),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: Column(
+                  key: ValueKey(_i),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
                         Container(
-                          width: k == _i ? 16 : 6,
-                          height: 6,
-                          margin: const EdgeInsets.only(right: 4),
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
-                            color: k == _i ? Colors.white : Colors.white38,
-                            borderRadius: BorderRadius.circular(3),
+                            color: Colors.white.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconTheme(
+                            data: const IconThemeData(
+                              color: Colors.white,
+                              size: 26,
+                            ),
+                            child: Center(child: step.icon),
                           ),
                         ),
-                      const Spacer(),
-                      if (_i > 0)
-                        TextButton(
-                          onPressed: () => _go(_i - 1),
-                          child: const Text(
-                            'Précédent',
-                            style: TextStyle(color: Colors.white70),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            step.title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: KColors.hero,
+                        IconButton(
+                          tooltip: 'Fermer la visite',
+                          onPressed: widget.onClose,
+                          icon: const Icon(Icons.close, color: Colors.white70),
                         ),
-                        onPressed: last ? widget.onClose : () => _go(_i + 1),
-                        child: Text(
-                          last
-                              ? 'C’est parti'
-                              : 'Suivant ${_i + 1}/${tourSteps.length}',
-                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      step.text,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        height: 1.35,
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        for (var k = 0; k < tourSteps.length; k++)
+                          Container(
+                            width: k == _i ? 16 : 6,
+                            height: 6,
+                            margin: const EdgeInsets.only(right: 4),
+                            decoration: BoxDecoration(
+                              color: k == _i ? Colors.white : Colors.white38,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        const Spacer(),
+                        if (_i > 0)
+                          TextButton(
+                            onPressed: () => _go(_i - 1),
+                            child: const Text(
+                              'Précédent',
+                              style: TextStyle(color: Colors.white70),
+                            ),
+                          ),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: KColors.hero,
+                          ),
+                          onPressed: last ? widget.onClose : () => _go(_i + 1),
+                          child: Text(
+                            last
+                                ? 'C’est parti'
+                                : 'Suivant ${_i + 1}/${tourSteps.length}',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

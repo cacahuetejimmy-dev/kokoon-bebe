@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/haptics.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
@@ -327,7 +328,7 @@ class _HelpScreenState extends State<HelpScreen> {
       for (final (title, icon, entries) in helpSections)
         (title, icon, entries.where(_match).toList()),
     ].where((s) => s.$3.isNotEmpty).toList();
-    return Scaffold(
+    return KScaffold(
       appBar: AppBar(title: const Text('Aide et apprentissage')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),

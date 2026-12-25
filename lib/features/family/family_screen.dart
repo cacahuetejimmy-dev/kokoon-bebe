@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
@@ -19,7 +20,7 @@ class FamilyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
-    return Scaffold(
+    return KScaffold(
       appBar: AppBar(title: const Text('Famille')),
       body: StreamBuilder<List<Member>>(
         stream: s.family.watchMembers(s.familyId),

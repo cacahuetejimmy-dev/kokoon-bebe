@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/person_pill.dart';
 
 import '../../app/session.dart';
@@ -28,22 +29,34 @@ class _GuestHomeState extends State<GuestHome> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return KScaffold(
+      side: [
+        SideTabs(
+          const ['Aujourd’hui', 'SOS'],
+          index: _tab,
+          select: (i) => setState(() => _tab = i),
+        ),
+      ],
       body: IndexedStack(
         index: _tab,
         children: const [_GuestToday(), SosScreen()],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            label: 'Aujourd’hui',
-          ),
-          NavigationDestination(icon: Icon(Icons.sos_outlined), label: 'SOS'),
-        ],
-      ),
+      bottomNavigationBar: Land.of(context)
+          ? null
+          : NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  label: 'Aujourd’hui',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.sos_outlined),
+                  label: 'SOS',
+                ),
+              ],
+            ),
     );
   }
 }
