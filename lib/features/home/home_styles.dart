@@ -12,6 +12,8 @@ import '../../core/models/pediatric.dart';
 import '../agenda/agenda_logic.dart';
 import '../agenda/appointment_screen.dart';
 import '../settings/settings_screen.dart';
+import '../weather/weather.dart';
+import '../weather/weather_sky.dart';
 
 void _settings(BuildContext context) =>
     Navigator.of(context)
@@ -50,11 +52,19 @@ class StyledHeader extends StatelessWidget {
     required this.current,
     required this.pending,
     required this.onSelect,
+    this.weather,
+    this.below,
   });
   final List<Child> kids;
   final Child current;
   final bool pending;
   final ValueChanged<String> onSelect;
+
+  /// Le temps qu'il fait ; null : le ciel suit seulement l'heure.
+  final WeatherHour? weather;
+
+  /// Posé dans le ciel, sous le prénom.
+  final Widget? below;
 
   String _hello(DateTime now) =>
       now.hour < 5 || now.hour >= 18 ? 'Bonsoir' : 'Bonjour';
@@ -68,10 +78,15 @@ class StyledHeader extends StatelessWidget {
     // Hauteur libre : l'en-tête suit la taille du texte choisie.
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: 262 + top),
-      child: CustomPaint(
-        painter: _SkyPainter(now.hour + now.minute / 60, KColors.accent),
+      child: _sky(
+        now,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(20, top + 14, 16, 72),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            top + 14,
+            16,
+            below == null ? 72 : 52,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -129,6 +144,10 @@ class StyledHeader extends StatelessWidget {
                   _others(),
                 ],
               ),
+              if (below case final b?) ...[
+                const SizedBox(height: 14),
+                Padding(padding: const EdgeInsets.only(right: 4), child: b),
+              ],
             ],
           ),
         ),
@@ -156,45 +175,80 @@ class StyledHeader extends StatelessWidget {
   );
 
   /// Téléphone couché : tout sur une ligne, l'écran est bas.
-  Widget _landscape(BuildContext context, DateTime now, double top) =>
-      CustomPaint(
-        painter: _SkyPainter(now.hour + now.minute / 60, KColors.accent),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, top + 10, 12, 24),
-          child: Row(
-            children: [
-              _medal(current, true, size: 52),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${_hello(now)} ${SessionScope.of(context).me.label}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: kTitle(20),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${current.firstName} · ${current.ageLabel(now)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: KColors.ink,
-                      ),
-                    ),
-                  ],
+  Widget _landscape(BuildContext context, DateTime now, double top) => _sky(
+    now,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(16, top + 10, 12, 24),
+      child: Row(
+        children: [
+          _medal(current, true, size: 52),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${_hello(now)} ${SessionScope.of(context).me.label}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: kTitle(20),
                 ),
-              ),
-              _others(),
-              const SizedBox(width: 8),
-              const PersonPill(),
-            ],
+                const SizedBox(height: 3),
+                Text(
+                  '${current.firstName} · ${current.ageLabel(now)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: KColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _others(),
+          const SizedBox(width: 8),
+          const PersonPill(),
+        ],
+      ),
+    ),
+  );
+
+  /// Le ciel, le temps qu'il fait en mouvement, puis les collines.
+  Widget _sky(DateTime now, {required Widget child}) {
+    final hour = now.hour + now.minute / 60;
+    final w = weather;
+    if (w == null) {
+      return CustomPaint(
+        painter: _SkyPainter(hour, KColors.accent),
+        child: child,
+      );
+    }
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _SkyPainter(
+              hour,
+              KColors.accent,
+              sky: w.sky,
+              hills: false,
+            ),
           ),
         ),
-      );
+        Positioned.fill(
+          child: WeatherSky(sky: w.sky, day: w.day),
+        ),
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _SkyPainter(hour, KColors.accent, sky: w.sky, air: false),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
 
   Widget _medal(Child k, bool on, {double size = 76}) => Semantics(
     button: true,
@@ -233,7 +287,19 @@ class StyledHeader extends StatelessWidget {
 /// Le ciel suit l'heure : aube, plein jour, soir. Collines à la couleur
 /// principale.
 class _SkyPainter extends CustomPainter {
-  _SkyPainter(this.hour, this.accent);
+  _SkyPainter(
+    this.hour,
+    this.accent, {
+    this.sky,
+    this.air = true,
+    this.hills = true,
+  });
+
+  /// Avec la météo, le soleil et la lune sont dessinés par [WeatherSky].
+  final Sky? sky;
+
+  /// Ce qui est peint : l'air, les collines, ou les deux.
+  final bool air, hills;
   final double hour;
   final Color accent;
 
@@ -255,20 +321,74 @@ class _SkyPainter extends CustomPainter {
       high = Color.lerp(accent, Colors.black, 0.55)!;
       low = Color.lerp(accent, KColors.cream, 0.6)!;
     }
-    canvas.drawRect(
-      r,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            high,
-            Color.lerp(high, KColors.dark ? low : Colors.white, 0.6)!,
-            low,
-          ],
-          stops: const [0, 0.5, 0.9],
-        ).createShader(r),
-    );
+    // Le temps grise plus ou moins le ciel, toujours assez clair pour lire.
+    if (sky case final k?) {
+      final (Color grey, double part) = switch (k) {
+        Sky.soleil => (const Color(0xFF9AD8F2), 0.35),
+        Sky.eclaircies => (const Color(0xFFB4D6E4), 0.45),
+        Sky.nuages => (const Color(0xFFBECAD2), 0.7),
+        Sky.brume => (const Color(0xFFD5DEDF), 0.7),
+        Sky.brouillard => (const Color(0xFFD9DEDF), 0.9),
+        Sky.pluie => (const Color(0xFFA5BCCB), 0.8),
+        Sky.neige => (const Color(0xFFC3D6E6), 0.8),
+        Sky.orage => (const Color(0xFFA3AEC4), 0.9),
+      };
+      final deep = KColors.dark ? Color.lerp(grey, Colors.black, 0.68)! : grey;
+      high = Color.lerp(high, deep, part)!;
+      if (k.index > Sky.eclaircies.index) {
+        low = Color.lerp(low, Color.lerp(deep, KColors.cream, 0.6), part)!;
+      }
+    }
+    if (air) {
+      canvas.drawRect(
+        r,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              high,
+              Color.lerp(high, KColors.dark ? low : Colors.white, 0.6)!,
+              low,
+            ],
+            stops: const [0, 0.5, 0.9],
+          ).createShader(r),
+      );
+    }
+    if (sky == null) _sun(canvas, size, evening);
+    if (!hills) return;
+    // Les collines gardent leur taille quand le ciel s'agrandit.
+    final span = math.min(size.height, 320.0);
+    double at(double y) => size.height - span * (1 - y);
+    Path hill(double y0, double y1, double y2) => Path()
+      ..moveTo(0, at(y0))
+      ..cubicTo(
+        size.width * 0.3,
+        at(y1),
+        size.width * 0.62,
+        at(y2),
+        size.width,
+        at(y0),
+      )
+      ..lineTo(size.width, size.height + 1)
+      ..lineTo(0, size.height + 1)
+      ..close();
+    // Neige sur les collines, ou collines noyées dans le brouillard.
+    final (Color veil, double part) = switch (sky) {
+      Sky.neige => (Colors.white, KColors.dark ? 0.45 : 0.8),
+      Sky.brouillard => (high, 0.75),
+      Sky.brume => (high, 0.4),
+      _ => (high, 0.0),
+    };
+    Color ground(double depth) =>
+        Color.lerp(Color.lerp(high, accent, depth), veil, part)!;
+    canvas
+      ..drawPath(hill(0.80, 0.66, 0.98), Paint()..color = ground(0.30))
+      ..drawPath(hill(0.90, 1.02, 0.76), Paint()..color = ground(0.08))
+      ..drawPath(hill(0.97, 0.90, 1.0), Paint()..color = KColors.cream);
+  }
+
+  void _sun(Canvas canvas, Size size, bool evening) {
     // Soleil ou lune, plus haut en milieu de journée.
     final day = evening ? 0.7 : math.sin((hour - 6) / 12 * math.pi);
     final c = Offset(size.width * 0.66, size.height * (0.80 - 0.10 * day));
@@ -283,34 +403,11 @@ class _SkyPainter extends CustomPainter {
           ).createShader(Rect.fromCircle(center: c, radius: 74)),
       )
       ..drawCircle(c, 28, Paint()..color = glow);
-    Path hill(double y0, double y1, double y2) => Path()
-      ..moveTo(0, size.height * y0)
-      ..cubicTo(
-        size.width * 0.3,
-        size.height * y1,
-        size.width * 0.62,
-        size.height * y2,
-        size.width,
-        size.height * y0,
-      )
-      ..lineTo(size.width, size.height + 1)
-      ..lineTo(0, size.height + 1)
-      ..close();
-    canvas
-      ..drawPath(
-        hill(0.80, 0.66, 0.98),
-        Paint()..color = Color.lerp(high, accent, 0.30)!,
-      )
-      ..drawPath(
-        hill(0.90, 1.02, 0.76),
-        Paint()..color = Color.lerp(high, accent, 0.08)!,
-      )
-      ..drawPath(hill(0.97, 0.90, 1.0), Paint()..color = KColors.cream);
   }
 
   @override
   bool shouldRepaint(_SkyPainter old) =>
-      old.hour != hour || old.accent != accent;
+      old.hour != hour || old.accent != accent || old.sky != sky;
 }
 
 /// Courbe lissée sans dépasser les points (tangentes horizontales douces).

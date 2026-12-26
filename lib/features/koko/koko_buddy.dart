@@ -421,6 +421,12 @@ BuddyTip? spotTip(
           ? BuddyAction.none
           : BuddyAction.prepSummary,
     ),
+    'meteo' => const BuddyTip(
+      'La météo du jour et la tenue qui va avec. Touchez pour voir heure par '
+      'heure et les conseils. Touchez sa nuque pendant la sortie : si elle '
+      'est mouillée, enlevez une couche.\n(Source : Institut national de '
+      'santé publique du Québec)',
+    ),
     'garde' => const BuddyTip(
       'La garde du jour : qui dépose, qui récupère, et quand partir du '
       'travail. La semaine type se règle dans RDV > Garde.',

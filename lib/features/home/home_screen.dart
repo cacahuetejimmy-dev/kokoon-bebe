@@ -21,6 +21,7 @@ import '../moment/moment.dart';
 import '../moment/moment_view.dart';
 import '../settings/settings_screen.dart';
 import '../transmissions/transmissions_feed.dart';
+import '../weather/weather_card.dart';
 import '../family_data/family_data.dart';
 import '../../core/models/treatment.dart';
 import '../treatments/dose_tile.dart';
@@ -166,23 +167,32 @@ class _MomentHomeState extends State<_MomentHome> {
             ),
           );
 
+    // En version « ciel », la météo est déjà dans l'en-tête.
+    final meteo = child == null || (weatherLook == WeatherLook.ciel && !land)
+        ? null
+        : KokoSpot(
+            topic: 'meteo',
+            child: WeatherCard(child: child),
+          );
+
     final (List<Widget?> a, List<Widget?> b) = switch (moment) {
       HomeMoment.matin || HomeMoment.journee => (
-        [live, now, journal],
+        [live, now, meteo, journal],
         [todo, koko, question, rdv, words, doses, more],
       ),
       HomeMoment.rdv => (
-        [live, now, question],
+        [live, now, meteo, question],
         [journal, todo, koko, words, doses, more],
       ),
       HomeMoment.soir => (
-        [live, now, words, journal],
+        [live, now, meteo, words, journal],
         [todo, koko, question, rdv, doses, more],
       ),
       HomeMoment.nuit => (
         [live, now, journal],
         [
           if (_all) ...[
+            meteo,
             koko,
             question,
             rdv,
@@ -294,11 +304,17 @@ class _ChildHeader extends StatelessWidget {
             (_) => s.selectedChildId.value = current.id,
           );
         }
-        return StyledHeader(
-          kids: kids,
-          current: current,
-          pending: pending,
-          onSelect: (id) => s.selectedChildId.value = id,
+        return WeatherBuilder(
+          builder: (context, f) => StyledHeader(
+            kids: kids,
+            current: current,
+            pending: pending,
+            onSelect: (id) => s.selectedChildId.value = id,
+            weather: f?.at(s.clock()),
+            below: weatherLook == WeatherLook.ciel && !Land.of(context)
+                ? WeatherInSky(child: current)
+                : null,
+          ),
         );
       },
     );

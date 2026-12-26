@@ -16,6 +16,8 @@ import '../core/models/journal.dart';
 import '../core/models/measurement.dart';
 import '../core/models/transmission.dart';
 import '../core/models/treatment.dart';
+import '../features/weather/weather.dart';
+import 'demo_weather.dart';
 
 /// Le stockage du navigateur peut être refusé (page intégrée) : la démo
 /// garde alors ses brouillons en mémoire.
@@ -39,6 +41,7 @@ Future<AppSession> createDemoSession({
   bool asGuest = false,
   DateTime Function()? clock,
   bool rdvToday = false,
+  Sky sky = Sky.pluie,
 }) async {
   final db = FakeFirebaseFirestore();
   final now = (clock ?? DateTime.now)();
@@ -59,6 +62,7 @@ Future<AppSession> createDemoSession({
     ai: DemoAi(),
     clock: clock,
   );
+  session.weather.useSample(demoWeather(sky, now));
 
   EntityMeta meta(String id, {String by = 'maman', DateTime? at}) =>
       EntityMeta.create(id: id, by: by, at: at ?? now);
