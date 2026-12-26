@@ -10,6 +10,7 @@ import '../../app/theme.dart';
 import '../../core/models/family.dart';
 import '../../core/models/journal.dart';
 import '../../core/models/pediatric.dart';
+import '../../core/models/relay.dart';
 import '../../core/models/transmission.dart';
 import '../agenda/agenda_logic.dart';
 import '../agenda/appointment_screen.dart';
@@ -17,6 +18,7 @@ import '../consultation/consultation_screen.dart';
 import '../coach/coach.dart';
 import '../family_data/family_data.dart';
 import '../koko/koko_spot.dart';
+import '../relay/relay.dart';
 import '../treatments/treatments_screen.dart';
 import 'moment.dart';
 
@@ -32,7 +34,11 @@ class MomentData {
     required this.entries,
     required this.transmissions,
     this.rdv,
+    this.relay,
   });
+
+  /// Résumé de la journée de garde, à l'heure où on récupère.
+  final Relay? relay;
   final HomeMoment moment;
   final List<MomentLine> lines;
   final DateTime now;
@@ -67,6 +73,7 @@ class _MomentBuilderState extends State<MomentBuilder> {
   List<JournalEntry>? _entries;
   List<Transmission> _notes = const [];
   List<Member> _people = const [];
+  List<RelayReceipt> _receipts = const [];
 
   @override
   void initState() {
@@ -82,6 +89,7 @@ class _MomentBuilderState extends State<MomentBuilder> {
     _session = s;
     _stop();
     _subs
+      ..add(s.relays.watchItems().listen((v) => setState(() => _receipts = v)))
       ..add(s.journal.watchItems().listen((v) => setState(() => _entries = v)))
       ..add(
         s.transmissions.watchItems().listen((v) => setState(() => _notes = v)),
@@ -116,6 +124,13 @@ class _MomentBuilderState extends State<MomentBuilder> {
       final now = data.now;
       final rdv = todaysAppointment(o, now);
       final moment = homeMoment(now, rdv: rdv);
+      final relay = relayOf(
+        data: data,
+        childId: widget.childId,
+        entries: entries,
+        transmissions: _notes,
+        receipts: _receipts,
+      );
       return widget.builder(
         context,
         MomentData(
@@ -127,7 +142,9 @@ class _MomentBuilderState extends State<MomentBuilder> {
           entries: entries,
           transmissions: _notes,
           rdv: rdv,
+          relay: relay,
           lines: momentLines(
+            relay: relay,
             moment: moment,
             childId: widget.childId,
             data: data,

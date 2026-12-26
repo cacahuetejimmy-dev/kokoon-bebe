@@ -87,6 +87,14 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
             'l’accueil » affiche le reste.',
       ),
       HelpEntry(
+        'Qu’est-ce que « La journée de… » le soir ?',
+        'Un jour de garde, le résumé s’ouvre tout seul autour de l’heure où '
+            'l’on récupère bébé : repas, dodos, changes, prises et mots de la '
+            'nounou. « Bien reçu » le range, et l’autre parent voit qui l’a '
+            'lu. Une prise « pas cochée, à demander » n’est pas forcément '
+            'oubliée : vérifiez avec la personne qui gardait.',
+      ),
+      HelpEntry(
         'Comment fonctionne le chrono de tétée ?',
         'Repas > Tétée, puis touchez le sein gauche ou droit : le chrono '
             'démarre. Touchez à nouveau le sein en cours pour mettre en '
@@ -220,6 +228,12 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
         'Comment ajouter une mesure ou corriger la courbe ?',
         'Dossier > Croissance. Touchez un point de la courbe pour le '
             'corriger ou le retirer.',
+      ),
+      HelpEntry(
+        'Comment donner une fiche au médecin ?',
+        'Dossier > « Fiche pour le médecin », ou le même bouton dans un RDV : '
+            'une page à montrer ou à partager en PDF. Elle ne reprend que ce '
+            'que vous avez noté. Relisez-la avant de l’envoyer.',
       ),
       HelpEntry(
         'Où vont mes photos et vidéos ?',

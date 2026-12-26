@@ -11,6 +11,7 @@ import '../agenda/agenda_logic.dart';
 import '../agenda/care_tab.dart';
 import '../family_data/family_data.dart';
 import '../journal/journal_card.dart';
+import '../relay/relay.dart';
 import 'day_marks.dart';
 
 /// L'accueil se réorganise selon le moment de la journée.
@@ -168,6 +169,7 @@ List<MomentLine> momentLines({
   Appointment? rdv,
   List<(String, String, String)> prep = const [],
   String? escort,
+  Relay? relay,
 }) {
   final now = data.now;
   final reminder = data.planOf(childId)?.leaveReminderMinutes ?? 40;
@@ -255,6 +257,13 @@ List<MomentLine> momentLines({
       );
       final tomorrow = careLine(data.careDay(childId, next), reminder, next);
       return [
+        if (relay?.receipt case final r?)
+          MomentLine(
+            'Relais reçu par ${r.byName}',
+            sub: 'à ${frTime(r.at)}',
+            icon: Icons.done_all,
+            topic: 'garde',
+          ),
         if (data.careDay(childId, now).away) ?care,
         ...doses,
         for (final a in rdvs.take(1))
