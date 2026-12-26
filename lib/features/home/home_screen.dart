@@ -167,8 +167,7 @@ class _MomentHomeState extends State<_MomentHome> {
             ),
           );
 
-    // En version « ciel », la météo est déjà dans l'en-tête.
-    final meteo = child == null || (weatherLook == WeatherLook.ciel && !land)
+    final meteo = child == null
         ? null
         : KokoSpot(
             topic: 'meteo',
@@ -311,9 +310,6 @@ class _ChildHeader extends StatelessWidget {
             pending: pending,
             onSelect: (id) => s.selectedChildId.value = id,
             weather: f?.at(s.clock()),
-            below: weatherLook == WeatherLook.ciel && !Land.of(context)
-                ? WeatherInSky(child: current)
-                : null,
           ),
         );
       },

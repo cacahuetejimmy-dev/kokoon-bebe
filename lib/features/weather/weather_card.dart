@@ -7,16 +7,9 @@ import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
 import '../coach/coach.dart';
-import '../koko/koko_spot.dart';
-import 'baby_scene.dart';
 import 'outfit.dart';
 import 'weather.dart';
 import 'weather_sheet.dart';
-
-/// Trois présentations à comparer ; une seule restera.
-enum WeatherLook { carte, ciel, bebe }
-
-WeatherLook weatherLook = WeatherLook.carte;
 
 KGlyph skyGlyph(Sky s, {bool day = true}) => switch (s) {
   Sky.soleil => day ? KGlyph.sun : KGlyph.moon,
@@ -118,11 +111,7 @@ class WeatherCard extends StatelessWidget {
                   : showWeatherSheet(context, child: child),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                child: o == null
-                    ? const WeatherInvite()
-                    : weatherLook == WeatherLook.bebe
-                    ? _baby(o)
-                    : _list(o),
+                child: o == null ? const WeatherInvite() : _list(o),
               ),
             ),
           ),
@@ -131,12 +120,10 @@ class WeatherCard extends StatelessWidget {
     },
   );
 
-  Widget _head(Outfit o, {bool icon = true}) => Row(
+  Widget _head(Outfit o) => Row(
     children: [
-      if (icon) ...[
-        KBadge(skyGlyph(o.sky), size: 48),
-        const SizedBox(width: 12),
-      ],
+      KBadge(skyGlyph(o.sky), size: 48),
+      const SizedBox(width: 12),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,7 +141,8 @@ class WeatherCard extends StatelessWidget {
           ],
         ),
       ),
-      if (icon) ...[const SizedBox(width: 10), _Temp(o)],
+      const SizedBox(width: 10),
+      _Temp(o),
     ],
   );
 
@@ -168,71 +156,15 @@ class WeatherCard extends StatelessWidget {
       StrollerBox(o),
     ],
   );
-
-  Widget _baby(Outfit o) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _head(o, icon: false),
-      const SizedBox(height: 12),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(flex: 11, child: BabyScene(o)),
-          const SizedBox(width: 14),
-          Expanded(
-            flex: 10,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Temp(o, start: true),
-                const SizedBox(height: 8),
-                for (final c in o.clothes)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 5),
-                    child: Row(
-                      children: [
-                        KIcon(
-                          c.glyph,
-                          size: 22,
-                          line: KColors.ink,
-                          fill: KColors.soft,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            c.label,
-                            style: TextStyle(
-                              fontSize: 14,
-                              height: 1.15,
-                              fontWeight: FontWeight.w700,
-                              color: KColors.ink,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 12),
-      StrollerBox(o),
-    ],
-  );
 }
 
 class _Temp extends StatelessWidget {
-  const _Temp(this.o, {this.start = false});
+  const _Temp(this.o);
   final Outfit o;
-  final bool start;
 
   @override
   Widget build(BuildContext context) => Column(
-    crossAxisAlignment: start
-        ? CrossAxisAlignment.start
-        : CrossAxisAlignment.end,
+    crossAxisAlignment: CrossAxisAlignment.end,
     children: [
       Text(degrees(o.now.temp), style: kTitle(28)),
       Text(
@@ -409,111 +341,5 @@ class StrollerBox extends StatelessWidget {
                 ),
             ],
           ),
-  );
-}
-
-/// Version « ciel » : tout est posé dans l'en-tête, sans carte de plus.
-class WeatherInSky extends StatelessWidget {
-  const WeatherInSky({super.key, required this.child});
-  final Child child;
-
-  @override
-  Widget build(BuildContext context) => WeatherBuilder(
-    builder: (context, f) {
-      final now = SessionScope.of(context).clock();
-      final o = f == null
-          ? null
-          : outfitFor(f, now, ageMonths: childMonths(child, now));
-      final r = BorderRadius.circular(KColors.radius);
-      return KokoSpot(
-        topic: 'meteo',
-        child: CoachTarget(
-          id: 'home-meteo',
-          child: Material(
-            color: KColors.card.withValues(alpha: 0.82),
-            borderRadius: r,
-            child: InkWell(
-              borderRadius: r,
-              onTap: () => o == null
-                  ? showCitySheet(context)
-                  : showWeatherSheet(context, child: child),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                child: o == null
-                    ? const WeatherInvite()
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(degrees(o.now.temp), style: kTitle(38)),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  '${o.tomorrow ? 'Demain : ' : ''}'
-                                  '${o.headline}',
-                                  style: kTitle(16.5),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final c in o.clothes) _pill(c, KColors.soft),
-                              for (final a in o.stroller)
-                                _pill(a, KColors.warm),
-                            ],
-                          ),
-                          if (o.stroller.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Text(
-                                o.usesStroller
-                                    ? 'Aucun accessoire de poussette '
-                                          'nécessaire'
-                                    : 'Rien de plus à emporter',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: KColors.muted,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
-
-  Widget _pill(WearItem i, Color color) => Container(
-    padding: const EdgeInsets.fromLTRB(7, 4, 10, 4),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        KIcon(i.glyph, size: 21, line: KColors.ink, fill: KColors.card),
-        const SizedBox(width: 5),
-        Flexible(
-          child: Text(
-            i.label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: KColors.ink,
-            ),
-          ),
-        ),
-      ],
-    ),
   );
 }

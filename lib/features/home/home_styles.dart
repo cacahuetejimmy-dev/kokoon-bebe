@@ -53,7 +53,6 @@ class StyledHeader extends StatelessWidget {
     required this.pending,
     required this.onSelect,
     this.weather,
-    this.below,
   });
   final List<Child> kids;
   final Child current;
@@ -62,9 +61,6 @@ class StyledHeader extends StatelessWidget {
 
   /// Le temps qu'il fait ; null : le ciel suit seulement l'heure.
   final WeatherHour? weather;
-
-  /// Posé dans le ciel, sous le prénom.
-  final Widget? below;
 
   String _hello(DateTime now) =>
       now.hour < 5 || now.hour >= 18 ? 'Bonsoir' : 'Bonjour';
@@ -81,12 +77,7 @@ class StyledHeader extends StatelessWidget {
       child: _sky(
         now,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            top + 14,
-            16,
-            below == null ? 72 : 52,
-          ),
+          padding: EdgeInsets.fromLTRB(20, top + 14, 16, 72),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -144,10 +135,6 @@ class StyledHeader extends StatelessWidget {
                   _others(),
                 ],
               ),
-              if (below case final b?) ...[
-                const SizedBox(height: 14),
-                Padding(padding: const EdgeInsets.only(right: 4), child: b),
-              ],
             ],
           ),
         ),
@@ -357,18 +344,15 @@ class _SkyPainter extends CustomPainter {
     }
     if (sky == null) _sun(canvas, size, evening);
     if (!hills) return;
-    // Les collines gardent leur taille quand le ciel s'agrandit.
-    final span = math.min(size.height, 320.0);
-    double at(double y) => size.height - span * (1 - y);
     Path hill(double y0, double y1, double y2) => Path()
-      ..moveTo(0, at(y0))
+      ..moveTo(0, size.height * y0)
       ..cubicTo(
         size.width * 0.3,
-        at(y1),
+        size.height * y1,
         size.width * 0.62,
-        at(y2),
+        size.height * y2,
         size.width,
-        at(y0),
+        size.height * y0,
       )
       ..lineTo(size.width, size.height + 1)
       ..lineTo(0, size.height + 1)

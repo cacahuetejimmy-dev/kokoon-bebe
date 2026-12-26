@@ -130,6 +130,20 @@ const lessons = <Lesson>[
           'et les jours d’avant, touchez un repère pour le détail.',
     ),
   ]),
+  Lesson('meteo', 'Habiller bébé selon la météo', Icons.wb_sunny_outlined, [
+    CoachStep(
+      'home-meteo',
+      'Touchez la météo',
+      'La carte dit comment habiller bébé et quoi prendre pour la '
+          'poussette. Touchez-la pour le détail, heure par heure.',
+    ),
+    CoachStep(
+      'meteo-ville',
+      'Choisissez votre ville',
+      'Une seule fois : touchez ici et tapez son nom. Vous pourrez en '
+          'changer, par exemple en vacances.',
+    ),
+  ]),
   Lesson('dictee', 'Dicter le journal à Koko', Icons.mic, [
     CoachStep(
       'j-dictee',

@@ -9,7 +9,8 @@ import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:kokoon_bebe/demo/demo_weather.dart';
 import 'package:kokoon_bebe/features/weather/outfit.dart';
 import 'package:kokoon_bebe/features/weather/weather.dart';
-import 'package:kokoon_bebe/features/weather/weather_card.dart';
+import 'package:kokoon_bebe/features/coach/coach.dart';
+import 'package:kokoon_bebe/features/koko/koko_nav.dart';
 import 'package:kokoon_bebe/features/weather/weather_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -252,34 +253,99 @@ void main() {
     });
   });
 
-  for (final look in WeatherLook.values) {
-    testWidgets('l’accueil montre la tenue : ${look.name}', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      weatherLook = look;
-      addTearDown(() => weatherLook = WeatherLook.carte);
-      tester.view.devicePixelRatio = 3;
-      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-      addTearDown(tester.view.reset);
-      final clock = morningClock();
-      final session = await tester.runAsync(
-        () => createDemoSession(clock: clock),
-      );
-      await tester.pumpWidget(KokoonApp(session: session!));
-      await tester.pumpAndSettle(const Duration(milliseconds: 500));
-      await tester.pump(const Duration(seconds: 2));
+  testWidgets('l’accueil montre la tenue, puis le détail', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    addTearDown(tester.view.reset);
+    final clock = morningClock();
+    final session = await tester.runAsync(
+      () => createDemoSession(clock: clock),
+    );
+    await tester.pumpWidget(KokoonApp(session: session!));
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    for (final sky in Sky.values) {
+      session.weather.useSample(demoWeather(sky, clock()));
       await tester.pumpAndSettle();
-      for (final sky in Sky.values) {
-        session.weather.useSample(demoWeather(sky, clock()));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: sky.name);
-      }
-      session.weather.useSample(demoWeather(Sky.pluie, clock()));
+      expect(tester.takeException(), isNull, reason: sky.name);
+    }
+    session.weather.useSample(demoWeather(Sky.pluie, clock()));
+    await tester.pumpAndSettle();
+    await showOnHome(tester, find.textContaining('Habillage pluie'));
+    await tester.tap(find.textContaining('Habillage pluie').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Bon à savoir'), findsOneWidget);
+    expect(find.textContaining('Open-Meteo'), findsOneWidget);
+  });
+
+  testWidgets('la leçon mène au choix de la ville', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    addTearDown(tester.view.reset);
+    final demo = await tester.runAsync(
+      () => createDemoSession(clock: morningClock()),
+    );
+    await tester.pumpWidget(KokoonApp(session: demo!));
+    await tester.pumpAndSettle();
+    final nav = KokoNav.of(tester.element(find.byType(Scaffold).first))!;
+    // Animations coupées, la leçon ne suit pas son propre défilement : la
+    // relancer une fois la carte en place.
+    for (final start in [true, false, true]) {
+      nav.lesson.value = start
+          ? lessons.firstWhere((l) => l.id == 'meteo')
+          : null;
       await tester.pumpAndSettle();
-      await showOnHome(tester, find.textContaining('Habillage pluie'));
-      await tester.tap(find.textContaining('Habillage pluie').first);
-      await tester.pumpAndSettle();
-      expect(find.text('Bon à savoir'), findsOneWidget);
-      expect(find.textContaining('Open-Meteo'), findsOneWidget);
-    });
-  }
+    }
+    expect(find.text('Touchez la météo'), findsOneWidget);
+    await tester.tap(find.textContaining('Pour sortir avec').first);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.text('Choisissez votre ville'), findsOneWidget);
+  });
+
+  testWidgets('première fois : choisir sa ville affiche la tenue', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    addTearDown(tester.view.reset);
+    final now = DateTime.utc(2026, 12, 29, 10);
+    final session = (await tester.runAsync(
+      () => createDemoSession(clock: () => now),
+    ))!;
+    session.weather = WeatherService(
+      session.drafts.prefs,
+      () => now,
+      client: MockClient(
+        (r) async => http.Response(
+          jsonEncode(
+            r.url.host.startsWith('geocoding')
+                ? {
+                    'results': [
+                      {'name': 'Nantes', 'latitude': 47.2, 'longitude': -1.5},
+                    ],
+                  }
+                : _json(),
+          ),
+          200,
+        ),
+      ),
+    );
+    await tester.pumpWidget(KokoonApp(session: session));
+    await tester.pumpAndSettle();
+    await showOnHome(tester, find.text('Quel temps pour sortir ?'));
+    await tester.tap(find.text('Quel temps pour sortir ?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Nant');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nantes').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pour sortir avec'), findsOneWidget);
+    expect(find.textContaining('Habillage pluie'), findsWidgets);
+  });
 }

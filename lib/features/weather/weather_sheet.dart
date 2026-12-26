@@ -7,6 +7,7 @@ import '../../app/session.dart';
 import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
+import '../coach/coach.dart';
 import 'outfit.dart';
 import 'weather.dart';
 import 'weather_card.dart';
@@ -60,10 +61,13 @@ class _WeatherSheet extends StatelessWidget {
                     style: kTitle(22),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: () => showCitySheet(context),
-                  icon: const Icon(Icons.place_outlined),
-                  label: const Text('Ville'),
+                CoachTarget(
+                  id: 'meteo-ville',
+                  child: TextButton.icon(
+                    onPressed: () => showCitySheet(context),
+                    icon: const Icon(Icons.place_outlined),
+                    label: const Text('Ville'),
+                  ),
                 ),
               ],
             ),
@@ -227,14 +231,17 @@ class _CitySheetState extends State<_CitySheet> {
         children: [
           Text('Votre ville', style: kTitle(22)),
           const SizedBox(height: 12),
-          TextField(
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Nom de la ville',
-              prefixIcon: Icon(Icons.search),
+          CoachTarget(
+            id: 'meteo-ville',
+            child: TextField(
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Nom de la ville',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: _type,
             ),
-            onChanged: _type,
           ),
           const SizedBox(height: 8),
           if (_busy)

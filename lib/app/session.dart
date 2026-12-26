@@ -107,7 +107,7 @@ class AppSession {
   late final AppPrefs prefs = AppPrefs(drafts.prefs, me.uid);
 
   /// Météo de la ville choisie sur ce téléphone.
-  late final WeatherService weather = WeatherService(drafts.prefs, clock);
+  late WeatherService weather = WeatherService(drafts.prefs, clock);
 
   /// Enfant affiché (sélecteur en haut de l'accueil).
   final selectedChildId = ValueNotifier<String?>(null);

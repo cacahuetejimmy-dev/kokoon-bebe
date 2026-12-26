@@ -11,21 +11,9 @@ import 'weather.dart';
 /// passent, pluie, neige, nappes de brume. Immobile si les animations sont
 /// coupées (Réglages > Apparence, ou réglage du téléphone).
 class WeatherSky extends StatefulWidget {
-  const WeatherSky({
-    super.key,
-    required this.sky,
-    this.day = true,
-    this.front = false,
-    this.sun = const Offset(0.66, 0.60),
-  });
+  const WeatherSky({super.key, required this.sky, this.day = true});
   final Sky sky;
   final bool day;
-
-  /// Seulement ce qui tombe, pour passer devant un dessin.
-  final bool front;
-
-  /// Place du soleil ou de la lune, en part de la largeur et de la hauteur.
-  final Offset sun;
 
   @override
   State<WeatherSky> createState() => _WeatherSkyState();
@@ -69,8 +57,6 @@ class _WeatherSkyState extends State<WeatherSky>
             _time,
             widget.sky,
             day: widget.day,
-            front: widget.front,
-            sun: widget.sun,
             dark: KColors.dark,
           ),
         ),
@@ -80,18 +66,11 @@ class _WeatherSkyState extends State<WeatherSky>
 }
 
 class _WeatherPainter extends CustomPainter {
-  _WeatherPainter(
-    this.time,
-    this.sky, {
-    required this.day,
-    required this.front,
-    required this.sun,
-    required this.dark,
-  }) : super(repaint: time);
+  _WeatherPainter(this.time, this.sky, {required this.day, required this.dark})
+    : super(repaint: time);
   final ValueNotifier<double> time;
   final Sky sky;
-  final bool day, front, dark;
-  final Offset sun;
+  final bool day, dark;
 
   /// Suite de nombres fixes entre 0 et 1 : la même goutte garde sa place.
   static double _r(int i, int salt) {
@@ -102,44 +81,35 @@ class _WeatherPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = time.value;
-    if (!front) {
-      switch (sky) {
-        case Sky.soleil:
-          _star(canvas, size, t, 1);
-          _clouds(canvas, size, t, 1, alpha: 0.6);
-        case Sky.eclaircies:
-          _star(canvas, size, t, 1);
-          _clouds(canvas, size, t, 3, alpha: 0.9);
-        case Sky.nuages:
-          _clouds(canvas, size, t, 5, alpha: 0.9);
-        case Sky.brume:
-          _star(canvas, size, t, 0.45);
-          _mist(canvas, size, t, bands: 5, alpha: 0.5, from: 0.45);
-        case Sky.brouillard:
-          _mist(canvas, size, t, bands: 9, alpha: 0.62, from: 0.02);
-        case Sky.pluie:
-          _clouds(canvas, size, t, 4, alpha: 0.85, grey: 0.35);
-        case Sky.neige:
-          _clouds(canvas, size, t, 3, alpha: 0.8);
-        case Sky.orage:
-          _clouds(canvas, size, t, 5, alpha: 0.9, grey: 0.6);
-          _lightning(canvas, size, t);
-      }
-    }
     switch (sky) {
+      case Sky.soleil:
+        _star(canvas, size, t, 1);
+        _clouds(canvas, size, t, 1, alpha: 0.6);
+      case Sky.eclaircies:
+        _star(canvas, size, t, 1);
+        _clouds(canvas, size, t, 3, alpha: 0.9);
+      case Sky.nuages:
+        _clouds(canvas, size, t, 5, alpha: 0.9);
+      case Sky.brume:
+        _star(canvas, size, t, 0.45);
+        _mist(canvas, size, t, bands: 5, alpha: 0.5, from: 0.45);
+      case Sky.brouillard:
+        _mist(canvas, size, t, bands: 9, alpha: 0.62, from: 0.02);
       case Sky.pluie:
-        _rain(canvas, size, t, front ? 0.5 : 1);
-      case Sky.orage:
-        _rain(canvas, size, t, front ? 0.6 : 1.3);
+        _clouds(canvas, size, t, 4, alpha: 0.85, grey: 0.35);
+        _rain(canvas, size, t, 1);
       case Sky.neige:
-        _snow(canvas, size, t, front ? 0.4 : 1);
-      default:
+        _clouds(canvas, size, t, 3, alpha: 0.8);
+        _snow(canvas, size, t);
+      case Sky.orage:
+        _clouds(canvas, size, t, 5, alpha: 0.9, grey: 0.6);
+        _lightning(canvas, size, t);
+        _rain(canvas, size, t, 1.3);
     }
   }
 
   void _star(Canvas canvas, Size size, double t, double force) {
-    // Dans un ciel agrandi, il reste à côté du prénom.
-    final c = Offset(size.width * sun.dx, math.min(size.height * sun.dy, 157));
+    final c = Offset(size.width * 0.66, size.height * 0.60);
     final r = math.min(28.0, size.height * 0.15);
     final glow = day ? const Color(0xFFFFD27A) : const Color(0xFFFFFBEF);
     final halo = r * (2.7 + 0.25 * math.sin(t * 1.3));
@@ -236,8 +206,8 @@ class _WeatherPainter extends CustomPainter {
     }
   }
 
-  void _snow(Canvas canvas, Size size, double t, double amount) {
-    final n = (size.width * size.height / 1500 * amount).round().clamp(12, 90);
+  void _snow(Canvas canvas, Size size, double t) {
+    final n = (size.width * size.height / 1500).round().clamp(12, 90);
     final p = Paint();
     // Un liseré bleuté : les flocons se voient aussi sur un ciel clair.
     final edge = Paint()..color = const Color(0x407FA3C2);
@@ -325,9 +295,5 @@ class _WeatherPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WeatherPainter old) =>
-      old.sky != sky ||
-      old.day != day ||
-      old.dark != dark ||
-      old.front != front ||
-      old.sun != sun;
+      old.sky != sky || old.day != day || old.dark != dark;
 }

@@ -87,6 +87,21 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
             'l’accueil » affiche le reste.',
       ),
       HelpEntry(
+        'Comment l’appli choisit-elle la tenue de bébé ?',
+        'La carte météo de l’accueil suit la température ressentie dans '
+            'votre ville pendant les trois prochaines heures, et l’âge de '
+            'l’enfant. Les accessoires de poussette tiennent compte de '
+            'toute la journée : pluie, soleil, froid, brouillard. Après '
+            '19 h, elle prépare le lendemain. Ce sont des repères : touchez '
+            'la nuque de bébé et adaptez.',
+      ),
+      HelpEntry(
+        'Comment changer la ville de la météo ?',
+        'Touchez la carte météo de l’accueil, puis « Ville ». Elle est '
+            'gardée sur ce téléphone. Seule la position de la ville est '
+            'envoyée au service météo Open-Meteo.',
+      ),
+      HelpEntry(
         'Comment fonctionne le chrono de tétée ?',
         'Repas > Tétée, puis touchez le sein gauche ou droit : le chrono '
             'démarre. Touchez à nouveau le sein en cours pour mettre en '
