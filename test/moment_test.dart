@@ -8,10 +8,13 @@ import 'package:kokoon_bebe/core/models/transmission.dart';
 import 'package:kokoon_bebe/core/models/treatment.dart';
 import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:kokoon_bebe/features/moment/day_marks.dart';
+import 'package:kokoon_bebe/features/moment/day_view.dart';
 import 'package:kokoon_bebe/features/moment/moment.dart';
 import 'package:kokoon_bebe/features/moment/moment_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_clock.dart';
 
 // Mardi 29 décembre 2026 : crèche, Papa dépose, Maman récupère.
 DateTime at(int h, [int m = 0, int d = 29]) => DateTime(2026, 12, d, h, m);
@@ -115,6 +118,37 @@ void main() {
       const Duration(hours: 3),
     );
   });
+
+  for (final look in [HomeLook.carte, HomeLook.ciel]) {
+    testWidgets('frise ${look.name} : glisser montre hier', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 850);
+      addTearDown(tester.view.reset);
+      homeLook = look;
+      addTearDown(() => homeLook = HomeLook.carte);
+      final session = await tester.runAsync(
+        () => createDemoSession(clock: () => at(15, 20)),
+      );
+      await tester.pumpWidget(KokoonApp(session: session!));
+      await tester.pumpAndSettle();
+      final frise = find.byType(DayView);
+      await showOnHome(tester, frise);
+      // Lentement, sans élan.
+      await tester.timedDrag(
+        frise,
+        const Offset(120, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Hier'), findsOneWidget);
+      expect(find.textContaining('Ce jour-là : 6 repas'), findsOneWidget);
+      await tester.drag(frise, const Offset(-120, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Hier'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   for (final look in HomeLook.values) {
     for (final (name, h, m, expected) in [

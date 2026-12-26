@@ -49,6 +49,7 @@ class DayView extends StatefulWidget {
 
 class _DayViewState extends State<DayView> {
   DayMark? _picked;
+  double _dragged = 0;
 
   void _go(int back) {
     if (back < 0 || back > 60) return;
@@ -107,9 +108,13 @@ class _DayViewState extends State<DayView> {
       id: 'j-frise',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        onHorizontalDragStart: (_) => _dragged = 0,
+        onHorizontalDragUpdate: (d) => _dragged += d.primaryDelta ?? 0,
+        // Un geste lent compte autant qu'un geste vif.
         onHorizontalDragEnd: (d) {
           final v = d.primaryVelocity ?? 0;
-          if (v.abs() > 80) _go(back + (v > 0 ? 1 : -1));
+          final way = _dragged.abs() > 40 ? _dragged : (v.abs() > 200 ? v : 0);
+          if (way != 0) _go(back + (way > 0 ? 1 : -1));
         },
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
