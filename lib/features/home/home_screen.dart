@@ -399,6 +399,8 @@ class _ReportReminders extends StatelessWidget {
         final childId = s.selectedChildId.value;
         final mine = (snap.data ?? const <ConsultationReport>[])
             .where((r) => r.childId == childId && !r.validated)
+            // Un compte-rendu vierge (essai annulé) n'est pas à compléter.
+            .where((r) => r.startedAt != null || r.endedAt != null)
             .where((r) => r.inProgress == live)
             .toList();
         final cards = <Widget>[];

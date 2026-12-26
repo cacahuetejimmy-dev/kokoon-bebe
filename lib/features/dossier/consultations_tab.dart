@@ -29,7 +29,7 @@ class ConsultationsTab extends StatelessWidget {
                     (a) =>
                         a.childId == child.id &&
                         (a.status == AppointmentStatus.done ||
-                            reports.containsKey(a.id)),
+                            reports[a.id]?.startedAt != null),
                   )
                   .toList()
                 ..sort((x, y) => y.scheduledAt.compareTo(x.scheduledAt));

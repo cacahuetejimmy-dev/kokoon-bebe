@@ -178,6 +178,12 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
             'garde, Urgences ou Autre, puis « Démarrer maintenant ».',
       ),
       HelpEntry(
+        'J’ai validé un RDV avant sa date, que faire ?',
+        'Il reste dans vos RDV à venir, avec « Marqué terminé : à vérifier ». '
+            'Ouvrez sa fiche et touchez l’encart pour le remettre à venir, '
+            'ou pour le ranger à la date où il a vraiment eu lieu.',
+      ),
+      HelpEntry(
         'Où retrouver les comptes-rendus passés ?',
         'Dossier > Consultations : tous les RDV passés, du plus récent au '
             'plus ancien. Touchez-en un pour le relire ou le compléter.',

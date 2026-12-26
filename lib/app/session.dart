@@ -164,6 +164,10 @@ String frDayShort(DateTime d) {
 }
 
 String frDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+
+/// Jour, avec l'année si ce n'est pas l'année en cours.
+String frDayIn(DateTime d, DateTime now) =>
+    d.year == now.year ? frDay(d) : '${frDay(d)} ${d.year}';
 String frMonth(DateTime d) => '${_months[d.month - 1]} ${d.year}';
 String capitalize(String s) =>
     s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

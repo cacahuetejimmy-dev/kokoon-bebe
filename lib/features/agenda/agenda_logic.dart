@@ -12,7 +12,8 @@ class PediatricOverview {
                .where(
                  (a) =>
                      a.status == AppointmentStatus.planned &&
-                     !a.scheduledAt.isBefore(_startOfDay(now)),
+                         !a.scheduledAt.isBefore(_startOfDay(now)) ||
+                     closedEarly(a, now),
                )
                .toList()
              ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt)),
@@ -20,7 +21,8 @@ class PediatricOverview {
            appointments
                .where(
                  (a) =>
-                     a.status == AppointmentStatus.done ||
+                     a.status == AppointmentStatus.done &&
+                         !closedEarly(a, now) ||
                      a.scheduledAt.isBefore(_startOfDay(now)),
                )
                .toList()
@@ -31,6 +33,15 @@ class PediatricOverview {
   final Map<String, Practitioner> practitioners;
   final List<PediatricQuestion> questions;
   final DateTime now;
+
+  /// RDV prévu un autre jour, après aujourd'hui.
+  static bool isLaterDay(Appointment a, DateTime now) =>
+      !a.scheduledAt.isBefore(DateTime(now.year, now.month, now.day + 1));
+
+  /// RDV validé avant sa date, souvent en essayant le mode Consulter. Il reste
+  /// à venir : un RDV n'est jamais « passé » avant son jour.
+  static bool closedEarly(Appointment a, DateTime now) =>
+      a.status == AppointmentStatus.done && isLaterDay(a, now);
 
   static DateTime _startOfDay(DateTime d) => DateTime(d.year, d.month, d.day);
 
