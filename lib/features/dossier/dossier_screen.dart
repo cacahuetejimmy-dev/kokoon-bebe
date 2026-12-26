@@ -219,20 +219,26 @@ class _ChildCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Card(
-          color: KColors.soft,
-          child: ListTile(
-            leading: Icon(Icons.picture_as_pdf_outlined, color: KColors.accent),
-            title: const Text(
-              'Fiche pour le médecin',
-              style: TextStyle(fontWeight: FontWeight.w800),
+        CoachTarget(
+          id: 'dossier-fiche',
+          child: Card(
+            color: KColors.soft,
+            child: ListTile(
+              leading: Icon(
+                Icons.picture_as_pdf_outlined,
+                color: KColors.accent,
+              ),
+              title: const Text(
+                'Fiche pour le médecin',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: const Text(
+                'Une page à montrer ou à partager en PDF : questions, '
+                'traitements, allergies, croissance',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openFiche(context, c),
             ),
-            subtitle: const Text(
-              'Une page à montrer ou à partager en PDF : questions, '
-              'traitements, allergies, croissance',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => openFiche(context, c),
           ),
         ),
         const SizedBox(height: 12),

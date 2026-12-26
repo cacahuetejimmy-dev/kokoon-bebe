@@ -7,16 +7,9 @@ import '../../core/models/treatment.dart';
 import '../dossier/growth_chart.dart';
 import 'fiche_data.dart';
 
-/// Mise en page comparée dans la démo, le temps du choix d'Elodie.
-enum FicheLook { medical, cocon, questions }
-
-FicheLook ficheLook = FicheLook.medical;
-
 const _ink = Color(0xFF12302F);
 const _muted = Color(0xFF4B5D63);
-const _line = Color(0xFFD5DFE2);
 const _teal = Color(0xFF0E6E6B);
-const _soft = Color(0xFFE6F4F2);
 const _red = Color(0xFFA3261C);
 
 TextStyle _t(double size, {FontWeight w = FontWeight.w400, Color c = _ink}) =>
@@ -62,14 +55,7 @@ class FichePage extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: 531,
-                      child: switch (ficheLook) {
-                        FicheLook.medical => _Medical(d),
-                        FicheLook.cocon => _Cocon(d),
-                        FicheLook.questions => _Questions(d),
-                      },
-                    ),
+                    child: SizedBox(width: 531, child: _Medical(d)),
                   ),
                 ),
               ),
@@ -226,52 +212,30 @@ Widget _chart(FicheData d, double ratio) => d.weights.isEmpty
 
 const _maxQuestions = 9;
 
-List<Widget> _questions(FicheData d, {bool room = false}) => [
+List<Widget> _questions(FicheData d) => [
   if (d.questions.isEmpty) Text('Pas de question notée', style: _t(11)),
-  for (final (i, q) in d.questions.take(_maxQuestions).indexed)
+  for (final q in d.questions.take(_maxQuestions))
     Padding(
-      padding: EdgeInsets.only(bottom: room ? 0 : 6),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: room ? 22 : 13,
-            height: room ? 22 : 13,
-            margin: EdgeInsets.only(top: room ? 0 : 1, right: 8),
-            alignment: Alignment.center,
+            width: 13,
+            height: 13,
+            margin: const EdgeInsets.only(top: 1, right: 8),
             decoration: BoxDecoration(
-              color: room ? _teal : null,
-              borderRadius: BorderRadius.circular(room ? 11 : 3),
-              border: room ? null : Border.all(color: _teal, width: 1.4),
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(color: _teal, width: 1.4),
             ),
-            child: room
-                ? Text(
-                    '${i + 1}',
-                    style: _t(11, w: FontWeight.w700, c: Colors.white),
-                  )
-                : null,
           ),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '${q.text}${q.important ? '  (important)' : ''}',
-                  style: _t(
-                    room ? 12.5 : 11.5,
-                    w: q.important || room ? FontWeight.w700 : FontWeight.w400,
-                  ),
-                ),
-                if (room)
-                  for (var l = 0; l < 2; l++)
-                    Container(
-                      height: 21,
-                      decoration: const BoxDecoration(
-                        border: Border(bottom: BorderSide(color: _line)),
-                      ),
-                    ),
-                if (room) const SizedBox(height: 13),
-              ],
+            child: Text(
+              '${q.text}${q.important ? '  (important)' : ''}',
+              style: _t(
+                11.5,
+                w: q.important ? FontWeight.w700 : FontWeight.w400,
+              ),
             ),
           ),
         ],
@@ -310,9 +274,7 @@ Widget _last(FicheData d) => _Section(
   ],
 );
 
-// ----- Trois mises en page -----
-
-/// Version A : sobre, deux colonnes, comme un document médical.
+/// Sobre, deux colonnes, comme un document médical.
 class _Medical extends StatelessWidget {
   const _Medical(this.d);
   final FicheData d;
@@ -386,220 +348,6 @@ class _Medical extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Version B : aux couleurs de l'appli, en cartes douces.
-class _Cocon extends StatelessWidget {
-  const _Cocon(this.d);
-  final FicheData d;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget card(Widget child, {Color color = const Color(0xFFF4F9F9)}) =>
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: child,
-        );
-    const gap = SizedBox(height: 12);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: _teal,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                ),
-                child: Text(
-                  d.child.firstName.characters.first.toUpperCase(),
-                  style: _title(25, c: _teal),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(d.child.firstName, style: _title(24, c: Colors.white)),
-                    const SizedBox(height: 2),
-                    Text(_identity(d), style: _t(11, c: Colors.white)),
-                  ],
-                ),
-              ),
-              if (_visit(d) case final v?)
-                Text(
-                  v,
-                  textAlign: TextAlign.right,
-                  style: _t(10, c: Colors.white),
-                ),
-            ],
-          ),
-        ),
-        gap,
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: card(
-                  color: const Color(0xFFFDECEA),
-                  _Section('Allergies', color: _red, children: _allergies(d)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: card(
-                  color: const Color(0xFFFFF4DC),
-                  _Section('Traitements en cours', children: _treatments(d)),
-                ),
-              ),
-            ],
-          ),
-        ),
-        gap,
-        card(
-          color: _soft,
-          _Section('Questions à poser', children: _questions(d)),
-        ),
-        gap,
-        card(
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 5,
-                child: _Section('Croissance', children: [_chart(d, 1.35)]),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 18),
-                    for (final (name, value, at) in _measures(d)) ...[
-                      Text(name, style: _t(9.5, c: _muted)),
-                      Text(value, style: _title(18)),
-                      Text(at, style: _t(9.5, c: _muted)),
-                      const SizedBox(height: 10),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        gap,
-        card(_Section('Ces 7 derniers jours', children: _week(d))),
-      ],
-    );
-  }
-}
-
-/// Version C : les questions en grand, avec la place d'écrire les réponses.
-class _Questions extends StatelessWidget {
-  const _Questions(this.d);
-  final FicheData d;
-
-  @override
-  Widget build(BuildContext context) {
-    const gap = SizedBox(height: 15);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 185,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _soft,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(d.child.firstName, style: _title(23)),
-              const SizedBox(height: 3),
-              Text(_identity(d), style: _t(10.5)),
-              gap,
-              _Section('Allergies', color: _red, children: _allergies(d)),
-              gap,
-              _Section('Traitements en cours', children: _treatments(d)),
-              gap,
-              _Section(
-                'Croissance',
-                children: [
-                  for (final (name, value, at) in _measures(d))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '$name\n',
-                              style: _t(9.5, c: _muted),
-                            ),
-                            TextSpan(
-                              text: value,
-                              style: _t(12, w: FontWeight.w700),
-                            ),
-                            TextSpan(
-                              text: '  $at',
-                              style: _t(9.5, c: _muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 4),
-                  _chart(d, 0.95),
-                ],
-              ),
-              gap,
-              _Section('Ces 7 derniers jours', children: _week(d)),
-            ],
-          ),
-        ),
-        const SizedBox(width: 22),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Nos questions', style: _title(24)),
-              if (_visit(d) case final v?) ...[
-                const SizedBox(height: 4),
-                Text(v, style: _t(10.5, c: _muted)),
-              ],
-              const SizedBox(height: 18),
-              ..._questions(d, room: true),
-              Text('Notes', style: _title(13, c: _teal)),
-              for (var i = 0; i < 4; i++)
-                Container(
-                  height: 23,
-                  decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: _line)),
-                  ),
-                ),
-            ],
-          ),
         ),
       ],
     );

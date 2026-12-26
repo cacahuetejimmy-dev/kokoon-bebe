@@ -8,6 +8,7 @@ import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
 import '../dossier/dossier_screen.dart';
 import '../evidence/evidence_viewer.dart';
+import '../fiche/fiche_screen.dart';
 import '../help/help_screen.dart';
 import '../journal/prep_summary_screen.dart';
 import '../settings/settings_screen.dart';
@@ -91,6 +92,7 @@ class KokoNav extends NavigatorObserver {
       TreatmentsScreen() => 'traitements',
       MonthSummaryScreen() => 'bilan',
       HelpScreen() => 'aide',
+      FicheScreen() => 'fiche',
       _ => 'detail',
     };
   }

@@ -781,7 +781,10 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
         // Au-dessus du menu du bas sur les onglets, plus bas ailleurs.
         final bottom = (_nav?.onShell ?? true) && !Land.of(context)
             ? 96.0
-            : 16 + mq.padding.bottom;
+            : 16 +
+                  mq.padding.bottom +
+                  // Au-dessus de « Partager en PDF ».
+                  (_page == 'fiche' && !Land.of(context) ? 72 : 0);
         if (_gone) return _peek(context, p, bottom);
         return _content(context, p, bottom);
       },
