@@ -17,7 +17,6 @@ import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
 import '../journal/journal_card.dart';
 import '../koko/koko_card.dart';
-import '../moment/day_view.dart';
 import '../moment/moment.dart';
 import '../moment/moment_view.dart';
 import '../settings/settings_screen.dart';
@@ -109,22 +108,14 @@ class _MomentHomeState extends State<_MomentHome> {
     final childId = s.selectedChildId.value!;
     final child = widget.kids.where((k) => k.id == childId).firstOrNull;
     final moment = m?.moment ?? HomeMoment.journee;
-    final night = moment == HomeMoment.nuit;
     final land = Land.of(context);
-    final sky = homeLook == HomeLook.ciel && !land;
 
-    final now = m == null || sky || homeLook == HomeLook.fil
-        ? null
-        : MomentCard(m);
+    final now = m == null ? null : MomentCard(m);
     final journal = KokoSpot(
       topic: 'journal',
       child: JournalCard(
         childId: childId,
         transmissions: m?.transmissions ?? const [],
-        style: homeLook == HomeLook.ciel ? DayStyle.dial : DayStyle.band,
-        thread: m == null || homeLook != HomeLook.fil
-            ? null
-            : (back, onBack) => DayThread(m, back: back, onBack: onBack),
       ),
     );
     final koko = child == null ? null : KokoCard(child: child, overview: o);
@@ -216,12 +207,7 @@ class _MomentHomeState extends State<_MomentHome> {
       children: [
         // Le ciel de l'en-tête prend toute la largeur.
         Reveal(
-          child: _ChildHeader(
-            kids: widget.kids,
-            pending: widget.pending,
-            night: sky && night,
-            below: sky && m != null && m.lines.isNotEmpty ? SkyMoment(m) : null,
-          ),
+          child: _ChildHeader(kids: widget.kids, pending: widget.pending),
         ),
         for (final w in Land.columns(context, cards, at: left.length))
           Padding(
@@ -291,14 +277,7 @@ class _QuickSide extends StatelessWidget {
 }
 
 class _ChildHeader extends StatelessWidget {
-  const _ChildHeader({
-    required this.kids,
-    required this.pending,
-    this.below,
-    this.night = false,
-  });
-  final Widget? below;
-  final bool night;
+  const _ChildHeader({required this.kids, required this.pending});
   final List<Child> kids;
   final bool pending;
 
@@ -319,8 +298,6 @@ class _ChildHeader extends StatelessWidget {
           kids: kids,
           current: current,
           pending: pending,
-          below: below,
-          night: night,
           onSelect: (id) => s.selectedChildId.value = id,
         );
       },

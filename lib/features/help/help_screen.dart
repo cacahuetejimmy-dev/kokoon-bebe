@@ -71,6 +71,22 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
             'est envoyée à l’IA de Google.',
       ),
       HelpEntry(
+        'Comment lire la frise de la journée ?',
+        'Une ligne pour les dodos, une pour les repas, une pour les changes, '
+            'de minuit à minuit. Touchez un repère pour le détail. Glissez '
+            'vers la droite, ou touchez la flèche, pour revoir les jours '
+            'd’avant. Un rond creux est un mot de la nounou, à l’heure où il '
+            'a été écrit.',
+      ),
+      HelpEntry(
+        'Pourquoi l’accueil change-t-il dans la journée ?',
+        'La carte du haut montre ce qui sert maintenant : qui dépose le '
+            'matin, qui récupère, les prises, demain le soir, le dernier '
+            'repas la nuit. Un jour de RDV, elle affiche le compte à rebours, '
+            '« Consulter » et ce qu’il faut emporter. La nuit, « Voir tout '
+            'l’accueil » affiche le reste.',
+      ),
+      HelpEntry(
         'Comment fonctionne le chrono de tétée ?',
         'Repas > Tétée, puis touchez le sein gauche ou droit : le chrono '
             'démarre. Touchez à nouveau le sein en cours pour mettre en '

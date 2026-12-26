@@ -22,17 +22,11 @@ class JournalCard extends StatelessWidget {
     super.key,
     required this.childId,
     this.transmissions = const [],
-    this.style = DayStyle.band,
-    this.thread,
   });
   final String childId;
 
   /// Mots de la nounou, repris dans la frise.
   final List<Transmission> transmissions;
-  final DayStyle style;
-
-  /// Remplace la frise (fil de la journée).
-  final Widget Function(int back, ValueChanged<int> onBack)? thread;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +72,6 @@ class JournalCard extends StatelessWidget {
               entries: mine,
               builder: (day, back, onBack, list) => Column(
                 children: [
-                  ?thread?.call(back, onBack),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
                     child: Row(
@@ -144,15 +137,13 @@ class JournalCard extends StatelessWidget {
                     ),
                   ),
                   if (s.ai != null) _DictateButton(childId: childId),
-                  if (thread == null)
-                    DayView(
-                      childId: childId,
-                      entries: mine,
-                      transmissions: transmissions,
-                      back: back,
-                      onBack: onBack,
-                      style: style,
-                    ),
+                  DayView(
+                    childId: childId,
+                    entries: mine,
+                    transmissions: transmissions,
+                    back: back,
+                    onBack: onBack,
+                  ),
                   ExpansionTile(
                     shape: const Border(),
                     title: Text(

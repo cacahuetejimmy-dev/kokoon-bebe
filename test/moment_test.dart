@@ -10,7 +10,6 @@ import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:kokoon_bebe/features/moment/day_marks.dart';
 import 'package:kokoon_bebe/features/moment/day_view.dart';
 import 'package:kokoon_bebe/features/moment/moment.dart';
-import 'package:kokoon_bebe/features/moment/moment_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -119,69 +118,59 @@ void main() {
     );
   });
 
-  for (final look in [HomeLook.carte, HomeLook.ciel]) {
-    testWidgets('frise ${look.name} : glisser montre hier', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(400, 850);
-      addTearDown(tester.view.reset);
-      homeLook = look;
-      addTearDown(() => homeLook = HomeLook.carte);
-      final session = await tester.runAsync(
-        () => createDemoSession(clock: () => at(15, 20)),
-      );
-      await tester.pumpWidget(KokoonApp(session: session!));
-      await tester.pumpAndSettle();
-      final frise = find.byType(DayView);
-      await showOnHome(tester, frise);
-      // Lentement, sans élan.
-      await tester.timedDrag(
-        frise,
-        const Offset(120, 0),
-        const Duration(seconds: 1),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Hier'), findsOneWidget);
-      expect(find.textContaining('Ce jour-là : 6 repas'), findsOneWidget);
-      await tester.drag(frise, const Offset(-120, 0));
-      await tester.pumpAndSettle();
-      expect(find.text('Hier'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-    });
-  }
+  testWidgets('frise : glisser montre hier', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 850);
+    addTearDown(tester.view.reset);
+    final session = await tester.runAsync(
+      () => createDemoSession(clock: () => at(15, 20)),
+    );
+    await tester.pumpWidget(KokoonApp(session: session!));
+    await tester.pumpAndSettle();
+    final frise = find.byType(DayView);
+    await showOnHome(tester, frise);
+    // Lentement, sans élan.
+    await tester.timedDrag(
+      frise,
+      const Offset(120, 0),
+      const Duration(seconds: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hier'), findsOneWidget);
+    expect(find.textContaining('Ce jour-là : 6 repas'), findsOneWidget);
+    await tester.drag(frise, const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Hier'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 
-  for (final look in HomeLook.values) {
-    for (final (name, h, m, expected) in [
-      ('matin', 7, 20, 'Papa dépose à 8h30'),
-      ('journée', 15, 20, 'Maman récupère à 17h30'),
-      ('soir', 18, 15, 'Demain : Maman dépose à 8h30'),
-      ('nuit', 23, 50, 'Dernier repas il y a 3 h 10'),
-      ('rdv', 9, 30, 'RDV dans 1 h'),
-    ]) {
-      for (final (w, tall) in [(360.0, 740.0), (740.0, 360.0)]) {
-        testWidgets('accueil ${look.name}, $name, $w', (tester) async {
-          SharedPreferences.setMockInitialValues({});
-          tester.view.devicePixelRatio = 1;
-          tester.view.physicalSize = Size(w, tall);
-          addTearDown(tester.view.reset);
-          homeLook = look;
-          addTearDown(() => homeLook = HomeLook.carte);
-          final session = await tester.runAsync(
-            () => createDemoSession(
-              clock: () => at(h, m),
-              rdvToday: name == 'rdv',
-            ),
-          );
-          await tester.pumpWidget(KokoonApp(session: session!));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          expect(
-            find.textContaining(expected, skipOffstage: false),
-            findsWidgets,
-          );
-          await tester.pumpWidget(const SizedBox());
-        });
-      }
+  for (final (name, h, m, expected) in [
+    ('matin', 7, 20, 'Papa dépose à 8h30'),
+    ('journée', 15, 20, 'Maman récupère à 17h30'),
+    ('soir', 18, 15, 'Demain : Maman dépose à 8h30'),
+    ('nuit', 23, 50, 'Dernier repas il y a 3 h 10'),
+    ('rdv', 9, 30, 'RDV dans 1 h'),
+  ]) {
+    for (final (w, tall) in [(360.0, 740.0), (740.0, 360.0)]) {
+      testWidgets('accueil $name, $w', (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(w, tall);
+        addTearDown(tester.view.reset);
+        final session = await tester.runAsync(
+          () =>
+              createDemoSession(clock: () => at(h, m), rdvToday: name == 'rdv'),
+        );
+        await tester.pumpWidget(KokoonApp(session: session!));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          find.textContaining(expected, skipOffstage: false),
+          findsWidgets,
+        );
+        await tester.pumpWidget(const SizedBox());
+      });
     }
   }
 }

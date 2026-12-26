@@ -8,7 +8,6 @@ import '../../app/theme.dart';
 import '../../core/models/journal.dart';
 import '../../core/models/transmission.dart';
 import '../coach/coach.dart';
-import '../journal/journal_card.dart';
 import 'day_marks.dart';
 
 /// Couleurs des repères : assez franches pour se lire sur fond clair ou
@@ -20,8 +19,6 @@ Color markColor(MarkRow r) => switch (r) {
   MarkRow.change => const Color(0xFF1F9A78),
 };
 
-enum DayStyle { band, dial }
-
 /// La journée en un coup d'œil. On glisse, ou on touche les flèches, pour
 /// revoir les jours d'avant ; toucher un repère dit ce que c'est.
 class DayView extends StatefulWidget {
@@ -32,7 +29,6 @@ class DayView extends StatefulWidget {
     required this.transmissions,
     required this.back,
     required this.onBack,
-    this.style = DayStyle.band,
   });
   final String childId;
   final List<JournalEntry> entries;
@@ -41,7 +37,6 @@ class DayView extends StatefulWidget {
   /// Jours en arrière (0 = aujourd'hui).
   final int back;
   final ValueChanged<int> onBack;
-  final DayStyle style;
 
   @override
   State<DayView> createState() => _DayViewState();
@@ -87,23 +82,13 @@ class _DayViewState extends State<DayView> {
         : '${picked.note ? picked.row.label : picked.label} · ${picked.when}'
               '${picked.by == null ? '' : '\n${picked.by} : ${picked.label}'}';
     void pick(DayMark? m) => setState(() => _picked = m);
-    final chart = switch (widget.style) {
-      DayStyle.band => _Band(
-        day: day,
-        now: now,
-        marks: marks,
-        picked: picked,
-        onPick: pick,
-      ),
-      DayStyle.dial => _Dial(
-        day: day,
-        now: now,
-        marks: marks,
-        sleep: sleep,
-        picked: picked,
-        onPick: pick,
-      ),
-    };
+    final chart = _Band(
+      day: day,
+      now: now,
+      marks: marks,
+      picked: picked,
+      onPick: pick,
+    );
     return CoachTarget(
       id: 'j-frise',
       child: GestureDetector(
@@ -396,204 +381,3 @@ TextPainter _text(String s, Color c, double size, String? font) => TextPainter(
   ),
   textDirection: TextDirection.ltr,
 )..layout();
-
-/// Cadran de 24 h : minuit en haut, midi en bas, un anneau par sorte.
-class _Dial extends StatelessWidget {
-  const _Dial({
-    required this.day,
-    required this.now,
-    required this.marks,
-    required this.sleep,
-    required this.picked,
-    required this.onPick,
-  });
-  final DateTime day, now;
-  final List<DayMark> marks;
-  final Duration sleep;
-  final DayMark? picked;
-  final ValueChanged<DayMark?> onPick;
-
-  static const _size = 176.0;
-
-  @override
-  Widget build(BuildContext context) {
-    String total(MarkRow r) => r == MarkRow.dodo
-        ? JournalCard.ago(sleep)
-        : '${marks.where((m) => m.row == r && !m.note).length}';
-    return Row(
-      children: [
-        GestureDetector(
-          onTapUp: (d) {
-            final v = d.localPosition - const Offset(_size / 2, _size / 2);
-            final h = ((v.direction / (2 * math.pi) * 24) + 6 + 24) % 24;
-            DayMark? best;
-            var gap = 1000.0;
-            for (final m in marks) {
-              final a = _hours(m.start, day);
-              final b = m.end == null ? a : _hours(m.end!, day);
-              final g = h < a ? a - h : (h > b ? h - b : 0.0);
-              if (g > 1.5) continue;
-              // Proche dans le temps, et sur le bon anneau.
-              final ring = (v.distance - _DialPainter.radius(m.row)).abs() / 14;
-              if (g + ring < gap) (best, gap) = (m, g + ring);
-            }
-            onPick(best);
-          },
-          child: CustomPaint(
-            size: const Size.square(_size),
-            painter: _DialPainter(
-              day: day,
-              now: now,
-              marks: marks,
-              picked: picked,
-              font: DefaultTextStyle.of(context).style.fontFamily,
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              for (final r in MarkRow.values)
-                Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: markColor(r),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(total(r), maxLines: 1, style: kTitle(18)),
-                          Text(
-                            r.label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: KColors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DialPainter extends CustomPainter {
-  _DialPainter({
-    required this.day,
-    required this.now,
-    required this.marks,
-    required this.picked,
-    this.font,
-  });
-  final DateTime day, now;
-  final List<DayMark> marks;
-  final DayMark? picked;
-  final String? font;
-
-  static double radius(MarkRow r) => 74.0 - r.index * 19;
-  static double _angle(double h) => h / 24 * 2 * math.pi - math.pi / 2;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    Offset at(double h, double r) => c + Offset.fromDirection(_angle(h), r);
-    for (final r in MarkRow.values) {
-      canvas.drawCircle(
-        c,
-        radius(r),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 14
-          ..color = KColors.tint(_BandPainter._tint(r)).withValues(alpha: 0.5),
-      );
-    }
-    for (final m in marks) {
-      final r = radius(m.row);
-      final color = markColor(m.row);
-      final a = _hours(m.start, day);
-      final on = identical(m, picked);
-      if (m.end != null) {
-        final arc = Rect.fromCircle(center: c, radius: r);
-        final sweep = math.max(
-          (_hours(m.end!, day) - a) / 24 * 2 * math.pi,
-          0.05,
-        );
-        // Une marge pour que les bouts ronds restent dans leurs heures.
-        final cap = math.min(6 / r, sweep / 2 - 0.01);
-        if (on) {
-          canvas.drawArc(
-            arc,
-            _angle(a) + cap,
-            sweep - 2 * cap,
-            false,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 18
-              ..strokeCap = StrokeCap.round
-              ..color = KColors.ink,
-          );
-        }
-        canvas.drawArc(
-          arc,
-          _angle(a) + cap,
-          sweep - 2 * cap,
-          false,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 12
-            ..strokeCap = StrokeCap.round
-            ..color = color,
-        );
-      } else {
-        if (on) canvas.drawCircle(at(a, r), 10, Paint()..color = KColors.ink);
-        drawMark(canvas, at(a, r), 6, color, hollow: m.note);
-      }
-    }
-    if (dayStart(now) == day) {
-      final h = _hours(now, day);
-      canvas
-        ..drawLine(
-          at(h, 30),
-          at(h, 86),
-          Paint()
-            ..color = KColors.ink
-            ..strokeCap = StrokeCap.round
-            ..strokeWidth = 2.5,
-        )
-        ..drawCircle(at(h, 30), 4, Paint()..color = KColors.ink);
-    }
-    // Les heures se lisent au centre, à l'intérieur des anneaux.
-    for (final (h, label) in const [
-      (0, '0 h'),
-      (6, '6 h'),
-      (12, '12 h'),
-      (18, '18 h'),
-    ]) {
-      final t = _text(label, KColors.muted, 9.5, font);
-      t.paint(
-        canvas,
-        at(h.toDouble(), h % 12 == 0 ? 20 : 17) -
-            Offset(t.width / 2, t.height / 2),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DialPainter old) => true;
-}

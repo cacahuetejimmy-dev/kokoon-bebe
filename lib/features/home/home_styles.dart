@@ -18,9 +18,8 @@ void _settings(BuildContext context) =>
         .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
 
 class _SyncMark extends StatelessWidget {
-  const _SyncMark(this.pending, {this.color});
+  const _SyncMark(this.pending);
   final bool pending;
-  final Color? color;
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
@@ -28,7 +27,7 @@ class _SyncMark extends StatelessWidget {
       Icon(
         pending ? Icons.cloud_upload_outlined : Icons.cloud_done_outlined,
         size: 17,
-        color: color ?? KColors.sageDark,
+        color: KColors.sageDark,
       ),
       const SizedBox(width: 5),
       Text(
@@ -36,7 +35,7 @@ class _SyncMark extends StatelessWidget {
         style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
-          color: color ?? KColors.sageDark,
+          color: KColors.sageDark,
         ),
       ),
     ],
@@ -51,15 +50,7 @@ class StyledHeader extends StatelessWidget {
     required this.current,
     required this.pending,
     required this.onSelect,
-    this.below,
-    this.night = false,
   });
-
-  /// Le moment, posé dans le ciel sous le prénom.
-  final Widget? below;
-
-  /// Ciel de nuit, sombre, pour ne pas éblouir.
-  final bool night;
   final List<Child> kids;
   final Child current;
   final bool pending;
@@ -74,24 +65,13 @@ class StyledHeader extends StatelessWidget {
     final now = s.clock();
     final top = MediaQuery.of(context).padding.top;
     if (Land.of(context)) return _landscape(context, now, top);
-    final ink = night ? Colors.white : KColors.ink;
     // Hauteur libre : l'en-tête suit la taille du texte choisie.
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: 262 + top),
       child: CustomPaint(
-        painter: _SkyPainter(
-          now.hour + now.minute / 60,
-          KColors.accent,
-          night: night,
-          ground: below == null ? null : 72,
-        ),
+        painter: _SkyPainter(now.hour + now.minute / 60, KColors.accent),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            top + 14,
-            16,
-            below == null ? 72 : 48,
-          ),
+          padding: EdgeInsets.fromLTRB(20, top + 14, 16, 72),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -103,7 +83,7 @@ class StyledHeader extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: ink,
+                        color: KColors.ink,
                       ),
                     ),
                   ),
@@ -121,10 +101,7 @@ class StyledHeader extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
-                '${_hello(now)} ${s.me.label}',
-                style: kTitle(31, color: ink),
-              ),
+              Text('${_hello(now)} ${s.me.label}', style: kTitle(31)),
               const SizedBox(height: 18),
               Row(
                 children: [
@@ -134,25 +111,24 @@ class StyledHeader extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(current.firstName, style: kTitle(22, color: ink)),
+                        Text(current.firstName, style: kTitle(22)),
                         const SizedBox(height: 3),
                         Text(
                           current.ageLabel(now),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: ink,
+                            color: KColors.ink,
                           ),
                         ),
                         const SizedBox(height: 3),
-                        _SyncMark(pending, color: night ? Colors.white : null),
+                        _SyncMark(pending),
                       ],
                     ),
                   ),
                   _others(),
                 ],
               ),
-              if (below case final b?) ...[const SizedBox(height: 14), b],
             ],
           ),
         ),
@@ -257,11 +233,7 @@ class StyledHeader extends StatelessWidget {
 /// Le ciel suit l'heure : aube, plein jour, soir. Collines à la couleur
 /// principale.
 class _SkyPainter extends CustomPainter {
-  _SkyPainter(this.hour, this.accent, {this.night = false, this.ground});
-  final bool night;
-
-  /// Hauteur des collines en bas ; null : une part de la hauteur.
-  final double? ground;
+  _SkyPainter(this.hour, this.accent);
   final double hour;
   final Color accent;
 
@@ -283,10 +255,6 @@ class _SkyPainter extends CustomPainter {
       high = Color.lerp(accent, Colors.black, 0.55)!;
       low = Color.lerp(accent, KColors.cream, 0.6)!;
     }
-    if (night) {
-      high = const Color(0xFF171B3D);
-      low = const Color(0xFF4A4E8C);
-    }
     canvas.drawRect(
       r,
       Paint()
@@ -295,7 +263,7 @@ class _SkyPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: [
             high,
-            Color.lerp(high, KColors.dark || night ? low : Colors.white, 0.6)!,
+            Color.lerp(high, KColors.dark ? low : Colors.white, 0.6)!,
             low,
           ],
           stops: const [0, 0.5, 0.9],
@@ -303,24 +271,7 @@ class _SkyPainter extends CustomPainter {
     );
     // Soleil ou lune, plus haut en milieu de journée.
     final day = evening ? 0.7 : math.sin((hour - 6) / 12 * math.pi);
-    final c = ground == null
-        ? Offset(size.width * 0.66, size.height * (0.80 - 0.10 * day))
-        : Offset(size.width * 0.66, 150 - 14 * day);
-    if (night) {
-      final star = Paint()..color = Colors.white.withValues(alpha: 0.75);
-      for (final (x, y) in const [
-        (0.08, 0.10),
-        (0.30, 0.05),
-        (0.46, 0.20),
-        (0.62, 0.08),
-        (0.93, 0.28),
-        (0.55, 0.33),
-        (0.04, 0.42),
-        (0.88, 0.47),
-      ]) {
-        canvas.drawCircle(Offset(size.width * x, size.height * y), 1.6, star);
-      }
-    }
+    final c = Offset(size.width * 0.66, size.height * (0.80 - 0.10 * day));
     final glow = evening ? const Color(0xFFFFFBEF) : const Color(0xFFFFD27A);
     canvas
       ..drawCircle(
@@ -332,18 +283,15 @@ class _SkyPainter extends CustomPainter {
           ).createShader(Rect.fromCircle(center: c, radius: 74)),
       )
       ..drawCircle(c, 28, Paint()..color = glow);
-    // Les collines gardent leur taille quand le ciel s'agrandit.
-    final span = ground == null ? size.height : 262.0;
-    double at(double y) => size.height - span * (1 - y);
     Path hill(double y0, double y1, double y2) => Path()
-      ..moveTo(0, at(y0))
+      ..moveTo(0, size.height * y0)
       ..cubicTo(
         size.width * 0.3,
-        at(y1),
+        size.height * y1,
         size.width * 0.62,
-        at(y2),
+        size.height * y2,
         size.width,
-        at(y0),
+        size.height * y0,
       )
       ..lineTo(size.width, size.height + 1)
       ..lineTo(0, size.height + 1)
@@ -362,10 +310,7 @@ class _SkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SkyPainter old) =>
-      old.hour != hour ||
-      old.accent != accent ||
-      old.night != night ||
-      old.ground != ground;
+      old.hour != hour || old.accent != accent;
 }
 
 /// Courbe lissée sans dépasser les points (tangentes horizontales douces).
