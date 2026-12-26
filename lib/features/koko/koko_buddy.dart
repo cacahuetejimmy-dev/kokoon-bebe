@@ -361,6 +361,13 @@ List<BuddyTip> buddyTips(
           'dose entre parents, nounou ou crèche.',
         ),
       );
+    case 'fiche':
+      tips.add(
+        const BuddyTip(
+          'Écartez deux doigts pour agrandir la page. Elle ne contient que ce '
+          'que vous avez noté : relisez-la avant de la partager.',
+        ),
+      );
     case 'bilan':
       tips.add(
         const BuddyTip(
@@ -666,6 +673,8 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
         _notice != null ||
         (level.index >= KokoLevel.normal.index &&
             !_closedPages.contains(_page) &&
+            // Pas de lui-même par-dessus la fiche à relire ou à montrer.
+            _page != 'fiche' &&
             !_cardOnHome);
     setState(() => _open = speak);
     _arm();
@@ -687,7 +696,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
         if (mounted) setState(() => _open = false);
         _arm();
       });
-    } else if (fort && !_closedPages.contains(_page)) {
+    } else if (fort && _page != 'fiche' && !_closedPages.contains(_page)) {
       // Très présent : il revient avec une autre idée.
       _again = Timer(const Duration(seconds: 45), () {
         if (!mounted) return;
