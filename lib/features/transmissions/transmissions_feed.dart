@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
+import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/transmission.dart';
 
@@ -61,10 +62,7 @@ class TransmissionsFeed extends StatelessWidget {
                 for (final t in items.take(limit))
                   ListTile(
                     dense: true,
-                    leading: Text(
-                      t.kind.emoji,
-                      style: const TextStyle(fontSize: 22),
-                    ),
+                    leading: KBadge(t.kind.glyph, size: 38),
                     trailing: t.photoId == null ? null : _Photo(id: t.photoId!),
                     title: Text(
                       t.text,

@@ -154,6 +154,7 @@ class _WhoGives extends StatelessWidget {
       for (final e in byGiver.entries) {
         sections.add(
           Card(
+            margin: const EdgeInsets.only(bottom: 8),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -240,6 +241,7 @@ class _All extends StatelessWidget {
       children: [
         for (final t in list)
           Card(
+            margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               onTap: () =>
                   showTreatmentSheet(context, childId: t.childId, existing: t),

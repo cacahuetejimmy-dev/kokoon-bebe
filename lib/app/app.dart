@@ -561,7 +561,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
                         fontWeight: selected
                             ? FontWeight.w800
                             : FontWeight.w600,
-                        color: selected ? KColors.accent : KColors.ink,
+                        color: selected ? KColors.sageDark : KColors.ink,
                       ),
                     ),
                   ),
@@ -681,13 +681,15 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
         color: KColors.card,
         surfaceTintColor: Colors.transparent,
         height: 72,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         shape: const CircularNotchedRectangle(),
+        elevation: KColors.depth ? 18 : 0,
+        shadowColor: KColors.dark ? Colors.black : KColors.accent,
         notchMargin: 6,
         child: Row(
           children: [
             for (var i = 0; i < half; i++) item(i),
-            const SizedBox(width: 96),
+            const SizedBox(width: 84),
             for (var i = half; i < tabs.length; i++) item(i),
             // Même nombre de cases de chaque côté pour un bouton bien centré.
             if (tabs.length.isOdd) const Spacer(),
@@ -753,12 +755,15 @@ class _SideConsult extends StatelessWidget {
               backgroundColor: KColors.alert,
               child: const StethoscopeIcon(size: 30, color: Colors.white),
             ),
-            Text(
-              'Consulter',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: KColors.alert,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Consulter',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: KColors.alert,
+                ),
               ),
             ),
           ],

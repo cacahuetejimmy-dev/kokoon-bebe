@@ -118,6 +118,7 @@ class _GuestToday extends StatelessWidget {
               const SizedBox(height: 14),
               for (final k in kids)
                 Card(
+                  margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     leading: Icon(
                       Icons.child_friendly_outlined,

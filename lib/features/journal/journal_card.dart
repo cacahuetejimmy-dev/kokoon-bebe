@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
 import '../../app/session.dart';
+import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/journal.dart';
 import '../consultation/measure_sheet.dart';
@@ -64,6 +65,17 @@ class JournalCard extends StatelessWidget {
             'dernier repas il y a ${_ago(now.difference(lastMeal.startedAt))}',
         ].join(' · ');
 
+        final temp = mine.whereType<TemperatureReading>().firstOrNull;
+        final values = [
+          '$meals',
+          sleep.inMinutes < 60
+              ? '${sleep.inMinutes} min'
+              : '${sleep.inHours} h ${(sleep.inMinutes % 60).toString().padLeft(2, '0')}',
+          '$changes',
+          temp == null
+              ? '–'
+              : '${temp.celsius.toStringAsFixed(1).replaceAll('.', ',')}°',
+        ];
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Card(
@@ -80,7 +92,12 @@ class JournalCard extends StatelessWidget {
                             id: 'j-repas',
                             child: Row(
                               children: [
-                                _Big('🍼', 'Repas', () => _meal(context)),
+                                _Big(
+                                  KGlyph.bottle,
+                                  'Repas',
+                                  () => _meal(context),
+                                  value: values[0],
+                                ),
                               ],
                             ),
                           ),
@@ -96,7 +113,7 @@ class JournalCard extends StatelessWidget {
                             builder: (context, _) => Row(
                               children: [
                                 _Big(
-                                  '🍼',
+                                  KGlyph.bottle,
                                   'Tétée ${_clock(feeding.totalAt(s.clock()))}',
                                   () => _meal(context),
                                   highlight: true,
@@ -106,15 +123,26 @@ class JournalCard extends StatelessWidget {
                           ),
                         ),
                       _Big(
-                        sleeping == null ? '😴' : '🌞',
+                        sleeping == null ? KGlyph.moon : KGlyph.sun,
                         sleeping == null
                             ? 'Dodo'
                             : 'Réveil (${_ago(now.difference(sleeping.startedAt))})',
                         () => _sleep(context, sleeping),
                         highlight: sleeping != null,
+                        value: values[1],
                       ),
-                      _Big('🧷', 'Change', () => _diaper(context)),
-                      _Big('🌡️', 'Temp.', () => _temp(context)),
+                      _Big(
+                        KGlyph.diaper,
+                        'Change',
+                        () => _diaper(context),
+                        value: values[2],
+                      ),
+                      _Big(
+                        KGlyph.thermo,
+                        'Temp.',
+                        () => _temp(context),
+                        value: values[3],
+                      ),
                     ],
                   ),
                 ),
@@ -138,10 +166,7 @@ class JournalCard extends StatelessWidget {
                     for (final e in today)
                       ListTile(
                         dense: true,
-                        leading: Text(
-                          _emoji(e),
-                          style: const TextStyle(fontSize: 20),
-                        ),
+                        leading: KBadge(_glyph(e), size: 38),
                         title: Text(_label(e, now)),
                         subtitle: Text(frTime(e.startedAt)),
                         trailing: IconButton(
@@ -192,14 +217,14 @@ class JournalCard extends StatelessWidget {
       ? '${d.inMinutes} min'
       : '${d.inHours} h ${(d.inMinutes % 60).toString().padLeft(2, '0')}';
 
-  static String _emoji(JournalEntry e) => switch (e) {
-    BottleFeed() || FeedingSession() => '🍼',
-    SolidMeal() => '🥣',
-    SleepSession() => '😴',
-    DiaperChange() => '🧷',
-    TemperatureReading() => '🌡️',
-    MedicationDose() => '💊',
-    JournalNote() => '📝',
+  static KGlyph _glyph(JournalEntry e) => switch (e) {
+    BottleFeed() || FeedingSession() => KGlyph.bottle,
+    SolidMeal() => KGlyph.bowl,
+    SleepSession() => KGlyph.moon,
+    DiaperChange() => KGlyph.diaper,
+    TemperatureReading() => KGlyph.thermo,
+    MedicationDose() => KGlyph.pill,
+    JournalNote() => KGlyph.note,
   };
 
   static String _label(JournalEntry e, DateTime now) =>
@@ -352,40 +377,60 @@ class _DictateButton extends StatelessWidget {
 }
 
 class _Big extends StatelessWidget {
-  const _Big(this.emoji, this.label, this.onTap, {this.highlight = false});
-  final String emoji;
+  const _Big(
+    this.glyph,
+    this.label,
+    this.onTap, {
+    this.highlight = false,
+    this.value = '',
+  });
+  final KGlyph glyph;
   final String label;
+
+  /// Le total du jour (ou la dernière mesure), sous le nom.
+  final String value;
   final VoidCallback onTap;
+
+  /// En cours (tétée, dodo) : la pastille est cerclée.
   final bool highlight;
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Material(
-        color: highlight ? KColors.warm : KColors.sand,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(
-              children: [
-                Text(emoji, style: const TextStyle(fontSize: 24)),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+    child: InkWell(
+      borderRadius: BorderRadius.circular(KColors.radius),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+        child: Column(
+          children: [
+            Container(
+              padding: EdgeInsets.all(highlight ? 3 : 0),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: highlight
+                    ? Border.all(color: KColors.sageDark, width: 3)
+                    : null,
+              ),
+              child: KBadge(glyph, size: highlight ? 52 : 64),
             ),
-          ),
+            const SizedBox(height: 7),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: KColors.ink,
+              ),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(fontSize: 12.5, color: KColors.muted),
+            ),
+          ],
         ),
       ),
     ),

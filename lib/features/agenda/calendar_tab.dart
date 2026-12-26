@@ -270,6 +270,7 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: Card(
+      margin: const EdgeInsets.symmetric(horizontal: 3),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         child: Column(
@@ -296,6 +297,7 @@ class _ItemTile extends StatelessWidget {
   final FamilyData data;
   @override
   Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 8),
     child: ListTile(
       leading: Container(
         width: 6,

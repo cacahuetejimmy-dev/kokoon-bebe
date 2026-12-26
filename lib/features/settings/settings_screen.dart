@@ -411,22 +411,22 @@ class _AssistantTabState extends State<_AssistantTab> {
               style: TextStyle(color: KColors.muted),
             ),
           ),
-          for (final (cls, emoji, title, sub) in const [
+          for (final (cls, icon, title, sub) in const [
             (
               'KokoonWidget',
-              '🚼',
+              Icons.today_outlined,
               'Aujourd’hui',
               'Garde, heure de départ, RDV, prises + bouton Consulter',
             ),
             (
               'KokoonQuickWidget',
-              '🩺',
+              Icons.bolt_outlined,
               'Raccourcis',
               'Consulter, Repas, Dodo, Change en un geste',
             ),
             (
               'KokoonBabyWidget',
-              '👶',
+              Icons.child_care,
               'Le mot de bébé',
               '« Ce soir, c’est Papa qui vient me chercher ! »',
             ),
@@ -434,7 +434,7 @@ class _AssistantTabState extends State<_AssistantTab> {
             Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                leading: Text(emoji, style: const TextStyle(fontSize: 28)),
+                leading: Icon(icon, size: 28, color: KColors.sageDark),
                 title: Text(
                   title,
                   style: const TextStyle(fontWeight: FontWeight.w800),
@@ -574,7 +574,12 @@ class _Swatch extends StatelessWidget {
       border: Border.all(color: KColors.line),
       gradient: LinearGradient(
         colors: half
-            ? [palettes['pro']!.bg, palettes['pro']!.bg, palette.bg, palette.bg]
+            ? [
+                palettes['cocon']!.bg,
+                palettes['cocon']!.bg,
+                palette.bg,
+                palette.bg,
+              ]
             : [
                 palette.bg,
                 palette.bg,

@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme.dart';
+
 import 'package:video_player/video_player.dart';
 
 import '../../core/media/playable.dart';
@@ -202,7 +205,7 @@ Future<void> showSavedBadge(BuildContext context, String text) async {
     builder: (_) => Center(
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(KColors.radius),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 22),
           child: Column(
