@@ -56,6 +56,14 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
             'C’est noté en un geste, avec l’heure, et l’autre parent le voit.',
       ),
       HelpEntry(
+        'Comment dicter le journal à Koko ?',
+        'Sur l’accueil, « Dicter à Koko » : parlez, puis « J’ai fini ». '
+            'Vérifiez les heures et les quantités avant d’enregistrer. Une '
+            'question dictée va dans la liste du pédiatre. Un médicament '
+            'reste à cocher dans Traitements. Il faut Internet : la voix '
+            'est envoyée à l’IA de Google.',
+      ),
+      HelpEntry(
         'Comment fonctionne le chrono de tétée ?',
         'Repas > Tétée, puis touchez le sein gauche ou droit : le chrono '
             'démarre. Touchez à nouveau le sein en cours pour mettre en '
@@ -124,6 +132,12 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
         'Où retrouver les comptes-rendus passés ?',
         'Dossier > Consultations : tous les RDV passés, du plus récent au '
             'plus ancien. Touchez-en un pour le relire ou le compléter.',
+      ),
+      HelpEntry(
+        'Comment retrouver ce qu’a dit le pédiatre ?',
+        'Koko > « Demander », par exemple « Qu’a dit le pédiatre pour le '
+            'nez ? ». Il recopie vos comptes-rendus mot à mot ; touchez le '
+            'passage pour ouvrir le compte-rendu.',
       ),
       HelpEntry(
         'Le mémo vaccin, c’est quoi ?',

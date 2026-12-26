@@ -16,64 +16,24 @@ import '../../core/media/sound_recorder.dart';
 import '../../core/models/child.dart';
 import '../../core/models/journal.dart';
 import '../ai/consultation_ai.dart' show aiErrorText;
+import '../coach/coach.dart';
 import '../koko/koko_avatar.dart';
 import '../treatments/treatments_screen.dart';
 import 'dictation_save.dart';
 
-/// Trois présentations proposées ; une seule sera gardée.
-enum DictationStyle { discussion, immersive, inline }
-
-const _styleName = String.fromEnvironment('DICTEE', defaultValue: 'discussion');
-final dictationStyle = DictationStyle.values.firstWhere(
-  // En démo web, ?dictee=inline permet de comparer les trois.
-  (s) =>
-      s.name ==
-      (const bool.fromEnvironment('DEMO')
-          ? Uri.base.queryParameters['dictee'] ?? _styleName
-          : _styleName),
-  orElse: () => DictationStyle.discussion,
-);
-
-/// Ouvre la dictée (feuille ou plein écran). La version « sur place »
-/// s'affiche directement dans la carte du journal.
+/// Ouvre la dictée : une feuille monte du bas, Koko répond en bulles.
 Future<void> openDictation(BuildContext context, String childId) =>
-    dictationStyle == DictationStyle.immersive
-    ? Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          fullscreenDialog: true,
-          builder: (_) => DictationScreen(childId: childId),
-        ),
-      )
-    : showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        backgroundColor: KColors.cream,
-        builder: (c) => DictationPanel(
-          childId: childId,
-          style: DictationStyle.discussion,
-          onClose: () => Navigator.of(c).pop(),
-        ),
-      );
-
-/// Dictée en plein écran. Koko y est déjà : le Koko flottant s'efface.
-class DictationScreen extends StatelessWidget {
-  const DictationScreen({super.key, required this.childId});
-  final String childId;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Dicter à Koko')),
-    body: SafeArea(
-      child: DictationPanel(
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: KColors.cream,
+      builder: (c) => DictationPanel(
         childId: childId,
-        style: DictationStyle.immersive,
-        onClose: () => Navigator.of(context).pop(),
+        onClose: () => Navigator.of(c).pop(),
       ),
-    ),
-  );
-}
+    );
 
 enum _Phase { listening, thinking, review, failed }
 
@@ -82,11 +42,9 @@ class DictationPanel extends StatefulWidget {
   const DictationPanel({
     super.key,
     required this.childId,
-    required this.style,
     required this.onClose,
   });
   final String childId;
-  final DictationStyle style;
   final VoidCallback onClose;
 
   @override
@@ -301,14 +259,14 @@ class _DictationPanelState extends State<DictationPanel> {
       _Phase.failed => _failed(),
       _Phase.review => _review(),
     };
-    final pad = widget.style == DictationStyle.inline
-        ? const EdgeInsets.fromLTRB(12, 12, 12, 12)
-        : const EdgeInsets.fromLTRB(20, 4, 20, 20);
     return AnimatedSize(
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
-      child: Padding(padding: pad, child: body),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: body,
+      ),
     );
   }
 
@@ -331,74 +289,6 @@ class _DictationPanelState extends State<DictationPanel> {
       onPressed: widget.onClose,
       child: const Text('Annuler'),
     );
-
-    if (widget.style == DictationStyle.inline) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              KokoAvatar(size: 40, happy: !thinking),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              if (!thinking) Text(time, style: TextStyle(color: KColors.muted)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (thinking)
-            const LinearProgressIndicator()
-          else
-            _Wave(level: _level, height: 40),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              cancel,
-              const SizedBox(width: 8),
-              Expanded(child: stop),
-            ],
-          ),
-        ],
-      );
-    }
-
-    if (widget.style == DictationStyle.immersive) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Spacer(),
-          Center(child: _Halo(level: thinking ? 0.1 : _level)),
-          const SizedBox(height: 28),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            thinking ? 'Quelques secondes.' : hint,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: KColors.muted, fontSize: 15, height: 1.4),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            thinking ? '' : time,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          const Spacer(),
-          stop,
-          cancel,
-        ],
-      );
-    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -440,7 +330,9 @@ class _DictationPanelState extends State<DictationPanel> {
           children: [
             cancel,
             const SizedBox(width: 8),
-            Expanded(child: stop),
+            Expanded(
+              child: CoachTarget(id: 'dict-stop', child: stop),
+            ),
           ],
         ),
       ],
@@ -513,33 +405,14 @@ class _DictationPanelState extends State<DictationPanel> {
           const SizedBox(height: 12),
         ],
         if (_result!.heard.isNotEmpty) ...[
-          if (widget.style == DictationStyle.discussion)
-            _Mine(_result!.heard)
-          else
-            Text(
-              '« ${_result!.heard} »',
-              style: TextStyle(
-                color: KColors.muted,
-                fontStyle: FontStyle.italic,
-                height: 1.35,
-              ),
-            ),
+          _Mine(_result!.heard),
           const SizedBox(height: 12),
         ],
-        if (widget.style == DictationStyle.discussion || _items.isEmpty)
-          _KokoSays(
-            _items.isEmpty
-                ? 'Je n’ai rien trouvé à noter. On réessaie ?'
-                : 'Voici ce que j’ai compris. C’est bien ça ?',
-          )
-        else
-          Text(
-            'À vérifier',
-            style: TextStyle(
-              fontSize: widget.style == DictationStyle.immersive ? 22 : 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+        _KokoSays(
+          _items.isEmpty
+              ? 'Je n’ai rien trouvé à noter. On réessaie ?'
+              : 'Voici ce que j’ai compris. C’est bien ça ?',
+        ),
         const SizedBox(height: 10),
         if (_items.isNotEmpty)
           _KidPicker(
@@ -568,22 +441,12 @@ class _DictationPanelState extends State<DictationPanel> {
         ),
       ],
     );
-    if (widget.style == DictationStyle.inline) {
-      return Column(children: [list, const SizedBox(height: 10), actions]);
-    }
     return Column(
-      mainAxisSize: widget.style == DictationStyle.immersive
-          ? MainAxisSize.max
-          : MainAxisSize.min,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(
-          fit: widget.style == DictationStyle.immersive
-              ? FlexFit.tight
-              : FlexFit.loose,
-          child: SingleChildScrollView(child: list),
-        ),
+        Flexible(child: SingleChildScrollView(child: list)),
         const SizedBox(height: 10),
-        actions,
+        CoachTarget(id: 'dict-save', child: actions),
       ],
     );
   }
@@ -847,35 +710,4 @@ class _Wave extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Koko en grand, entouré d'un halo qui suit la voix.
-class _Halo extends StatelessWidget {
-  const _Halo({required this.level});
-  final double level;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget ring(double size, double alpha) => AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: KColors.accent.withValues(alpha: alpha),
-      ),
-    );
-    return SizedBox(
-      width: 270,
-      height: 270,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          ring(170 + 100 * level, 0.08),
-          ring(150 + 60 * level, 0.12),
-          const KokoAvatar(size: 120, happy: true),
-        ],
-      ),
-    );
-  }
 }

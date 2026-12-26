@@ -329,43 +329,26 @@ extension on String {
 }
 
 /// « Dicter à Koko », sous les 4 boutons du journal.
-class _DictateButton extends StatefulWidget {
+class _DictateButton extends StatelessWidget {
   const _DictateButton({required this.childId});
   final String childId;
-  @override
-  State<_DictateButton> createState() => _DictateButtonState();
-}
-
-class _DictateButtonState extends State<_DictateButton> {
-  bool _open = false;
 
   @override
-  Widget build(BuildContext context) {
-    if (_open) {
-      return DictationPanel(
-        childId: widget.childId,
-        style: DictationStyle.inline,
-        onClose: () => setState(() => _open = false),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(13, 10, 13, 0),
-      child: CoachTarget(
-        id: 'j-dictee',
-        child: SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: FilledButton.icon(
-            onPressed: () => dictationStyle == DictationStyle.inline
-                ? setState(() => _open = true)
-                : openDictation(context, widget.childId),
-            icon: const Icon(Icons.mic),
-            label: const Text('Dicter à Koko'),
-          ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(13, 10, 13, 0),
+    child: CoachTarget(
+      id: 'j-dictee',
+      child: SizedBox(
+        width: double.infinity,
+        height: 48,
+        child: FilledButton.icon(
+          onPressed: () => openDictation(context, childId),
+          icon: const Icon(Icons.mic),
+          label: const Text('Dicter à Koko'),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _Big extends StatelessWidget {
