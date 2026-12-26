@@ -17,6 +17,9 @@ import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
 import '../journal/journal_card.dart';
 import '../koko/koko_card.dart';
+import '../koko/koko_nav.dart';
+import '../relay/relay.dart';
+import '../relay/relay_sheet.dart';
 import '../moment/moment.dart';
 import '../moment/moment_view.dart';
 import '../settings/settings_screen.dart';
@@ -101,6 +104,26 @@ class _MomentHomeState extends State<_MomentHome> {
   /// La nuit, seul l'essentiel est affiché ; le reste s'ouvre d'un toucher.
   bool _all = false;
 
+  /// Relais déjà ouverts tout seuls depuis le lancement.
+  static final _opened = <String>{};
+
+  /// À l'ouverture, le résumé de la journée se présente de lui-même.
+  void _offerRelay(Relay r) {
+    if (_opened.contains(r.id)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (!mounted || _opened.contains(r.id)) return;
+      // Jamais par-dessus un autre écran, un onglet ou une leçon.
+      if (ModalRoute.of(context)?.isCurrent != true ||
+          !TickerMode.valuesOf(context).enabled ||
+          KokoNav.of(context)?.lesson.value != null) {
+        return;
+      }
+      _opened.add(r.id);
+      openRelay(context, r);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
@@ -111,6 +134,9 @@ class _MomentHomeState extends State<_MomentHome> {
     final land = Land.of(context);
 
     final now = m == null ? null : MomentCard(m);
+    final waiting = m?.relay?.receipt == null ? m?.relay : null;
+    if (waiting != null) _offerRelay(waiting);
+    final relay = waiting == null ? null : RelayCard(waiting);
     final journal = KokoSpot(
       topic: 'journal',
       child: JournalCard(
@@ -168,15 +194,15 @@ class _MomentHomeState extends State<_MomentHome> {
 
     final (List<Widget?> a, List<Widget?> b) = switch (moment) {
       HomeMoment.matin || HomeMoment.journee => (
-        [live, now, journal],
+        [live, relay, now, journal],
         [todo, koko, question, rdv, words, doses, more],
       ),
       HomeMoment.rdv => (
-        [live, now, question],
+        [live, relay, now, question],
         [journal, todo, koko, words, doses, more],
       ),
       HomeMoment.soir => (
-        [live, now, words, journal],
+        [live, relay, now, words, journal],
         [todo, koko, question, rdv, doses, more],
       ),
       HomeMoment.nuit => (
