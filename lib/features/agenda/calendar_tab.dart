@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../koko/koko_avatar.dart';
 
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/family_event.dart';
@@ -148,7 +149,7 @@ class _CalendarTabState extends State<CalendarTab> {
         final busy = byDay.values
             .where((l) => l.where((i) => i.appointment != null).length >= 2)
             .length;
-        return Scaffold(
+        return KScaffold(
           appBar: AppBar(
             title: const Text('Agenda'),
             actions: [
@@ -167,6 +168,7 @@ class _CalendarTabState extends State<CalendarTab> {
               ),
             ),
           ),
+          side: [widget.tabs],
           floatingActionButton: _month
               ? null
               : FloatingActionButton.extended(

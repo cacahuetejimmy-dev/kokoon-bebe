@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/haptics.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
@@ -27,6 +28,12 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
         'Ajoutez le prochain RDV (onglet RDV, « + RDV »), puis notez vos '
             'questions dans l’onglet Questions. Le jour J, touchez le bouton '
             'rouge Consulter. Le reste vient au fil de l’eau.',
+      ),
+      HelpEntry(
+        'Et si je tourne le téléphone ?',
+        'L’appli passe en plein écran : le menu se range à gauche, les '
+            'onglets et boutons de l’écran à droite. L’icône en haut à '
+            'droite quitte ou remet le plein écran.',
       ),
       HelpEntry(
         'Comment refaire la visite guidée ?',
@@ -327,7 +334,7 @@ class _HelpScreenState extends State<HelpScreen> {
       for (final (title, icon, entries) in helpSections)
         (title, icon, entries.where(_match).toList()),
     ].where((s) => s.$3.isNotEmpty).toList();
-    return Scaffold(
+    return KScaffold(
       appBar: AppBar(title: const Text('Aide et apprentissage')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),

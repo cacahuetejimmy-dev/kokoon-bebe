@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../features/coach/coach.dart';
 
@@ -21,6 +22,7 @@ import '../features/watch/watch_sync.dart';
 import '../features/widgets/home_widget_sync.dart';
 import '../core/models/family.dart';
 import 'haptics.dart';
+import 'landscape.dart';
 import 'stethoscope_icon.dart';
 import 'prefs.dart';
 import 'session.dart';
@@ -100,7 +102,8 @@ Widget kokoonMaterialApp({
   locale: const Locale('fr'),
   supportedLocales: const [Locale('fr')],
   localizationsDelegates: GlobalMaterialLocalizations.delegates,
-  // Sur un grand écran (web), l'app garde une largeur de téléphone.
+  // Sur un grand écran (web), l'app garde une largeur de téléphone ; couchée,
+  // elle prend tout l'écran.
   builder: (context, page) {
     // Koko flotte au-dessus de toutes les pages (parents seulement).
     final child = nav == null
@@ -129,60 +132,65 @@ Widget kokoonMaterialApp({
               ),
             ],
           );
-    return ColoredBox(
-      color: KColors.frame,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(look.textScale),
-              disableAnimations:
-                  !look.animations || MediaQuery.of(context).disableAnimations,
+    return LandscapeFullscreen(
+      child: ColoredBox(
+        color: KColors.frame,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: Land.of(context) ? double.infinity : 480,
             ),
-            child: onExitDemo == null
-                ? child!
-                : Column(
-                    children: [
-                      Material(
-                        color: KColors.hero,
-                        child: SafeArea(
-                          bottom: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-                            child: Row(
-                              children: [
-                                const Expanded(
-                                  child: Text(
-                                    'Version démo : exemples, rien n’est enregistré',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(look.textScale),
+                disableAnimations:
+                    !look.animations ||
+                    MediaQuery.of(context).disableAnimations,
+              ),
+              child: onExitDemo == null
+                  ? child!
+                  : Column(
+                      children: [
+                        Material(
+                          color: KColors.hero,
+                          child: SafeArea(
+                            bottom: false,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                              child: Row(
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Version démo : exemples, rien n’est enregistré',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                TextButton(
-                                  onPressed: onExitDemo,
-                                  child: const Text(
-                                    'Quitter',
-                                    style: TextStyle(color: Colors.white),
+                                  TextButton(
+                                    onPressed: onExitDemo,
+                                    child: const Text(
+                                      'Quitter',
+                                      style: TextStyle(color: Colors.white),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      Expanded(
-                        child: MediaQuery.removePadding(
-                          context: context,
-                          removeTop: true,
-                          child: child!,
+                        Expanded(
+                          child: MediaQuery.removePadding(
+                            context: context,
+                            removeTop: true,
+                            child: child!,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+            ),
           ),
         ),
       ),
@@ -256,6 +264,9 @@ class _Shell extends StatefulWidget {
 
 class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
   String _tab = 'home';
+
+  /// Garde les onglets (saisies, défilement) quand on tourne le téléphone.
+  final _pages = GlobalKey();
 
   /// Visite guidée pas à pas, proposée à l'ouverture de la démo.
   late bool _tour = widget.demo && DemoTour.enabled;
@@ -468,6 +479,8 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
       });
     }
     final half = (tabs.length + 1) ~/ 2;
+    // Couché, les cases sont moins hautes.
+    final land = Land.of(context), big = land ? 38.0 : 62.0;
     Widget item(int i) {
       final t = tabs[i];
       final selected = i == index;
@@ -489,7 +502,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
                   // L'onglet actif devient un grand rond, de la taille du
                   // bouton Consulter, qui sort de la barre.
                   SizedBox(
-                    height: 30,
+                    height: land ? big : 30,
                     child: OverflowBox(
                       maxHeight: 120,
                       maxWidth: 120,
@@ -498,18 +511,18 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
                         duration: const Duration(milliseconds: 320),
                         // Pas d'effet rebond ici : il donnerait une ombre négative.
                         curve: Curves.easeOutCubic,
-                        width: selected ? 62 : 44,
-                        height: selected ? 62 : 30,
+                        width: selected ? big : 44,
+                        height: selected ? big : 30,
                         transform: Matrix4.translationValues(
                           0,
-                          selected ? -4 : 0,
+                          selected && !land ? -4 : 0,
                           0,
                         ),
                         transformAlignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: selected ? KColors.accent : Colors.transparent,
                           borderRadius: BorderRadius.circular(
-                            selected ? 31 : 15,
+                            selected ? big / 2 : 15,
                           ),
                           boxShadow: selected
                               ? [
@@ -527,7 +540,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
                           child: IconTheme(
                             data: IconThemeData(
                               color: selected ? Colors.white : KColors.ink,
-                              size: selected ? 32 : 22,
+                              size: selected ? big / 2 : 22,
                             ),
                             child: selected
                                 ? (d.selectedIcon ?? d.icon)
@@ -537,7 +550,7 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  SizedBox(height: land ? 1 : 3),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
@@ -560,52 +573,72 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
       );
     }
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          GestureDetector(
-            // Glisser à gauche / à droite pour passer d'un onglet à l'autre.
-            onHorizontalDragEnd: (e) {
-              final v = e.primaryVelocity ?? 0;
-              if (v.abs() < 500) return;
-              final next = index + (v < 0 ? 1 : -1);
-              if (next < 0 || next >= tabs.length) return;
-              _go([for (final t in tabs) t.$1], tabs[next].$1);
+    final pages = Stack(
+      key: _pages,
+      children: [
+        GestureDetector(
+          // Glisser à gauche / à droite pour passer d'un onglet à l'autre.
+          onHorizontalDragEnd: (e) {
+            final v = e.primaryVelocity ?? 0;
+            if (v.abs() < 500) return;
+            final next = index + (v < 0 ? 1 : -1);
+            if (next < 0 || next >= tabs.length) return;
+            _go([for (final t in tabs) t.$1], tabs[next].$1);
+          },
+          child: AnimatedBuilder(
+            animation: _slide,
+            builder: (context, child) {
+              final t = Curves.easeOutCubic.transform(_slide.value);
+              return Opacity(
+                opacity: 0.4 + 0.6 * t,
+                child: FractionalTranslation(
+                  translation: Offset(_dir * 0.12 * (1 - t), 0),
+                  child: child,
+                ),
+              );
             },
-            child: AnimatedBuilder(
-              animation: _slide,
-              builder: (context, child) {
-                final t = Curves.easeOutCubic.transform(_slide.value);
-                return Opacity(
-                  opacity: 0.4 + 0.6 * t,
-                  child: FractionalTranslation(
-                    translation: Offset(_dir * 0.12 * (1 - t), 0),
-                    child: child,
-                  ),
-                );
-              },
-              child: IndexedStack(
-                index: index,
-                children: [for (final t in tabs) t.$2],
-              ),
+            child: IndexedStack(
+              index: index,
+              children: [for (final t in tabs) t.$2],
             ),
           ),
-          if (_tour)
-            Positioned.fill(
-              child: DemoTour(
-                onTab: (t) {
-                  if (tabs.any((x) => x.$1 == t)) {
-                    _go([for (final x in tabs) x.$1], t);
-                  }
-                },
-                onClose: () => setState(() => _tour = false),
-              ),
+        ),
+        if (_tour)
+          Positioned.fill(
+            child: DemoTour(
+              onTab: (t) {
+                if (tabs.any((x) => x.$1 == t)) {
+                  _go([for (final x in tabs) x.$1], t);
+                }
+              },
+              onClose: () => setState(() => _tour = false),
             ),
-          Offstage(child: ReminderSync(demo: widget.demo)),
-          Offstage(child: HomeWidgetSync(demo: widget.demo)),
-          Offstage(child: WatchSync(demo: widget.demo)),
-        ],
-      ),
+          ),
+        Offstage(child: ReminderSync(demo: widget.demo)),
+        Offstage(child: HomeWidgetSync(demo: widget.demo)),
+        Offstage(child: WatchSync(demo: widget.demo)),
+      ],
+    );
+    if (Land.of(context)) {
+      return Scaffold(
+        // Le clavier ne doit pas tasser le menu.
+        resizeToAvoidBottomInset: false,
+        body: LandSide(
+          right: false,
+          width: Land.railWidth,
+          side: _SideMenu(
+            items: [
+              for (var i = 0; i < half; i++) item(i),
+              const _SideConsult(),
+              for (var i = half; i < tabs.length; i++) item(i),
+            ],
+          ),
+          child: pages,
+        ),
+      );
+    }
+    return Scaffold(
+      body: pages,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(top: 18),
@@ -663,4 +696,74 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// Menu de l'appli en colonne, téléphone couché.
+class _SideMenu extends StatelessWidget {
+  const _SideMenu({required this.items});
+
+  /// Déjà enveloppés dans des Expanded, comme dans la barre du bas.
+  final List<Widget> items;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: KColors.card,
+    child: SafeArea(
+      // Côté page, rien à éviter.
+      right: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        // Écran très bas ou grands caractères : le menu défile.
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final label = MediaQuery.textScalerOf(context).scale(17);
+            final need = (items.length - 1) * (40 + label) + 56 + label;
+            return SingleChildScrollView(
+              child: SizedBox(
+                height: math.max(box.maxHeight, need),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: items,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+}
+
+class _SideConsult extends StatelessWidget {
+  const _SideConsult();
+
+  @override
+  Widget build(BuildContext context) => CoachTarget(
+    id: 'consult-btn',
+    child: Semantics(
+      button: true,
+      child: InkResponse(
+        radius: 40,
+        onTap: () => startConsultationFromShortcut(context),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 27,
+              backgroundColor: KColors.alert,
+              child: const StethoscopeIcon(size: 30, color: Colors.white),
+            ),
+            Text(
+              'Consulter',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: KColors.alert,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

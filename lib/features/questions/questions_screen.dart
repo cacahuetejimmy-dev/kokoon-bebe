@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
@@ -22,6 +23,12 @@ class QuestionsScreen extends StatefulWidget {
 class _QuestionsScreenState extends State<QuestionsScreen> {
   QuestionStatus _tab = QuestionStatus.pending;
 
+  static const _order = [
+    QuestionStatus.pending,
+    QuestionStatus.postponed,
+    QuestionStatus.asked,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
@@ -35,11 +42,22 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
           );
         int count(QuestionStatus st) =>
             o.questions.where((q) => q.status == st).length;
-        return Scaffold(
+        return KScaffold(
           appBar: AppBar(
             title: const Text('Boîte à questions'),
             actions: const [KokoHelpButton(HelpTopic.questions)],
           ),
+          side: [
+            SideTabs(
+              [
+                'À poser (${count(QuestionStatus.pending)})',
+                'Reportées (${count(QuestionStatus.postponed)})',
+                'Posées (${count(QuestionStatus.asked)})',
+              ],
+              index: _order.indexOf(_tab),
+              select: (i) => setState(() => _tab = _order[i]),
+            ),
+          ],
           floatingActionButton: FloatingActionButton.extended(
             heroTag: 'fab-questions',
             backgroundColor: KColors.accent,
@@ -58,27 +76,28 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
             children: [
-              SegmentedButton<QuestionStatus>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: QuestionStatus.pending,
-                    label: Text('À poser (${count(QuestionStatus.pending)})'),
-                  ),
-                  ButtonSegment(
-                    value: QuestionStatus.postponed,
-                    label: Text(
-                      'Reportées (${count(QuestionStatus.postponed)})',
+              if (!Land.of(context))
+                SegmentedButton<QuestionStatus>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: QuestionStatus.pending,
+                      label: Text('À poser (${count(QuestionStatus.pending)})'),
                     ),
-                  ),
-                  ButtonSegment(
-                    value: QuestionStatus.asked,
-                    label: Text('Posées (${count(QuestionStatus.asked)})'),
-                  ),
-                ],
-                selected: {_tab},
-                onSelectionChanged: (v) => setState(() => _tab = v.first),
-              ),
+                    ButtonSegment(
+                      value: QuestionStatus.postponed,
+                      label: Text(
+                        'Reportées (${count(QuestionStatus.postponed)})',
+                      ),
+                    ),
+                    ButtonSegment(
+                      value: QuestionStatus.asked,
+                      label: Text('Posées (${count(QuestionStatus.asked)})'),
+                    ),
+                  ],
+                  selected: {_tab},
+                  onSelectionChanged: (v) => setState(() => _tab = v.first),
+                ),
               const SizedBox(height: 12),
               if (_tab == QuestionStatus.pending)
                 Padding(
@@ -133,11 +152,13 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                     style: TextStyle(color: KColors.muted),
                   ),
                 ),
-              for (final q in list)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: QuestionTile(question: q, overview: o),
-                ),
+              ...Land.columns(context, [
+                for (final q in list)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: QuestionTile(question: q, overview: o),
+                  ),
+              ]),
             ],
           ),
         );

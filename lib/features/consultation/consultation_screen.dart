@@ -8,6 +8,7 @@ import '../../core/media/sound_recorder.dart';
 import '../../core/models/evidence.dart';
 import '../evidence/evidence_service.dart';
 
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/stethoscope_icon.dart';
 import '../../app/theme.dart';
@@ -41,7 +42,7 @@ class ConsultationScreen extends StatelessWidget {
       stream: s.consultations.watchItems(),
       builder: (context, snap) {
         if (!snap.hasData) {
-          return const Scaffold(
+          return const KScaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
@@ -52,7 +53,7 @@ class ConsultationScreen extends StatelessWidget {
           builder: (context, o, _) {
             final a = o.byId(appointmentId);
             if (a == null) {
-              return Scaffold(
+              return KScaffold(
                 appBar: AppBar(),
                 body: const Center(child: Text('Ce RDV n’existe plus.')),
               );
@@ -103,7 +104,7 @@ class _ConsentStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return KScaffold(
       backgroundColor: KColors.hero,
       appBar: AppBar(
         backgroundColor: KColors.hero,
@@ -112,6 +113,25 @@ class _ConsentStep extends StatelessWidget {
           'En consultation',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
         ),
+      ),
+      sideAction: Column(
+        spacing: 10,
+        children: [
+          CoachTarget(
+            id: 'consent-yes',
+            child: SideButton(
+              'Oui, on enregistre',
+              icon: Icons.mic,
+              color: KColors.alert,
+              onTap: () => _choose(context, RecordingConsent.accepted),
+            ),
+          ),
+          SideButton(
+            'Non, sans audio',
+            icon: Icons.mic_off,
+            onTap: () => _choose(context, RecordingConsent.refused),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Padding(
@@ -168,41 +188,43 @@ class _ConsentStep extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              CoachTarget(
-                id: 'consent-yes',
-                child: SizedBox(
-                  height: 64,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: KColors.alert,
+              if (!Land.of(context)) ...[
+                CoachTarget(
+                  id: 'consent-yes',
+                  child: SizedBox(
+                    height: 64,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: KColors.alert,
+                        textStyle: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      icon: const Icon(Icons.mic),
+                      label: const Text('Oui, on enregistre'),
+                      onPressed: () =>
+                          _choose(context, RecordingConsent.accepted),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 56,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white54),
                       textStyle: const TextStyle(
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    icon: const Icon(Icons.mic),
-                    label: const Text('Oui, on enregistre'),
-                    onPressed: () =>
-                        _choose(context, RecordingConsent.accepted),
+                    onPressed: () => _choose(context, RecordingConsent.refused),
+                    child: const Text('Non, sans enregistrement'),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 56,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  onPressed: () => _choose(context, RecordingConsent.refused),
-                  child: const Text('Non, sans enregistrement'),
-                ),
-              ),
+              ],
             ],
           ),
         ),
@@ -348,7 +370,7 @@ class _QuestionsStepState extends State<_QuestionsStep> {
     final mm = e.inMinutes.toString().padLeft(2, '0');
     final ss = (e.inSeconds % 60).toString().padLeft(2, '0');
 
-    return Scaffold(
+    return KScaffold(
       appBar: AppBar(
         backgroundColor: KColors.hero,
         foregroundColor: Colors.white,
@@ -388,6 +410,38 @@ class _QuestionsStepState extends State<_QuestionsStep> {
           ),
         ),
       ),
+      sideAction: CoachTarget(
+        id: 'consult-finish',
+        child: SideButton(
+          'Terminer',
+          icon: Icons.stop_circle_outlined,
+          color: KColors.alert,
+          onTap: _finish,
+        ),
+      ),
+      side: [
+        Row(
+          children: [
+            Icon(
+              recording ? Icons.fiber_manual_record : Icons.mic_off,
+              color: recording ? const Color(0xFFFF6B5E) : Colors.white70,
+              size: 18,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                recording ? '$mm:$ss' : 'Sans enregistrement',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: recording ? 24 : 14,
+                ),
+              ),
+            ),
+          ],
+        ),
+        Text(o.whoOf(a), style: const TextStyle(color: Colors.white70)),
+      ],
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
@@ -419,26 +473,28 @@ class _QuestionsStepState extends State<_QuestionsStep> {
                 style: TextStyle(color: KColors.muted),
               ),
             ),
-          for (final q in open)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: live(q)
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '⚡ En direct, envoyée pendant la consultation',
-                          style: TextStyle(
-                            color: KColors.important,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
+          ...Land.columns(context, [
+            for (final q in open)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: live(q)
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '⚡ En direct, envoyée pendant la consultation',
+                            style: TextStyle(
+                              color: KColors.important,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                        _AskCard(question: q, appointment: a),
-                      ],
-                    )
-                  : _AskCard(question: q, appointment: a),
-            ),
+                          _AskCard(question: q, appointment: a),
+                        ],
+                      )
+                    : _AskCard(question: q, appointment: a),
+              ),
+          ]),
           if (asked.isNotEmpty) ...[
             const SizedBox(height: 10),
             SectionLabel('Posées (${asked.length})'),
