@@ -23,6 +23,10 @@ void main() {
     final session = await tester.runAsync(
       () => createDemoSession(clock: morningClock()),
     );
+    final before = await tester.runAsync(
+      () => session!.journal.watchItems().first,
+    );
+    final known = {for (final e in before!) e.id};
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
 
@@ -48,7 +52,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final all = await tester.runAsync(() => session.journal.watchItems().first);
-    final bottles = all!.whereType<BottleFeed>().where((b) => b.drunkMl == 120);
+    final bottles = all!.whereType<BottleFeed>().where(
+      (b) => b.drunkMl == 120 && !known.contains(b.id),
+    );
     expect(bottles.length, 1);
     expect(
       all.whereType<SleepSession>().every((s) => s.endedAt != null),

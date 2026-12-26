@@ -9,14 +9,30 @@ import '../../app/session.dart';
 import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/journal.dart';
+import '../../core/models/transmission.dart';
 import '../consultation/measure_sheet.dart';
 import '../../app/koko_snack.dart';
+import '../moment/day_marks.dart';
+import '../moment/day_view.dart';
 import 'dictation_panel.dart';
 
 /// Journal du jour sur l'accueil : 4 gros boutons et un résumé replié.
 class JournalCard extends StatelessWidget {
-  const JournalCard({super.key, required this.childId});
+  const JournalCard({
+    super.key,
+    required this.childId,
+    this.transmissions = const [],
+    this.style = DayStyle.band,
+    this.thread,
+  });
   final String childId;
+
+  /// Mots de la nounou, repris dans la frise.
+  final List<Transmission> transmissions;
+  final DayStyle style;
+
+  /// Remplace la frise (fil de la journée).
+  final Widget Function(int back, ValueChanged<int> onBack)? thread;
 
   @override
   Widget build(BuildContext context) {
@@ -40,31 +56,9 @@ class JournalCard extends StatelessWidget {
             .whereType<FeedingSession>()
             .where((e) => e.endedAt == null)
             .firstOrNull;
-        final meals = today
-            .where(
-              (e) => e is BottleFeed || e is FeedingSession || e is SolidMeal,
-            )
-            .length;
+        final meals = today.where(isMeal).length;
         final changes = today.whereType<DiaperChange>().length;
-        var sleep = Duration.zero;
-        for (final e in mine.whereType<SleepSession>()) {
-          final a = e.startedAt.isBefore(start) ? start : e.startedAt;
-          final b = e.endedAt ?? now;
-          if (b.isAfter(a)) sleep += b.difference(a);
-        }
-        final lastMeal = mine
-            .where(
-              (e) => e is BottleFeed || e is FeedingSession || e is SolidMeal,
-            )
-            .firstOrNull;
-        final summary = [
-          '$meals repas',
-          '${sleep.inHours} h ${(sleep.inMinutes % 60).toString().padLeft(2, '0')} de sommeil',
-          '$changes change${changes > 1 ? 's' : ''}',
-          if (lastMeal != null)
-            'dernier repas il y a ${_ago(now.difference(lastMeal.startedAt))}',
-        ].join(' · ');
-
+        final sleep = sleepBetween(mine, childId, start, now, now);
         final temp = mine.whereType<TemperatureReading>().firstOrNull;
         final values = [
           '$meals',
@@ -80,129 +74,145 @@ class JournalCard extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 12),
           child: Card(
             clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-                  child: Row(
-                    children: [
-                      if (feeding == null)
-                        Expanded(
-                          child: CoachTarget(
-                            id: 'j-repas',
-                            child: Row(
-                              children: [
-                                _Big(
-                                  KGlyph.bottle,
-                                  'Repas',
-                                  () => _meal(context),
-                                  value: values[0],
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      else
-                        // Le chrono de la tétée défile aussi sur l'accueil.
-                        Expanded(
-                          child: StreamBuilder<int>(
-                            stream: Stream.periodic(
-                              const Duration(seconds: 1),
-                              (i) => i,
-                            ),
-                            builder: (context, _) => Row(
-                              children: [
-                                _Big(
-                                  KGlyph.bottle,
-                                  'Tétée ${_clock(feeding.totalAt(s.clock()))}',
-                                  () => _meal(context),
-                                  highlight: true,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      _Big(
-                        sleeping == null ? KGlyph.moon : KGlyph.sun,
-                        sleeping == null
-                            ? 'Dodo'
-                            : 'Réveil (${_ago(now.difference(sleeping.startedAt))})',
-                        () => _sleep(context, sleeping),
-                        highlight: sleeping != null,
-                        value: values[1],
-                      ),
-                      _Big(
-                        KGlyph.diaper,
-                        'Change',
-                        () => _diaper(context),
-                        value: values[2],
-                      ),
-                      _Big(
-                        KGlyph.thermo,
-                        'Temp.',
-                        () => _temp(context),
-                        value: values[3],
-                      ),
-                    ],
-                  ),
-                ),
-                if (s.ai != null) _DictateButton(childId: childId),
-                ExpansionTile(
-                  shape: const Border(),
-                  title: const Text(
-                    'Journal du jour',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  subtitle: Text(summary),
-                  children: [
-                    if (today.isEmpty)
-                      Padding(
-                        padding: EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          'Rien de noté aujourd’hui.',
-                          style: TextStyle(color: KColors.muted),
-                        ),
-                      ),
-                    for (final e in today)
-                      ListTile(
-                        dense: true,
-                        leading: KBadge(_glyph(e), size: 38),
-                        title: Text(_label(e, now)),
-                        subtitle: Text(frTime(e.startedAt)),
-                        trailing: IconButton(
-                          tooltip: 'Supprimer',
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () async {
-                            final ok = await showDialog<bool>(
-                              context: context,
-                              builder: (c) => AlertDialog(
-                                title: Text(
-                                  'Supprimer « ${_label(e, now)} » ?',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(c, false),
-                                    child: const Text('Non, garder'),
-                                  ),
-                                  FilledButton(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: KColors.alert,
-                                    ),
-                                    onPressed: () => Navigator.pop(c, true),
-                                    child: const Text('Oui, supprimer'),
+            child: _DayPart(
+              entries: mine,
+              builder: (day, back, onBack, list) => Column(
+                children: [
+                  ?thread?.call(back, onBack),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                    child: Row(
+                      children: [
+                        if (feeding == null)
+                          Expanded(
+                            child: CoachTarget(
+                              id: 'j-repas',
+                              child: Row(
+                                children: [
+                                  _Big(
+                                    KGlyph.bottle,
+                                    'Repas',
+                                    () => _meal(context),
+                                    value: values[0],
                                   ),
                                 ],
                               ),
-                            );
-                            if (ok != true || !context.mounted) return;
-                            Haptics.warn(context);
-                            s.journal.softDelete(e);
-                          },
+                            ),
+                          )
+                        else
+                          // Le chrono de la tétée défile aussi sur l'accueil.
+                          Expanded(
+                            child: StreamBuilder<int>(
+                              stream: Stream.periodic(
+                                const Duration(seconds: 1),
+                                (i) => i,
+                              ),
+                              builder: (context, _) => Row(
+                                children: [
+                                  _Big(
+                                    KGlyph.bottle,
+                                    'Tétée ${_clock(feeding.totalAt(s.clock()))}',
+                                    () => _meal(context),
+                                    highlight: true,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        _Big(
+                          sleeping == null ? KGlyph.moon : KGlyph.sun,
+                          sleeping == null
+                              ? 'Dodo'
+                              : 'Réveil (${ago(now.difference(sleeping.startedAt))})',
+                          () => _sleep(context, sleeping),
+                          highlight: sleeping != null,
+                          value: values[1],
                         ),
-                      ),
-                  ],
-                ),
-              ],
+                        _Big(
+                          KGlyph.diaper,
+                          'Change',
+                          () => _diaper(context),
+                          value: values[2],
+                        ),
+                        _Big(
+                          KGlyph.thermo,
+                          'Temp.',
+                          () => _temp(context),
+                          value: values[3],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (s.ai != null) _DictateButton(childId: childId),
+                  if (thread == null)
+                    DayView(
+                      childId: childId,
+                      entries: mine,
+                      transmissions: transmissions,
+                      back: back,
+                      onBack: onBack,
+                      style: style,
+                    ),
+                  ExpansionTile(
+                    shape: const Border(),
+                    title: Text(
+                      back == 0
+                          ? 'Journal du jour'
+                          : 'Journal du ${frDay(day)}',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    children: [
+                      if (list.isEmpty)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            back == 0
+                                ? 'Rien de noté aujourd’hui.'
+                                : 'Rien de noté ce jour-là.',
+                            style: TextStyle(color: KColors.muted),
+                          ),
+                        ),
+                      for (final e in list)
+                        ListTile(
+                          dense: true,
+                          leading: KBadge(glyphOf(e), size: 38),
+                          title: Text(describe(e, now)),
+                          subtitle: Text(frTime(e.startedAt)),
+                          trailing: IconButton(
+                            tooltip: 'Supprimer',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () async {
+                              final ok = await showDialog<bool>(
+                                context: context,
+                                builder: (c) => AlertDialog(
+                                  title: Text(
+                                    'Supprimer « ${describe(e, now)} » ?',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(c, false),
+                                      child: const Text('Non, garder'),
+                                    ),
+                                    FilledButton(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: KColors.alert,
+                                      ),
+                                      onPressed: () => Navigator.pop(c, true),
+                                      child: const Text('Oui, supprimer'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (ok != true || !context.mounted) return;
+                              Haptics.warn(context);
+                              s.journal.softDelete(e);
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -213,11 +223,11 @@ class JournalCard extends StatelessWidget {
   static String _clock(Duration d) =>
       '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
-  static String _ago(Duration d) => d.inMinutes < 60
+  static String ago(Duration d) => d.inMinutes < 60
       ? '${d.inMinutes} min'
       : '${d.inHours} h ${(d.inMinutes % 60).toString().padLeft(2, '0')}';
 
-  static KGlyph _glyph(JournalEntry e) => switch (e) {
+  static KGlyph glyphOf(JournalEntry e) => switch (e) {
     BottleFeed() || FeedingSession() => KGlyph.bottle,
     SolidMeal() => KGlyph.bowl,
     SleepSession() => KGlyph.moon,
@@ -227,7 +237,7 @@ class JournalCard extends StatelessWidget {
     JournalNote() => KGlyph.note,
   };
 
-  static String _label(JournalEntry e, DateTime now) =>
+  static String describe(JournalEntry e, DateTime now) =>
       switch (e) {
         BottleFeed(:final drunkMl) =>
           'Biberon${drunkMl == null ? '' : ' · $drunkMl ml'}',
@@ -235,8 +245,8 @@ class JournalCard extends StatelessWidget {
           'Tétée${segments.isEmpty ? '' : ' · ${segments.map((g) => '${g.breast == Breast.left ? 'G' : 'D'} ${g.durationAt(now).inMinutes} min').join(', ')}'}',
         SleepSession(:final endedAt, :final startedAt) =>
           endedAt == null
-              ? 'Dort depuis ${_ago(now.difference(startedAt))}'
-              : 'Sommeil · ${_ago(endedAt.difference(startedAt))}',
+              ? 'Dort depuis ${ago(now.difference(startedAt))}'
+              : 'Sommeil · ${ago(endedAt.difference(startedAt))}',
         DiaperChange(:final pee, :final stool, :final stoolAspect) => [
           if (pee) 'Pipi',
           if (stool)
@@ -346,6 +356,37 @@ class JournalCard extends StatelessWidget {
         ),
       );
     }
+  }
+}
+
+/// Le jour affiché par la frise et par la liste.
+class _DayPart extends StatefulWidget {
+  const _DayPart({required this.entries, required this.builder});
+  final List<JournalEntry> entries;
+  final Widget Function(
+    DateTime day,
+    int back,
+    ValueChanged<int> onBack,
+    List<JournalEntry> list,
+  )
+  builder;
+
+  @override
+  State<_DayPart> createState() => _DayPartState();
+}
+
+class _DayPartState extends State<_DayPart> {
+  int _back = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = SessionScope.of(context).clock();
+    final day = DateTime(now.year, now.month, now.day - _back);
+    final end = dayAfter(day);
+    return widget.builder(day, _back, (b) => setState(() => _back = b), [
+      for (final e in widget.entries)
+        if (!e.startedAt.isBefore(day) && e.startedAt.isBefore(end)) e,
+    ]);
   }
 }
 

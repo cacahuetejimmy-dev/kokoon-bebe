@@ -16,3 +16,20 @@ Future<void> centerOn(WidgetTester tester, Finder f) async {
   Scrollable.ensureVisible(tester.element(f), alignment: 0.5);
   await tester.pumpAndSettle();
 }
+
+/// Fait défiler l'accueil jusqu'à [f], dans un sens puis dans l'autre :
+/// l'ordre des cartes dépend du moment de la journée.
+Future<void> showOnHome(WidgetTester tester, Finder f) async {
+  final list = find
+      .byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      )
+      .first;
+  await tester.fling(list, const Offset(0, 3000), 9000);
+  await tester.pumpAndSettle();
+  for (var i = 0; i < 40 && f.evaluate().isEmpty; i++) {
+    await tester.drag(list, const Offset(0, -150));
+    await tester.pumpAndSettle();
+  }
+  await centerOn(tester, f.first);
+}

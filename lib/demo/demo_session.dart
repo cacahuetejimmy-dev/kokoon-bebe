@@ -33,10 +33,12 @@ Future<SharedPreferences> _prefs() async {
 /// Session de démonstration : même code que la vraie app, mais avec une base
 /// en mémoire remplie d'exemples (Lou, 4 mois, et sa grande sœur Emma).
 /// Sert pour la démo web tant que le projet Firebase n'existe pas.
+/// Avec [rdvToday], le premier RDV tombe aujourd'hui à 10h30.
 /// Avec [asGuest], la session est celle de la nounou (Sarah).
 Future<AppSession> createDemoSession({
   bool asGuest = false,
   DateTime Function()? clock,
+  bool rdvToday = false,
 }) async {
   final db = FakeFirebaseFirestore();
   final now = (clock ?? DateTime.now)();
@@ -100,7 +102,8 @@ Future<AppSession> createDemoSession({
     Appointment(
       meta('rdv1'),
       childId: 'lou',
-      scheduledAt: day(18, 10, 30),
+      scheduledAt: day(rdvToday ? 0 : 18, 10, 30),
+      prepDone: rdvToday ? const ['carnet'] : const [],
       practitionerId: 'martin',
       reason: AppointmentReason.visiteObligatoire,
       reasonDetail: 'Visite du 4e mois + vaccins',
@@ -282,6 +285,23 @@ Future<AppSession> createDemoSession({
     givenAt: day(0, 8, 5),
     givenByName: 'Papa',
   );
+  // Plus tard dans la journée, les prises passées sont déjà cochées.
+  final givenLater = [
+    for (final (slot, h, m, by, who) in [
+      (DoseSlot.matin, 8, 5, 'papa', 'Papa'),
+      (DoseSlot.midi, 12, 35, 'sarah', 'Nounou Sarah'),
+      (DoseSlot.soir, 19, 5, 'maman', 'Maman'),
+    ])
+      if (now.hour >= 13 && now.isAfter(day(0, h, m)))
+        DoseGiven(
+          meta(DoseGiven.idFor('amox', today, slot), by: by, at: day(0, h, m)),
+          childId: 'lou',
+          treatmentId: 'amox',
+          slot: slot,
+          givenAt: day(0, h, m),
+          givenByName: who,
+        ),
+  ];
   final carePlan = CarePlan(
     meta('lou'),
     days: {
@@ -354,7 +374,9 @@ Future<AppSession> createDemoSession({
   for (final t in treatments) {
     await f.collection('treatments').doc(t.id).set(t.toMap());
   }
-  await f.collection('doses').doc(givenMorning.id).set(givenMorning.toMap());
+  for (final g in [givenMorning, ...givenLater]) {
+    await f.collection('doses').doc(g.id).set(g.toMap());
+  }
   await f.collection('childcare').doc(carePlan.id).set(carePlan.toMap());
   for (final e in events) {
     await f.collection('events').doc(e.id).set(e.toMap());
@@ -441,6 +463,58 @@ Future<AppSession> createDemoSession({
       stool: true,
       stoolAspect: StoolAspect.normal,
     ),
+    for (final (i, m) in const [(0, 860), (1, 1130), (2, 1240)])
+      BottleFeed(
+        meta('jb$i', at: day(0, 0, m)),
+        childId: 'lou',
+        startedAt: day(0, 0, m),
+        drunkMl: const [150, 120, 180][i],
+      ),
+    for (final (i, m) in const [(0, 425), (1, 870), (2, 1135)])
+      DiaperChange(
+        meta('jc$i', at: day(0, 0, m)),
+        childId: 'lou',
+        startedAt: day(0, 0, m),
+        pee: true,
+      ),
+    SleepSession(
+      meta('jd', at: day(0, 15, 50)),
+      childId: 'lou',
+      startedAt: day(0, 15, 50),
+      endedAt: day(0, 16, 40),
+    ),
+    // Les jours d'avant, un peu différents les uns des autres.
+    for (var d = 1; d <= 6; d++) ...[
+      for (final (i, m) in const [175, 425, 660, 865, 1125, 1235].indexed)
+        BottleFeed(
+          meta('p$d-b$i', at: day(-d, 0, m)),
+          childId: 'lou',
+          startedAt: day(-d, 0, m + (d * 17 + i * 11) % 35),
+          drunkMl: 120 + (d + i) % 3 * 30,
+        ),
+      for (final (i, (a, b)) in const [
+        (540, 625),
+        (765, 890),
+        (985, 1030),
+        (1265, 1610),
+        (1640, 1850),
+      ].indexed)
+        SleepSession(
+          meta('p$d-s$i', at: day(-d, 0, a)),
+          childId: 'lou',
+          startedAt: day(-d, 0, a + (d * 13 + i * 7) % 25),
+          endedAt: day(-d, 0, b + (d * 9 + i * 5) % 25),
+        ),
+      for (final (i, m) in const [180, 430, 640, 900, 1130].indexed)
+        if ((d + i) % 6 != 0)
+          DiaperChange(
+            meta('p$d-c$i', at: day(-d, 0, m)),
+            childId: 'lou',
+            startedAt: day(-d, 0, m + (d * 7 + i * 13) % 30),
+            pee: true,
+            stool: i == 1,
+          ),
+    ],
   ];
   for (final j in journal) {
     if (!j.startedAt.isAfter(now)) {
@@ -457,6 +531,7 @@ Future<AppSession> createDemoSession({
       drafts: session.drafts,
       errors: session.errors,
       ai: session.ai,
+      clock: session.clock,
     );
     guest.selectedChildId.value = 'lou';
     return guest;
@@ -491,7 +566,7 @@ Color demoPersonColor(String uid) => switch (uid) {
 /// La même famille de démo, vue par une autre personne : les données sont
 /// partagées, comme entre les vrais téléphones des parents.
 Future<AppSession> demoSessionAs(AppSession base, String uid) async {
-  final now = DateTime.now();
+  final now = base.clock();
   final doc = await base.firestore
       .collection('families')
       .doc(base.familyId)
@@ -508,6 +583,7 @@ Future<AppSession> demoSessionAs(AppSession base, String uid) async {
     drafts: base.drafts,
     errors: base.errors,
     ai: base.ai,
+    clock: base.clock,
   );
   s.selectedChildId.value = base.selectedChildId.value ?? 'lou';
   return s;

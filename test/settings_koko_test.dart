@@ -5,6 +5,8 @@ import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_clock.dart';
+
 void main() {
   testWidgets('Koko sur l’accueil, réglages du menu et de l’assistant', (
     tester,
@@ -13,11 +15,20 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final session = await tester.runAsync(createDemoSession);
+    final session = await tester.runAsync(
+      () => createDemoSession(clock: morningClock()),
+    );
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
 
+    await showOnHome(tester, find.text('Koko, votre assistant'));
     expect(find.text('Koko, votre assistant'), findsWidgets);
+    await tester.fling(
+      find.byType(ListView).first,
+      const Offset(0, 3000),
+      9000,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Réglages'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Menu'));
@@ -36,6 +47,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
+    await showOnHome(tester, find.text('Plume, votre assistant'));
     expect(find.text('Plume, votre assistant'), findsWidgets);
     expect(session.prefs.showDossier, isFalse);
     expect(
@@ -54,10 +66,13 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final session = await tester.runAsync(createDemoSession);
+    final session = await tester.runAsync(
+      () => createDemoSession(clock: morningClock()),
+    );
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
 
+    await showOnHome(tester, find.text('Demander'));
     await tester.tap(find.text('Demander').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Que dois-je emporter au RDV ?'));
@@ -66,6 +81,12 @@ void main() {
     final answer = find.textContaining('carte Vitale');
     expect(answer, findsOneWidget);
     Navigator.of(tester.element(answer)).pop();
+    await tester.pumpAndSettle();
+    await tester.fling(
+      find.byType(ListView).first,
+      const Offset(0, 3000),
+      9000,
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Réglages'));
