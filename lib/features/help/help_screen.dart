@@ -334,9 +334,9 @@ class _HelpScreenState extends State<HelpScreen> {
         children: [
           Material(
             color: KColors.hero,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(KColors.radius),
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(KColors.radius),
               onTap: () => startTour(context),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -378,7 +378,7 @@ class _HelpScreenState extends State<HelpScreen> {
               filled: true,
               fillColor: KColors.card,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(KColors.radius * 0.75),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -529,14 +529,14 @@ class _PointerChoice extends StatelessWidget {
     child: Material(
       color: selected ? KColors.soft : KColors.card,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(KColors.radius * 0.75),
         side: BorderSide(
           color: selected ? KColors.accent : KColors.line,
           width: selected ? 2.5 : 1,
         ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(KColors.radius * 0.75),
         onTap: onTap,
         child: SizedBox(
           width: 84,

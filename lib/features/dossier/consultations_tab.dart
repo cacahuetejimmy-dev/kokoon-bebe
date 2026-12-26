@@ -119,7 +119,7 @@ class _ConsultationCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(KColors.radius),
         onTap: () => openReport(context, appointment.id),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
-import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/treatment.dart';
 import '../../core/models/child.dart';
@@ -72,48 +71,20 @@ class _KokoCardState extends State<KokoCard>
             }
             Widget card(KokoTip tip, int i) => Container(
               key: ValueKey(tip.id),
-              decoration: KStyle.current.isNew
-                  ? switch (KStyle.current) {
-                      KStyle.carnet => BoxDecoration(color: KColors.cream),
-                      KStyle.mosaique => BoxDecoration(
-                        color: KStyle.current.tint(tip.celebration ? 2 : 1),
-                        borderRadius: BorderRadius.circular(26),
-                      ),
-                      _ => BoxDecoration(
-                        color: KColors.card,
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: KColors.accent.withValues(alpha: 0.14),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                    }
-                  : BoxDecoration(
-                      color: tip.celebration ? KColors.soft : KColors.warm,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: scheme.primary.withValues(alpha: 0.35),
-                        width: 1.5,
-                      ),
-                    ),
-              padding: KStyle.current == KStyle.carnet
-                  ? const EdgeInsets.only(bottom: 4)
-                  : (KStyle.current.isNew
-                        ? const EdgeInsets.fromLTRB(16, 16, 12, 8)
-                        : const EdgeInsets.fromLTRB(12, 12, 8, 6)),
+              decoration: BoxDecoration(
+                color: tip.celebration ? KColors.soft : KColors.card,
+                borderRadius: BorderRadius.circular(KColors.radius),
+                boxShadow: KColors.shadow,
+                border: KColors.depth ? null : Border.all(color: KColors.line),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 16, 12, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      KokoAvatar(
-                        size: KStyle.current.isNew ? 66 : 52,
-                        happy: tip.celebration,
-                      ),
+                      KokoAvatar(size: 66, happy: tip.celebration),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -131,12 +102,14 @@ class _KokoCardState extends State<KokoCard>
                                     ),
                                   ),
                                 ),
-                                if (tips.length > 1 && KStyle.current.isNew)
+                                if (tips.length > 1)
                                   Semantics(
                                     button: true,
                                     label: 'Conseil suivant',
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(16),
+                                      borderRadius: BorderRadius.circular(
+                                        KColors.radius * 0.75,
+                                      ),
                                       onTap: () => setState(() => _index++),
                                       child: Padding(
                                         padding: const EdgeInsets.all(6),
@@ -159,46 +132,22 @@ class _KokoCardState extends State<KokoCard>
                                         ),
                                       ),
                                     ),
-                                  )
-                                else if (tips.length > 1)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: KColors.card,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      '${i + 1}/${tips.length}',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
                                   ),
                               ],
                             ),
                             const SizedBox(height: 2),
                             Text(
                               tip.text,
-                              maxLines: KStyle.current.isNew ? 3 : null,
-                              overflow: KStyle.current.isNew
-                                  ? TextOverflow.ellipsis
-                                  : null,
-                              style: KStyle.current == KStyle.carnet
-                                  ? KStyle.current
-                                        .title(20)
-                                        .copyWith(
-                                          height: 1.25,
-                                          letterSpacing: -0.2,
-                                        )
-                                  : const TextStyle(fontSize: 15, height: 1.35),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                height: 1.35,
+                              ),
                             ),
                             // Trois lignes au plus : la carte reste compacte, le
                             // conseil entier s'ouvre d'un toucher.
-                            if (KStyle.current.isNew && tip.text.length > 105)
+                            if (tip.text.length > 105)
                               InkWell(
                                 onTap: () => showModalBottomSheet<void>(
                                   context: context,
@@ -254,94 +203,50 @@ class _KokoCardState extends State<KokoCard>
                       ),
                     ),
                   ],
-                  if (KStyle.current.isNew) ...[
-                    const Spacer(),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        if (tip.cta != null) ...[
-                          FilledButton(
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(48, 46),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                              ),
-                              textStyle: Theme.of(context).textTheme.labelLarge
-                                  ?.copyWith(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            ),
-                            onPressed: () => _act(context, tip),
-                            child: Text(tip.cta!),
+
+                  const Spacer(),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (tip.cta != null) ...[
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(48, 46),
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            textStyle: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
                           ),
-                          const SizedBox(width: 4),
-                        ],
-                        if (s.ai != null)
-                          TextButton(
-                            onPressed: () => openKokoChat(
-                              context,
-                              familyContext: _context(data),
-                              ageDays: data.now
-                                  .difference(child.birthDate)
-                                  .inDays,
-                            ),
-                            child: const Text('Demander'),
-                          ),
-                        if (tip.id != 'calm')
-                          Flexible(
-                            child: TextButton(
-                              onPressed: () => p.dismiss(tip.id),
-                              child: Text(
-                                tip.celebration ? 'Merci' : 'Plus tard',
-                                maxLines: 1,
-                              ),
-                            ),
-                          ),
+                          onPressed: () => _act(context, tip),
+                          child: Text(tip.cta!),
+                        ),
+                        const SizedBox(width: 4),
                       ],
-                    ),
-                  ] else
-                    const SizedBox(height: 4),
-                  if (!KStyle.current.isNew)
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 2,
-                      children: [
-                        if (tips.length > 1)
-                          TextButton(
-                            onPressed: () => setState(() => _index++),
-                            child: const Text('Conseil suivant'),
+                      if (s.ai != null)
+                        TextButton(
+                          onPressed: () => openKokoChat(
+                            context,
+                            familyContext: _context(data),
+                            ageDays: data.now
+                                .difference(child.birthDate)
+                                .inDays,
                           ),
-                        if (tip.id != 'calm')
-                          TextButton(
+                          child: const Text('Demander'),
+                        ),
+                      if (tip.id != 'calm')
+                        Flexible(
+                          child: TextButton(
                             onPressed: () => p.dismiss(tip.id),
                             child: Text(
                               tip.celebration ? 'Merci' : 'Plus tard',
+                              maxLines: 1,
                             ),
                           ),
-                        if (s.ai != null)
-                          TextButton.icon(
-                            onPressed: () => openKokoChat(
-                              context,
-                              familyContext: _context(data),
-                              ageDays: data.now
-                                  .difference(child.birthDate)
-                                  .inDays,
-                            ),
-                            icon: const Icon(
-                              Icons.chat_bubble_outline,
-                              size: 18,
-                            ),
-                            label: const Text('Demander'),
-                          ),
-                        if (tip.cta != null)
-                          FilledButton(
-                            onPressed: () => _act(context, tip),
-                            child: Text(tip.cta!),
-                          ),
-                      ],
-                    ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             );

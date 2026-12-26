@@ -102,12 +102,6 @@ flutter:
     - family: Jakarta
       fonts:
         - asset: assets/fonts/Jakarta-ExtraBold.ttf
-    - family: Newsreader
-      fonts:
-        - asset: assets/fonts/Newsreader-Medium.ttf
-    - family: Bricolage
-      fonts:
-        - asset: assets/fonts/Bricolage-ExtraBold.ttf
     - family: Caveat
       fonts:
         - asset: assets/fonts/Caveat-Bold.ttf

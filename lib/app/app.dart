@@ -24,7 +24,6 @@ import 'haptics.dart';
 import 'stethoscope_icon.dart';
 import 'prefs.dart';
 import 'session.dart';
-import 'style.dart';
 import 'theme.dart';
 import 'koko_snack.dart';
 
@@ -649,19 +648,15 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
         color: KColors.card,
         surfaceTintColor: Colors.transparent,
         height: 72,
-        padding: EdgeInsets.symmetric(
-          horizontal: KStyle.current.isNew ? 10 : 4,
-        ),
-        shape: KStyle.current == KStyle.carnet
-            ? null
-            : const CircularNotchedRectangle(),
-        elevation: KStyle.current == KStyle.cocon ? 18 : null,
-        shadowColor: KStyle.current == KStyle.cocon ? KColors.accent : null,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        shape: const CircularNotchedRectangle(),
+        elevation: KColors.depth ? 18 : 0,
+        shadowColor: KColors.dark ? Colors.black : KColors.accent,
         notchMargin: 6,
         child: Row(
           children: [
             for (var i = 0; i < half; i++) item(i),
-            SizedBox(width: KStyle.current.isNew ? 84 : 96),
+            const SizedBox(width: 84),
             for (var i = half; i < tabs.length; i++) item(i),
             // Même nombre de cases de chaque côté pour un bouton bien centré.
             if (tabs.length.isOdd) const Spacer(),

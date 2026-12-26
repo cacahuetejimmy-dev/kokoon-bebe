@@ -27,7 +27,7 @@ class GrowthChart extends StatelessWidget {
     return Semantics(
       label: 'Courbe ${measure.label} de ${child.firstName}',
       child: AspectRatio(
-        aspectRatio: KStyle.current.isNew ? 1.1 : 1.35,
+        aspectRatio: 1.1,
         child: CustomPaint(
           painter: _GrowthPainter(measure, child, points, now),
         ),
@@ -80,13 +80,10 @@ class _GrowthPainter extends CustomPainter {
     // Graduations.
     final stepX = maxX <= 12 ? 1 : (maxX <= 24 ? 3 : 6);
     for (var m = 0; m <= maxX; m += stepX) {
-      canvas.drawLine(
-        Offset(x(m * 1.0), top),
-        Offset(x(m * 1.0), top + h),
-        KStyle.current.isNew ? (Paint()..color = Colors.transparent) : grid,
-      );
-      if (!KStyle.current.isNew || m < maxX)
+      // Le dernier repère laisse la place au mot « mois ».
+      if (m < maxX) {
         label('$m', Offset(x(m * 1.0) - 4, top + h + 4));
+      }
     }
     final range = maxY - minY;
     final stepY = range > 40
@@ -142,16 +139,12 @@ class _GrowthPainter extends CustomPainter {
         ),
     ];
     if (pts.length > 1) {
-      var path = Path()..moveTo(pts.first.dx, pts.first.dy);
-      for (final p in pts.skip(1)) {
-        path.lineTo(p.dx, p.dy);
-      }
-      if (KStyle.current.isNew) path = smoothPath(pts);
+      final path = smoothPath(pts);
       canvas.drawPath(
         path,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = KStyle.current.isNew ? 3.5 : 2.2
+          ..strokeWidth = 3.5
           ..strokeCap = StrokeCap.round
           ..color = KColors.important,
       );
@@ -162,13 +155,13 @@ class _GrowthPainter extends CustomPainter {
         ..drawCircle(p, 3.5, Paint()..color = KColors.important);
     }
     // Dernière mesure mise en avant, avec sa valeur.
-    if (KStyle.current.isNew && pts.isNotEmpty) {
+    if (pts.isNotEmpty) {
       final p = pts.last;
       final tp = TextPainter(
         text: TextSpan(
           text:
               '${points.last.value.toStringAsFixed(g.decimals).replaceAll('.', ',')} ${g.unit}',
-          style: KStyle.current.title(17, color: Colors.white),
+          style: kTitle(17, color: Colors.white),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -182,10 +175,7 @@ class _GrowthPainter extends CustomPainter {
         ..drawCircle(p, 8, Paint()..color = Colors.white)
         ..drawCircle(p, 6, Paint()..color = KColors.important)
         ..drawRRect(
-          RRect.fromRectAndRadius(
-            box,
-            Radius.circular(KStyle.current == KStyle.carnet ? 4 : 14),
-          ),
+          RRect.fromRectAndRadius(box, const Radius.circular(14)),
           Paint()..color = KColors.important,
         );
       tp.paint(canvas, box.topLeft + const Offset(11, 6));

@@ -169,7 +169,7 @@ class QuestionTile extends StatelessWidget {
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
           color: KColors.alert,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(KColors.radius),
         ),
         child: const Text(
           'Corbeille',
@@ -181,7 +181,7 @@ class QuestionTile extends StatelessWidget {
       onDismissed: (_) => s.questions.softDelete(q),
       child: Card(
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(KColors.radius),
           onTap: () => showQuestionSheet(
             context,
             overview: overview,

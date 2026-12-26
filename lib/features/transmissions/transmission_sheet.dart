@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
+import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
 import '../../core/models/transmission.dart';
@@ -118,7 +119,9 @@ class _TransmissionSheetState extends State<_TransmissionSheet> {
               children: [
                 for (final k in TransmissionKind.values)
                   ChoiceChip(
-                    label: Text('${k.emoji} ${k.label}'),
+                    avatar: KBadge(k.glyph, size: 26),
+                    showCheckmark: false,
+                    label: Text(k.label),
                     selected: _kind == k,
                     onSelected: (_) => setState(() => _kind = k),
                   ),

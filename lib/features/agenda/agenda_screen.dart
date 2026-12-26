@@ -71,7 +71,7 @@ class _AppointmentsTab extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Card(
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(KColors.radius),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(
@@ -86,21 +86,7 @@ class _AppointmentsTab extends StatelessWidget {
                           width: 54,
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           decoration: BoxDecoration(
-                            color: switch (KStyle.current) {
-                              KStyle.carnet => Colors.transparent,
-                              KStyle.mosaique =>
-                                i == 0
-                                    ? KColors.accent
-                                    : KStyle.current.tint(
-                                        o.upcoming
-                                                .map(o.whoOf)
-                                                .toSet()
-                                                .toList()
-                                                .indexOf(o.whoOf(a)) %
-                                            4,
-                                      ),
-                              _ => i == 0 ? KColors.sageDark : KColors.sand,
-                            },
+                            color: i == 0 ? KColors.accent : KColors.sand,
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Column(
@@ -114,21 +100,14 @@ class _AppointmentsTab extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: KStyle.current == KStyle.carnet
-                                      ? KColors.sageDark
-                                      : (i == 0 ? Colors.white : KColors.ink),
+                                  color: i == 0 ? Colors.white : KColors.ink,
                                 ),
                               ),
                               Text(
                                 '${a.scheduledAt.day}',
-                                style: TextStyle(
-                                  fontFamily: KStyle.current.display,
-                                  fontSize: KStyle.current.isNew ? 26 : 20,
-                                  height: KStyle.current.isNew ? 1.1 : null,
-                                  fontWeight: FontWeight.w800,
-                                  color: KStyle.current == KStyle.carnet
-                                      ? KColors.sageDark
-                                      : (i == 0 ? Colors.white : KColors.ink),
+                                style: kTitle(
+                                  26,
+                                  color: i == 0 ? Colors.white : KColors.ink,
                                 ),
                               ),
                             ],

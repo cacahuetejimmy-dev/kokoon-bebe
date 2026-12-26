@@ -246,7 +246,7 @@ class _InviteCodeSheet extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 18),
             decoration: BoxDecoration(
               color: KColors.card,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(KColors.radius),
               border: Border.all(color: KColors.sage, width: 2),
             ),
             child: Text(

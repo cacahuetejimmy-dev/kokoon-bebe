@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'style.dart';
-
 /// Une ambiance : fond, texte, cartes… La couleur principale se choisit à part.
 class KPalette {
   const KPalette({
@@ -47,6 +45,23 @@ extension KFontInfo on KFont {
 
 /// Ambiances proposées dans Réglages > Apparence.
 const palettes = <String, KPalette>{
+  'cocon': KPalette(
+    label: 'Cocon',
+    dark: false,
+    bg: Color(0xFFF3F8F8),
+    card: Color(0xFFFFFFFF),
+    ink: Color(0xFF12302F),
+    muted: Color(0xFF4C6665),
+    line: Color(0xFFDCE8E7),
+    soft: Color(0xFFDDF1EE),
+    warm: Color(0xFFFFF0DE),
+    sand: Color(0xFFEAF3F3),
+    frame: Color(0xFFE2ECEC),
+    hero: Color(0xFF0E4F4D),
+    alertSoft: Color(0xFFFBE7E4),
+    defaultAccent: Color(0xFF0E6E6B),
+    defaultFont: KFont.nunito,
+  ),
   'pro': KPalette(
     label: 'Pro',
     dark: false,
@@ -139,6 +154,36 @@ class KColors {
   static Color important = const Color(0xFFA64B26);
   static bool dark = false;
 
+  /// Arrondi des cartes, relief et police des grands titres, selon
+  /// Réglages > Apparence.
+  static double radius = 26;
+  static bool depth = true;
+  static String? display = 'Jakarta';
+
+  /// Ombre douce teintée des cartes ; rien quand le relief est coupé.
+  static List<BoxShadow> get shadow => [
+    if (depth)
+      BoxShadow(
+        color: (dark ? Colors.black : accent).withValues(
+          alpha: dark ? 0.4 : 0.14,
+        ),
+        blurRadius: 24,
+        offset: const Offset(0, 10),
+      ),
+  ];
+
+  /// Pastilles : 0 repas, 1 dodo, 2 change, 3 température, 4 notes.
+  static Color tint(int i) {
+    const tints = [
+      Color(0xFFFFE3CC),
+      Color(0xFFDEE0FB),
+      Color(0xFFD2F0E6),
+      Color(0xFFFFDAE0),
+      Color(0xFFFFF1BF),
+    ];
+    return dark ? Color.lerp(card, tints[i], 0.22)! : tints[i];
+  }
+
   static void apply(KPalette p, Color accentColor) {
     dark = p.dark;
     accent = accentColor;
@@ -166,7 +211,7 @@ class KColors {
 /// Tout ce qui fait l'apparence choisie par la personne.
 class KLook {
   const KLook({
-    this.palette = 'pro',
+    this.palette = 'cocon',
     this.accent,
     this.font,
     this.sharp = false,
@@ -184,13 +229,10 @@ class KLook {
   final bool sharp;
   final double textScale;
 
-  KPalette get p =>
-      (palette == 'pro' ? KStyle.current.palette : null) ??
-      palettes[palette] ??
-      palettes['pro']!;
+  KPalette get p => palettes[palette] ?? palettes['cocon']!;
   Color get accentColor => accent ?? p.defaultAccent;
   KFont get fontOrDefault => font ?? p.defaultFont;
-  double get radius => sharp ? 10 : KStyle.current.radius;
+  double get radius => sharp ? 10 : 26;
 
   @override
   bool operator ==(Object other) =>
@@ -211,6 +253,10 @@ ThemeData kokoonTheme([KLook look = const KLook()]) {
   final p = look.p;
   final accent = look.accentColor;
   KColors.apply(p, accent);
+  KColors.radius = look.radius;
+  KColors.depth = look.depth;
+  // Une police choisie dans les Réglages vaut aussi pour les titres.
+  KColors.display = look.font == null ? 'Jakarta' : look.font!.family;
   final r = look.radius;
   final scheme = ColorScheme.fromSeed(
     seedColor: accent,
@@ -237,76 +283,56 @@ ThemeData kokoonTheme([KLook look = const KLook()]) {
       elevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
-        fontFamily: KStyle.current.display ?? family,
-        fontSize: KStyle.current == KStyle.actuel ? 20 : 27,
-        letterSpacing: KStyle.current == KStyle.actuel ? 0 : -0.5,
+        fontFamily: KColors.display,
+        fontSize: 25,
+        letterSpacing: -0.35,
         fontWeight: FontWeight.w800,
         color: p.ink,
       ),
     ),
-    floatingActionButtonTheme: KStyle.current == KStyle.actuel
-        ? null
-        : FloatingActionButtonThemeData(
-            backgroundColor: accent,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(r),
-            ),
-          ),
-    segmentedButtonTheme: KStyle.current == KStyle.actuel
-        ? null
-        : SegmentedButtonThemeData(
-            style: ButtonStyle(
-              side: WidgetStatePropertyAll(
-                KStyle.current == KStyle.carnet
-                    ? BorderSide(color: p.line)
-                    : BorderSide.none,
-              ),
-              shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
-              ),
-              textStyle: WidgetStatePropertyAll(
-                TextStyle(
-                  fontFamily: family,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              backgroundColor: WidgetStateProperty.resolveWith(
-                (st) => st.contains(WidgetState.selected)
-                    ? (KStyle.current == KStyle.mosaique ? p.ink : accent)
-                    : (KStyle.current == KStyle.carnet
-                          ? Colors.transparent
-                          : p.card),
-              ),
-              foregroundColor: WidgetStateProperty.resolveWith(
-                (st) => st.contains(WidgetState.selected)
-                    ? (p.dark && KStyle.current == KStyle.mosaique
-                          ? p.bg
-                          : Colors.white)
-                    : p.ink,
-              ),
-            ),
-          ),
-    cardTheme:
-        KStyle.current.cards(p, accent, r) ??
-        CardThemeData(
-          color: p.card,
-          surfaceTintColor: Colors.transparent,
-          elevation: look.depth ? 4 : 0,
-          shadowColor: look.depth
-              ? (KColors.dark ? Colors.black : p.ink).withValues(
-                  alpha: KColors.dark ? 0.6 : 0.22,
-                )
-              : null,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(r),
-            side: BorderSide(
-              color: look.depth ? p.line.withValues(alpha: 0.5) : p.line,
-            ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: accent,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        side: WidgetStatePropertyAll(
+          look.depth ? BorderSide.none : BorderSide(color: p.line),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
+        ),
+        textStyle: WidgetStatePropertyAll(
+          TextStyle(
+            fontFamily: family,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
           ),
         ),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? accent : p.card,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? Colors.white : p.ink,
+        ),
+      ),
+    ),
+    cardTheme: CardThemeData(
+      color: p.card,
+      surfaceTintColor: Colors.transparent,
+      elevation: look.depth ? 10 : 0,
+      shadowColor: look.depth
+          ? (p.dark ? Colors.black : accent).withValues(
+              alpha: p.dark ? 0.6 : 0.22,
+            )
+          : null,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(r),
+        side: look.depth ? BorderSide.none : BorderSide(color: p.line),
+      ),
+    ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.bg,
       surfaceTintColor: Colors.transparent,

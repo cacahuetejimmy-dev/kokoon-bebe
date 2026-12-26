@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../koko/koko_spot.dart';
 import '../../app/session.dart';
+import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/family.dart';
 import '../../core/models/pediatric.dart';
@@ -85,10 +86,7 @@ class AppointmentScreen extends StatelessWidget {
                     children: [
                       Text(
                         '${capitalize(frDay(a.scheduledAt))} · ${frTime(a.scheduledAt)}',
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: kTitle(23),
                       ),
                       const SizedBox(height: 2),
                       Text(o.whoOf(a), style: const TextStyle(fontSize: 15)),
@@ -118,7 +116,7 @@ class AppointmentScreen extends StatelessWidget {
                   topic: 'avant-rdv',
                   child: Material(
                     color: KColors.warm,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(KColors.radius),
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(

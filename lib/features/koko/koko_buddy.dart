@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/haptics.dart';
 import '../../app/prefs.dart';
 import '../../app/session.dart';
-import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../agenda/add_appointment_sheet.dart';
 import '../agenda/agenda_logic.dart';
@@ -856,10 +855,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     final base = Offset(
       spot.x > 0 ? w - _size - 14 : 14,
       // Au-dessus du bouton « + Question », pas dessus.
-      h -
-          bottom -
-          _size -
-          (KStyle.current.isNew && _page == 'questions' ? 62 : 0),
+      h - bottom - _size - (_page == 'questions' ? 62 : 0),
     );
     final target = clampPos(base + (_drag[_page] ?? Offset.zero));
     // Saut de page en page : arc + petit écrasement à l'atterrissage.
@@ -993,7 +989,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     padding: const EdgeInsets.fromLTRB(14, 12, 6, 4),
     decoration: BoxDecoration(
       color: KColors.warm,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(KColors.radius),
       border: Border.all(
         color: KColors.accent.withValues(alpha: 0.35),
         width: 1.5,

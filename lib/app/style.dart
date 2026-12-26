@@ -1,152 +1,22 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/models/transmission.dart';
 import 'theme.dart';
 
-/// Simulations de graphisme : `?style=cocon|carnet|mosaique` dans l'adresse.
-enum KStyle {
-  actuel,
-  cocon,
-  carnet,
-  mosaique;
+/// Style « Cocon », choisi par Elodie le 26/12/2026 : ciel qui suit l'heure,
+/// cartes blanches en relief, pastilles douces et pictogrammes deux tons.
+TextStyle kTitle(double size, {Color? color}) => TextStyle(
+  fontFamily: KColors.display,
+  fontSize: size,
+  height: 1.1,
+  letterSpacing: size * -0.014,
+  wordSpacing: size * 0.06,
+  fontWeight: FontWeight.w800,
+  color: color ?? KColors.ink,
+);
 
-  static final KStyle current =
-      KStyle.values.asNameMap()[Uri.base.queryParameters['style']] ?? actuel;
-
-  bool get isNew => this != actuel;
-
-  /// Police des grands titres (null = celle du texte).
-  String? get display => switch (this) {
-    actuel => null,
-    cocon => 'Jakarta',
-    carnet => 'Newsreader',
-    mosaique => 'Bricolage',
-  };
-
-  double get radius => switch (this) {
-    actuel => 20,
-    cocon => 26,
-    carnet => 6,
-    mosaique => 24,
-  };
-
-  /// Couleurs de départ ; la couleur principale reste réglable.
-  KPalette? get palette => switch (this) {
-    actuel => null,
-    cocon => const KPalette(
-      label: 'Pro',
-      dark: false,
-      bg: Color(0xFFF3F8F8),
-      card: Color(0xFFFFFFFF),
-      ink: Color(0xFF12302F),
-      muted: Color(0xFF4C6665),
-      line: Color(0xFFDCE8E7),
-      soft: Color(0xFFDDF1EE),
-      warm: Color(0xFFFFF0DE),
-      sand: Color(0xFFEAF3F3),
-      frame: Color(0xFFE2ECEC),
-      hero: Color(0xFF0E4F4D),
-      alertSoft: Color(0xFFFBE7E4),
-      defaultAccent: Color(0xFF0E6E6B),
-      defaultFont: KFont.nunito,
-    ),
-    carnet => const KPalette(
-      label: 'Pro',
-      dark: false,
-      bg: Color(0xFFFCFDFB),
-      card: Color(0xFFFFFFFF),
-      ink: Color(0xFF1F2B1A),
-      muted: Color(0xFF5A6554),
-      line: Color(0xFFD3DBCD),
-      soft: Color(0xFFE6EEDF),
-      warm: Color(0xFFF7EBE6),
-      sand: Color(0xFFF1F5EE),
-      frame: Color(0xFFE8EDE4),
-      hero: Color(0xFF34491F),
-      alertSoft: Color(0xFFF9E4DE),
-      defaultAccent: Color(0xFF4A6638),
-      defaultFont: KFont.inter,
-    ),
-    mosaique => const KPalette(
-      label: 'Pro',
-      dark: false,
-      bg: Color(0xFFFFFFFF),
-      card: Color(0xFFF1F4F8),
-      ink: Color(0xFF0F2540),
-      muted: Color(0xFF47596F),
-      line: Color(0xFFD9E1EA),
-      soft: Color(0xFFCBEBDC),
-      warm: Color(0xFFFFE58A),
-      sand: Color(0xFFD3E6FF),
-      frame: Color(0xFFE2E9F0),
-      hero: Color(0xFF0F2540),
-      alertSoft: Color(0xFFFFD0C2),
-      defaultAccent: Color(0xFF12355B),
-      defaultFont: KFont.inter,
-    ),
-  };
-
-  CardThemeData? cards(KPalette p, Color accent, double r) => switch (this) {
-    actuel => null,
-    cocon => CardThemeData(
-      color: p.card,
-      surfaceTintColor: Colors.transparent,
-      elevation: 10,
-      shadowColor: (p.dark ? Colors.black : accent).withValues(alpha: 0.22),
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
-    ),
-    // Des lignes de registre plutôt que des boîtes.
-    carnet => CardThemeData(
-      color: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: Border(bottom: BorderSide(color: p.line)),
-    ),
-    mosaique => CardThemeData(
-      color: p.card,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
-    ),
-  };
-
-  /// Teinte d'une fonction : 0 repas, 1 dodo, 2 change, 3 température.
-  Color tint(int i) {
-    const soft = [
-      Color(0xFFFFE3CC),
-      Color(0xFFDEE0FB),
-      Color(0xFFD2F0E6),
-      Color(0xFFFFDAE0),
-    ];
-    const vivid = [
-      Color(0xFFFFE58A),
-      Color(0xFFD3E6FF),
-      Color(0xFFCBEBDC),
-      Color(0xFFFFD0C2),
-    ];
-    final c = switch (this) {
-      cocon => soft[i],
-      mosaique => vivid[i],
-      _ => KColors.soft,
-    };
-    return KColors.dark ? Color.lerp(KColors.card, c, 0.22)! : c;
-  }
-
-  TextStyle title(double size, {Color? color}) => TextStyle(
-    fontFamily: display,
-    fontSize: size,
-    height: 1.1,
-    letterSpacing: size * -0.014,
-    wordSpacing: size * 0.06,
-    fontWeight: this == carnet ? FontWeight.w500 : FontWeight.w800,
-    color: color ?? KColors.ink,
-  );
-}
-
-enum KGlyph { bottle, moon, sun, diaper, thermo }
+enum KGlyph { bottle, bowl, moon, sun, diaper, thermo, pill, note, smile, chat }
 
 /// Pictogrammes deux tons dessinés pour Kokoon (remplacent les emojis).
 class KIcon extends StatelessWidget {
@@ -185,6 +55,24 @@ class KIcon extends StatelessWidget {
         '<path $f d="M12 21c7 2 9 7 9 15h9c0-8 3-14 11-15v-4H12z"/>'
             '<path d="M6 13h36v8c-7 1-12 7-12 16H18C18 28 13 22 6 21z"/>'
             '<path d="M6 17h6M36 17h6M20 19h8"/>',
+      KGlyph.bowl =>
+        '<path $f d="M9 27h32c-1 9-7 14-16 14S10 36 9 27z"/>'
+            '<path d="M6 24h36c0 10-7 17-18 17S6 34 6 24z"/>'
+            '<path d="M27 24L38 8M18 17c-2-2 2-4 0-7M25 17c-2-2 2-4 0-7"/>',
+      KGlyph.pill =>
+        '<path $f d="M25 25l9-9a7 7 0 0 1 8 8l-9 9z"/>'
+            '<path d="M10 24L24 10a9.900 9.900 0 0 1 14 14L24 38a9.900 9.900 0 0 1-14-14z"/>'
+            '<path d="M17 17l14 14"/>',
+      KGlyph.note =>
+        '<path $f d="M14 10h24v32H14z"/>'
+            '<path d="M11 7h26v34H11zM17 16h14M17 23h14M17 30h8"/>',
+      KGlyph.smile =>
+        '<circle $f cx="26" cy="26" r="16"/><circle cx="24" cy="24" r="17"/>'
+            '<path d="M16 28c3 6 13 6 16 0M18 19v1M30 19v1"/>',
+      KGlyph.chat =>
+        '<path $f d="M12 14h30v20H12z"/>'
+            '<path d="M10 9h28a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-9 7v-7h-3a4 4 0 0 1-4-4V13a4 4 0 0 1 4-4z"/>'
+            '<path d="M15 18h18M15 26h11"/>',
       KGlyph.thermo =>
         '<circle $f cx="24" cy="34" r="8"/>'
             '<path d="M19 27V11a5 5 0 0 1 10 0v16a9 9 0 1 1-10 0z"/>'
@@ -199,4 +87,45 @@ class KIcon extends StatelessWidget {
       height: size,
     );
   }
+}
+
+/// Pictogramme dans sa pastille de couleur (journal, transmissions, titres).
+class KBadge extends StatelessWidget {
+  const KBadge(this.glyph, {super.key, this.size = 44});
+  final KGlyph glyph;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = KColors.tint(switch (glyph) {
+      KGlyph.bottle || KGlyph.bowl => 0,
+      KGlyph.moon || KGlyph.sun || KGlyph.chat => 1,
+      KGlyph.diaper || KGlyph.smile => 2,
+      KGlyph.thermo || KGlyph.pill => 3,
+      KGlyph.note => 4,
+    });
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: tint),
+      child: KIcon(
+        glyph,
+        size: size * 0.6,
+        line: KColors.ink,
+        fill: KColors.dark ? tint : Colors.white,
+      ),
+    );
+  }
+}
+
+extension TransmissionGlyph on TransmissionKind {
+  KGlyph get glyph => switch (this) {
+    TransmissionKind.repas => KGlyph.bottle,
+    TransmissionKind.sieste => KGlyph.moon,
+    TransmissionKind.change => KGlyph.diaper,
+    TransmissionKind.humeur => KGlyph.smile,
+    TransmissionKind.sante => KGlyph.thermo,
+    TransmissionKind.message => KGlyph.chat,
+  };
 }

@@ -147,7 +147,7 @@ class _ConsentStep extends StatelessWidget {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(KColors.radius),
                 ),
                 child: const Text(
                   '« Est-ce que je peux enregistrer la consultation, pour ne rien oublier de vos conseils ? »',
@@ -505,9 +505,9 @@ class _AskCard extends StatelessWidget {
     final done = q.status == QuestionStatus.asked;
     return Material(
       color: done ? KColors.soft : KColors.card,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(KColors.radius),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(KColors.radius),
         onTap: () => showAnswerSheet(context, q, appointment),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -756,7 +756,7 @@ class _UnplannedCardState extends State<_UnplannedCard> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: KColors.alertSoft,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(KColors.radius),
         border: Border.all(color: KColors.alert.withValues(alpha: 0.4)),
       ),
       child: Column(

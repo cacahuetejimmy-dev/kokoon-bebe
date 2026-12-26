@@ -20,9 +20,11 @@ class DoseTile extends StatelessWidget {
     final viaGarde = d.plan.giver == Giver.selonGarde;
     return Material(
       color: d.done ? KColors.soft : KColors.card,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(KColors.radius * 0.75),
       child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(KColors.radius * 0.75),
+        ),
         leading: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
