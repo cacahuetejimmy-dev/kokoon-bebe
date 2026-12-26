@@ -18,7 +18,7 @@ class WeatherService extends ChangeNotifier {
   final http.Client? _client;
 
   static const _cityKey = 'meteo:ville', _lastKey = 'meteo:derniere';
-  static const _fresh = Duration(minutes: 30);
+  static const _fresh = Duration(minutes: 15);
 
   bool _loaded = false;
   bool _busy = false;
@@ -40,6 +40,12 @@ class WeatherService extends ChangeNotifier {
   Forecast? get forecast {
     _load();
     return _forecast;
+  }
+
+  /// Heure de la dernière mise à jour, sur ce téléphone.
+  DateTime? get updatedAt {
+    _load();
+    return _at;
   }
 
   void useSample(Forecast f) {
@@ -95,6 +101,9 @@ class WeatherService extends ChangeNotifier {
             'temperature_2m,apparent_temperature,precipitation_probability,'
             'precipitation,weather_code,visibility,wind_gusts_10m,uv_index,'
             'is_day',
+        'current':
+            'temperature_2m,apparent_temperature,weather_code,visibility,'
+            'wind_gusts_10m,is_day',
         'timezone': 'auto',
         'forecast_days': '2',
       });

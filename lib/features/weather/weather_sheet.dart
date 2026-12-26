@@ -109,7 +109,14 @@ class _WeatherSheet extends StatelessWidget {
                 style: muted,
               ),
               const SizedBox(height: 6),
-              Text('Météo : Open-Meteo.com (CC BY 4.0)', style: muted),
+              Text(
+                [
+                  'Météo : Open-Meteo.com (CC BY 4.0)',
+                  if (SessionScope.of(context).weather.updatedAt case final d?)
+                    'mise à jour ${d.day == now.day ? '' : 'le ${frDayShort(d)} '}à ${frTime(d)}',
+                ].join(', '),
+                style: muted,
+              ),
             ],
           ],
         ),

@@ -165,6 +165,23 @@ void main() {
     expect(Forecast.parse(_city, {'error': true}), isNull);
   });
 
+  test('le temps mesuré maintenant passe devant la prévision', () {
+    final json = _json()
+      ..['current'] = {
+        'time': '2026-12-29T12:45',
+        'temperature_2m': 11.4,
+        'apparent_temperature': 10.2,
+        'weather_code': 0,
+        'visibility': 24000.0,
+        'is_day': 1,
+      };
+    final f = Forecast.parse(_city, json)!;
+    final noon = f.hours.firstWhere((h) => h.at.hour == 12);
+    expect(noon.sky, Sky.soleil);
+    expect(noon.temp, 11.4);
+    expect(f.hours[13].sky, Sky.pluie);
+  });
+
   group('service', () {
     // Midi à Nantes, quel que soit le fuseau de la machine.
     final noon = DateTime.utc(2026, 12, 29, 11);
@@ -189,7 +206,7 @@ void main() {
       expect(w.forecast!.at(noon)!.sky, Sky.pluie);
       expect(w.forecast!.at(noon)!.at.hour, 12);
       await w.refresh();
-      expect(asked, hasLength(1), reason: 'moins de 30 minutes');
+      expect(asked, hasLength(1), reason: 'moins de 15 minutes');
 
       final off = WeatherService(
         p,

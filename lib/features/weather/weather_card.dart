@@ -28,7 +28,7 @@ int childMonths(Child c, DateTime now) {
 }
 
 /// Suit la météo : la redemande à l'ouverture, au retour dans l'appli et
-/// toutes les 10 minutes (au plus une demande par demi-heure).
+/// toutes les 10 minutes (au plus une demande par quart d'heure).
 class WeatherBuilder extends StatefulWidget {
   const WeatherBuilder({super.key, required this.builder});
   final Widget Function(BuildContext context, Forecast? f) builder;

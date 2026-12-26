@@ -111,6 +111,36 @@ class Forecast {
     return hours.where((x) => x.at == h).firstOrNull;
   }
 
+  /// Le temps mesuré maintenant remplace la prévision de l'heure en cours :
+  /// le ciel affiché doit être celui qu'on voit par la fenêtre.
+  static void _useCurrent(List<WeatherHour> hours, Object? now) {
+    if (now is! Map) return;
+    final at = DateTime.tryParse('${now['time']}');
+    final code = now['weather_code'], temp = now['temperature_2m'];
+    if (at == null || code is! num || temp is! num) return;
+    final i = hours.indexWhere(
+      (h) => h.at == DateTime(at.year, at.month, at.day, at.hour),
+    );
+    if (i < 0) return;
+    double or(String key, double other) => switch (now[key]) {
+      final num v => v.toDouble(),
+      _ => other,
+    };
+    final h = hours[i];
+    hours[i] = WeatherHour(
+      at: h.at,
+      temp: temp.toDouble(),
+      felt: or('apparent_temperature', temp.toDouble()),
+      sky: skyOf(code.toInt(), (now['visibility'] as num?)?.toDouble()),
+      rainChance: h.rainChance,
+      rainMm: h.rainMm,
+      gust: or('wind_gusts_10m', h.gust),
+      uv: h.uv,
+      day: or('is_day', h.day ? 1 : 0) != 0,
+      ice: const {56, 57, 66, 67}.contains(code.toInt()),
+    );
+  }
+
   static Forecast? parse(City city, Object? json) {
     if (json is! Map) return null;
     final h = json['hourly'];
@@ -145,6 +175,7 @@ class Forecast {
       );
     }
     if (hours.isEmpty) return null;
+    _useCurrent(hours, json['current']);
     final offset = json['utc_offset_seconds'];
     return Forecast(
       city,
