@@ -18,6 +18,7 @@ import 'prefs.dart';
 import '../core/models/evidence.dart';
 import '../core/models/journal.dart';
 import '../core/models/measurement.dart';
+import '../core/models/relay.dart';
 import '../core/models/transmission.dart';
 import '../core/models/treatment.dart';
 
@@ -67,6 +68,7 @@ class AppSession {
     transmissions = repo('transmissions', Transmission.fromMap, (t) => t.text);
     measures = repo('measures', Measurement.fromMap);
     journal = repo('journal', JournalEntry.fromMap);
+    relays = repo('relays', RelayReceipt.fromMap);
     vaccinations = repo('vaccinations', Vaccination.fromMap, (v) => v.name);
     evidence = repo('evidence', ClinicalEvidence.fromMap, (e) => e.title ?? '');
     blobs = BlobStore(firestore: firestore, familyId: familyId, uid: me.uid);
@@ -99,6 +101,7 @@ class AppSession {
   late final EntityRepository<Transmission> transmissions;
   late final EntityRepository<Measurement> measures;
   late final EntityRepository<JournalEntry> journal;
+  late final EntityRepository<RelayReceipt> relays;
   late final EntityRepository<Vaccination> vaccinations;
   late final EntityRepository<ClinicalEvidence> evidence;
   late final BlobStore blobs;

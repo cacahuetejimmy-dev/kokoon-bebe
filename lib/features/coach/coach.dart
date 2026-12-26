@@ -237,6 +237,21 @@ const lessons = <Lesson>[
           'Dossier > Consultations.',
     ),
   ], inDemo: true),
+  Lesson('fiche', 'Partager la fiche pour le médecin', Icons.picture_as_pdf, [
+    CoachStep('tab-dossier', 'Ouvrez le Dossier', 'Dans le menu du bas.'),
+    CoachStep(
+      'dossier-fiche',
+      'Touchez « Fiche pour le médecin »',
+      'Une page avec vos questions, les traitements, les allergies et la '
+          'croissance.',
+    ),
+    CoachStep(
+      'fiche-share',
+      'Relisez, puis partagez',
+      'Le PDF se fait sur le téléphone. Vous choisissez à qui l’envoyer, ou '
+          'vous montrez simplement l’écran.',
+    ),
+  ]),
   Lesson('ordonnance', 'Photographier une ordonnance', Icons.receipt_long, [
     CoachStep('tab-dossier', 'Ouvrez le Dossier', 'Dans le menu du bas.'),
     CoachStep(

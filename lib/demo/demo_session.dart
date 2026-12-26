@@ -313,7 +313,7 @@ Future<AppSession> createDemoSession({
         d: d >= 6
             ? const CareDay()
             : CareDay(
-                keeper: d == 3 ? Giver.nounou : Giver.creche,
+                keeper: d == 3 || d == 4 ? Giver.nounou : Giver.creche,
                 dropBy: d.isEven ? 'Papa' : 'Maman',
                 dropMinutes: 8 * 60 + 30,
                 pickBy: d == 3 ? 'Mamie' : 'Maman',
@@ -441,6 +441,8 @@ Future<AppSession> createDemoSession({
       childId: 'lou',
       takenAt: day(-20, 10),
       weightKg: 5.95,
+      heightCm: 63.5,
+      headCm: 41,
     ),
   ];
   for (final m in measures) {

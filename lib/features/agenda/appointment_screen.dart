@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../fiche/fiche_screen.dart';
+import '../coach/coach.dart';
 import '../koko/koko_spot.dart';
 import '../../app/landscape.dart';
 import '../../app/session.dart';
@@ -177,6 +179,36 @@ class AppointmentScreen extends StatelessWidget {
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => openPrepSummary(context, a.id),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                CoachTarget(
+                  id: 'rdv-fiche',
+                  child: Card(
+                    color: KColors.soft,
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.picture_as_pdf_outlined,
+                        color: KColors.accent,
+                      ),
+                      title: const Text(
+                        'Fiche pour le médecin',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: const Text(
+                        'Une page à montrer ou à partager en PDF : questions, '
+                        'traitements, allergies, croissance',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        final kids = await s.children.watchItems().first;
+                        final kid = kids
+                            .where((k) => k.id == a.childId)
+                            .firstOrNull;
+                        if (kid == null || !context.mounted) return;
+                        openFiche(context, kid, appointmentId: a.id);
+                      },
+                    ),
                   ),
                 ),
               ],

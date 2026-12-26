@@ -16,7 +16,13 @@ class GrowthChart extends StatelessWidget {
     required this.child,
     required this.points,
     required this.now,
+    this.paper = false,
+    this.aspectRatio = 1.1,
   });
+
+  /// Couleurs fixes, sur papier blanc, même en ambiance sombre.
+  final bool paper;
+  final double aspectRatio;
   final GrowthMeasure measure;
   final Child child;
   final List<GrowthPoint> points;
@@ -27,9 +33,9 @@ class GrowthChart extends StatelessWidget {
     return Semantics(
       label: 'Courbe ${measure.label} de ${child.firstName}',
       child: AspectRatio(
-        aspectRatio: 1.1,
+        aspectRatio: aspectRatio,
         child: CustomPaint(
-          painter: _GrowthPainter(measure, child, points, now),
+          painter: _GrowthPainter(measure, child, points, now, paper),
         ),
       ),
     );
@@ -37,7 +43,14 @@ class GrowthChart extends StatelessWidget {
 }
 
 class _GrowthPainter extends CustomPainter {
-  _GrowthPainter(this.g, this.child, this.points, this.now);
+  _GrowthPainter(this.g, this.child, this.points, this.now, this.paper);
+  final bool paper;
+
+  Color get _line => paper ? const Color(0xFFDCE4EC) : KColors.line;
+  Color get _muted => paper ? const Color(0xFF4B5D73) : KColors.muted;
+  Color get _soft => paper ? const Color(0xFFDDEFEC) : KColors.soft;
+  Color get _sage => paper ? const Color(0xFF5FA39F) : KColors.sage;
+  Color get _point => paper ? const Color(0xFFB4532A) : KColors.important;
   final GrowthMeasure g;
   final Child child;
   final List<GrowthPoint> points;
@@ -64,14 +77,18 @@ class _GrowthPainter extends CustomPainter {
     double y(double v) => top + h - (v - minY) / (maxY - minY) * h;
 
     final grid = Paint()
-      ..color = KColors.line
+      ..color = _line
       ..strokeWidth = 1;
     final text = TextPainter(textDirection: TextDirection.ltr);
     void label(String s, Offset o, {bool alignRight = false}) {
       text
         ..text = TextSpan(
           text: s,
-          style: TextStyle(fontSize: 10, color: KColors.muted),
+          style: TextStyle(
+            fontFamily: paper ? 'Inter' : null,
+            fontSize: 10,
+            color: _muted,
+          ),
         )
         ..layout();
       text.paint(canvas, alignRight ? o - Offset(text.width, 0) : o);
@@ -109,7 +126,7 @@ class _GrowthPainter extends CustomPainter {
     }
     canvas.drawPath(
       band..close(),
-      Paint()..color = KColors.soft.withValues(alpha: 0.6),
+      Paint()..color = _soft.withValues(alpha: 0.6),
     );
     Path curve(double z) {
       final p = Path();
@@ -124,7 +141,7 @@ class _GrowthPainter extends CustomPainter {
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
-      ..color = KColors.sage;
+      ..color = _sage;
     canvas
       ..drawPath(curve(_zP3), line)
       ..drawPath(curve(_zP97), line)
@@ -146,13 +163,13 @@ class _GrowthPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3.5
           ..strokeCap = StrokeCap.round
-          ..color = KColors.important,
+          ..color = _point,
       );
     }
     for (final p in pts) {
       canvas
         ..drawCircle(p, 4.5, Paint()..color = Colors.white)
-        ..drawCircle(p, 3.5, Paint()..color = KColors.important);
+        ..drawCircle(p, 3.5, Paint()..color = _point);
     }
     // Dernière mesure mise en avant, avec sa valeur.
     if (pts.isNotEmpty) {
@@ -173,10 +190,10 @@ class _GrowthPainter extends CustomPainter {
       );
       canvas
         ..drawCircle(p, 8, Paint()..color = Colors.white)
-        ..drawCircle(p, 6, Paint()..color = KColors.important)
+        ..drawCircle(p, 6, Paint()..color = _point)
         ..drawRRect(
           RRect.fromRectAndRadius(box, const Radius.circular(14)),
-          Paint()..color = KColors.important,
+          Paint()..color = _point,
         );
       tp.paint(canvas, box.topLeft + const Offset(11, 6));
     }
