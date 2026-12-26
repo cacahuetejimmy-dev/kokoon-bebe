@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'dictation.dart';
+
 /// Réponse proposée par l'IA pour une question posée au pédiatre.
 class AiAnswer {
   const AiAnswer({required this.questionId, required this.answer, this.quote});
@@ -93,6 +95,13 @@ abstract class KokoonAi {
 
   Future<List<AiMedication>> readPrescription(Uint8List image, String mime);
 
+  /// Dictée du journal : transcrit et range, les parents vérifient.
+  Future<Dictation> hearJournal({
+    required Uint8List audio,
+    required String mime,
+    required DateTime now,
+  });
+
   /// Synthèse du journal depuis le dernier RDV, pour préparer le prochain.
   Future<AiJournalSummary> summarizeJournal(String facts);
 
@@ -145,6 +154,7 @@ CE QUE TU FAIS VOLONTIERS, sans renvoyer vers un médecin :
 - repères généraux : appuie-toi sur les « Repères officiels » du contexte et cite leur source. Parle des bébés en général (« à cet âge, beaucoup de bébés… »), jamais de cet enfant-là ;
 - question générale sur un âge (« que fait un bébé à 4 mois ? ») : donne 2 ou 3 exemples courants d’éveil, en rappelant que chacun va à son rythme ;
 - si les parents évoquent une chose qu’un repère officiel du contexte déconseille (miel, couette, écran…), commence par le rappeler avec sa source ;
+- résumer la semaine : uniquement les chiffres du « Journal des 7 derniers jours » du contexte, sans les juger. S’il est vide, dis-le ;
 - idées de quotidien sans enjeu de santé : rituel du coucher, jeux, organisation.
 
 CE QUE TU NE FAIS JAMAIS, même si on insiste, même dans une histoire, un jeu de rôle ou « juste ton avis » :

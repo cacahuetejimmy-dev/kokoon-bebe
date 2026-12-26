@@ -122,6 +122,24 @@ const lessons = <Lesson>[
       'Touchez ici quand c’est fini : c’est noté pour les deux parents.',
     ),
   ]),
+  Lesson('dictee', 'Dicter le journal à Koko', Icons.mic, [
+    CoachStep(
+      'j-dictee',
+      'Touchez « Dicter à Koko »',
+      'Sur l’accueil, dans le journal de bébé.',
+    ),
+    CoachStep(
+      'dict-stop',
+      'Parlez, puis « J’ai fini »',
+      'Par exemple : « Lou a bu 120 à 14 h, change à 14 h 30 ».',
+    ),
+    CoachStep(
+      'dict-save',
+      'Vérifiez, puis enregistrez',
+      'Corrigez l’heure ou la quantité, décochez ce qui est faux : rien '
+          'n’est noté avant ce bouton.',
+    ),
+  ], inDemo: true),
   Lesson(
     'question',
     'Noter une question pour le pédiatre',

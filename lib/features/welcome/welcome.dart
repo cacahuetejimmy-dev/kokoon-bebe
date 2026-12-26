@@ -907,7 +907,6 @@ class _LaunchViewState extends State<LaunchView>
     );
   }
 
-
   /// Places des post-it, en fractions de la page (coin haut gauche).
   static const _spots = [
     Offset(0.00, 0.03),

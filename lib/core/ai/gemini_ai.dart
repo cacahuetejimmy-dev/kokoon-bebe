@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:firebase_ai/firebase_ai.dart';
 
+import 'dictation.dart';
 import 'koko_guard.dart';
 import 'kokoon_ai.dart';
 
@@ -69,6 +70,24 @@ Ne complète et ne corrige jamais une dose, même si elle te semble incomplète 
       for (final m in (j['medications'] as List? ?? const []))
         if (m is Map) AiMedication.fromJson(m.cast<String, dynamic>()),
     ];
+  }
+
+  @override
+  Future<Dictation> hearJournal({
+    required Uint8List audio,
+    required String mime,
+    required DateTime now,
+  }) async {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final r = await _model(json: true).generateContent([
+      Content.multi([
+        TextPart(
+          '$dictationPrompt\nHeure actuelle : ${two(now.hour)}:${two(now.minute)}.',
+        ),
+        InlineDataPart(_audioMime(mime), audio),
+      ]),
+    ]);
+    return readDictation(parseJsonObject(r.text ?? ''), now);
   }
 
   @override
