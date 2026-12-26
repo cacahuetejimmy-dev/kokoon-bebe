@@ -17,6 +17,7 @@ import '../../app/theme.dart';
 import '../../core/models/pediatric.dart';
 import '../agenda/pediatric_builder.dart';
 import 'answer_sheet.dart';
+import 'early_rdv.dart';
 import 'consultation_screen.dart';
 import 'measure_sheet.dart';
 import '../../app/haptics.dart';
@@ -91,14 +92,35 @@ class ReportScreen extends StatelessWidget {
                 .where((m) => r.toFields()[m.field] == null)
                 .length;
             final todo = missingAnswers + missingMeasures;
-            void finish() {
+            Future<void> finish() async {
               if (!r.validated) {
+                if (PediatricOverview.isLaterDay(a, s.clock())) {
+                  final choice = await askEarlyRdv(context, a);
+                  if (choice == null || !context.mounted) return;
+                  if (choice == EarlyRdv.trial) {
+                    resetTrial(s, o, a, r);
+                    final messenger = ScaffoldMessenger.of(context);
+                    Haptics.done(context);
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    messenger.showSnackBar(
+                      KokoSnackBar(
+                        content: Text(
+                          'Essai terminé : le RDV du ${frDate(a.scheduledAt)} '
+                          'reste à venir.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  moveToActualDate(s, a, r);
+                } else {
+                  s.appointments.update(a, {
+                    'status': AppointmentStatus.done.name,
+                  });
+                }
                 s.consultations.update(r, {
                   'validated': true,
                   'endedAt': r.endedAt ?? s.clock(),
-                });
-                s.appointments.update(a, {
-                  'status': AppointmentStatus.done.name,
                 });
                 // L'accès de la nounou ou de mamie à ce RDV se ferme.
                 s.family

@@ -90,7 +90,9 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       KokoSnackBar(
-        content: Text('RDV ajouté pour le ${frDay(at)} à ${frTime(at)}.'),
+        content: Text(
+          'RDV ajouté pour le ${frDayIn(at, s.clock())} à ${frTime(at)}.',
+        ),
       ),
     );
   }
@@ -177,7 +179,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
                     label: Text(
                       _day == null
                           ? 'Choisir la date'
-                          : capitalize(frDay(_day!)),
+                          : capitalize(frDayIn(_day!, now)),
                     ),
                     onPressed: () async {
                       final d = await showDatePicker(

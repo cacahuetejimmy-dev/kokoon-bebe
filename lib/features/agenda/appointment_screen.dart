@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../fiche/fiche_screen.dart';
 import '../coach/coach.dart';
 import '../koko/koko_spot.dart';
+import '../../app/koko_snack.dart';
 import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/style.dart';
@@ -13,6 +14,8 @@ import '../consultation/consultation_screen.dart';
 import '../questions/add_question_sheet.dart';
 import '../questions/questions_screen.dart';
 import '../journal/prep_summary_screen.dart';
+import '../consultation/early_rdv.dart';
+import 'agenda_logic.dart';
 import 'pediatric_builder.dart';
 import '../../app/haptics.dart';
 
@@ -88,7 +91,7 @@ class AppointmentScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${capitalize(frDay(a.scheduledAt))} · ${frTime(a.scheduledAt)}',
+                        '${capitalize(frDayIn(a.scheduledAt, s.clock()))} · ${frTime(a.scheduledAt)}',
                         style: kTitle(23),
                       ),
                       const SizedBox(height: 2),
@@ -113,6 +116,24 @@ class AppointmentScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              if (PediatricOverview.closedEarly(a, s.clock())) ...[
+                const SizedBox(height: 12),
+                Card(
+                  color: KColors.warm,
+                  child: ListTile(
+                    leading: Icon(Icons.event_repeat, color: KColors.important),
+                    title: const Text(
+                      'Ce RDV est marqué terminé avant sa date',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'Ses rappels sont coupés. Touchez ici pour corriger.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _fixEarly(context, o, a),
+                  ),
+                ),
+              ],
               if (a.withVaccine) ...[
                 const SizedBox(height: 12),
                 KokoSpot(
@@ -266,6 +287,37 @@ class AppointmentScreen extends StatelessWidget {
       },
     );
   }
+}
+
+/// Corrige un RDV validé avant sa date : essai, ou consultation avancée.
+Future<void> _fixEarly(
+  BuildContext context,
+  PediatricOverview o,
+  Appointment a,
+) async {
+  final s = SessionScope.of(context);
+  final choice = await askEarlyRdv(context, a);
+  if (choice == null) return;
+  final report = (await s.consultations.watchItems().first)
+      .where((r) => r.id == a.id)
+      .firstOrNull;
+  switch (choice) {
+    case EarlyRdv.trial:
+      resetTrial(s, o, a, report);
+    case EarlyRdv.happened:
+      moveToActualDate(s, a, report);
+  }
+  if (!context.mounted) return;
+  Haptics.success(context);
+  ScaffoldMessenger.of(context).showSnackBar(
+    KokoSnackBar(
+      content: Text(
+        choice == EarlyRdv.trial
+            ? 'C’est corrigé : ce RDV est de nouveau à venir, avec ses rappels.'
+            : 'C’est corrigé : ce RDV est rangé à la date où il a eu lieu.',
+      ),
+    ),
+  );
 }
 
 /// « Qui accompagne ? » : confier le RDV à la nounou ou à mamie. Elle voit

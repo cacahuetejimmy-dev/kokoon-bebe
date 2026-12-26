@@ -6,6 +6,7 @@ import '../../app/session.dart';
 import '../../app/style.dart';
 import '../../app/theme.dart';
 import 'add_appointment_sheet.dart';
+import 'agenda_logic.dart';
 import 'appointment_screen.dart';
 import 'calendar_tab.dart';
 import 'care_tab.dart';
@@ -139,6 +140,15 @@ class _AppointmentsTab extends StatelessWidget {
                                   color: KColors.muted,
                                 ),
                               ),
+                              if (PediatricOverview.closedEarly(a, o.now))
+                                Text(
+                                  'Marqué terminé : à vérifier',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: KColors.important,
+                                  ),
+                                ),
                               const SizedBox(height: 4),
                               Wrap(
                                 spacing: 6,
@@ -207,7 +217,7 @@ class _AppointmentsTab extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  '${capitalize(frDay(a.scheduledAt))} · ${o.reasonOf(a)}',
+                  '${capitalize(frDayIn(a.scheduledAt, o.now))} · ${o.reasonOf(a)}',
                 ),
               ),
             );
