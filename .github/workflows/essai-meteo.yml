@@ -10,9 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: flutter test -r expanded tools/essai_meteo/essai_test.dart
+      - run: python3 tools/essai_meteo/brut.py
