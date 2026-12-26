@@ -4,6 +4,8 @@ import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_clock.dart';
+
 Finder get _vertical => find
     .byWidgetPredicate(
       (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
@@ -18,7 +20,9 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final session = await tester.runAsync(createDemoSession);
+    final session = await tester.runAsync(
+      () => createDemoSession(clock: morningClock()),
+    );
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
 

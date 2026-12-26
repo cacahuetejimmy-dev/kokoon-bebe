@@ -5,6 +5,8 @@ import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_clock.dart';
+
 void main() {
   group('urgence : réponse immédiate, sans IA', () {
     const cases = {
@@ -112,9 +114,12 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final session = await tester.runAsync(createDemoSession);
+    final session = await tester.runAsync(
+      () => createDemoSession(clock: morningClock()),
+    );
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
+    await showOnHome(tester, find.text('Demander'));
     await tester.tap(find.text('Demander').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'elle respire mal');

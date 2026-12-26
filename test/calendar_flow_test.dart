@@ -24,13 +24,6 @@ void main() {
     );
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Garde aujourd’hui'),
-      200,
-      scrollable: _vertical,
-    );
-    expect(find.text('Garde aujourd’hui'), findsOneWidget);
-
     await tester.tap(find.text('RDV').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Calendrier'));

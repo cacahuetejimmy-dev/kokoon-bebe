@@ -36,25 +36,7 @@ void main() {
     expect(find.textContaining('Prochain RDV'), findsOneWidget);
     expect(find.text('4 questions en attente'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Noter une question pour le pédiatre'),
-      150,
-      scrollable: find
-          .byWidgetPredicate(
-            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-          )
-          .first,
-    );
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Noter une question pour le pédiatre'),
-      150,
-      scrollable: find
-          .byWidgetPredicate(
-            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-          )
-          .first,
-    );
+    await showOnHome(tester, find.text('Noter une question pour le pédiatre'));
     await centerOn(tester, find.text('Noter une question pour le pédiatre'));
     await tester.tap(find.text('Noter une question pour le pédiatre'));
     await tester.pumpAndSettle();

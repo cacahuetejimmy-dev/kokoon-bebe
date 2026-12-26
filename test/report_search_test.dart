@@ -62,9 +62,12 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final s = await tester.runAsync(createDemoSession);
+    final s = await tester.runAsync(
+      () => createDemoSession(clock: morningClock()),
+    );
     await tester.pumpWidget(KokoonApp(session: s!));
     await tester.pumpAndSettle();
+    await showOnHome(tester, find.text('Demander'));
     await tester.tap(find.text('Demander').first);
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -96,6 +99,7 @@ void main() {
     );
     await tester.pumpWidget(KokoonApp(session: s!));
     await tester.pumpAndSettle();
+    await showOnHome(tester, find.text('Demander'));
     await tester.tap(find.text('Demander').first);
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
@@ -104,7 +108,7 @@ void main() {
     });
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.textContaining('le plus gros 150 ml'), findsOneWidget);
+    expect(find.textContaining('le plus gros 180 ml'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

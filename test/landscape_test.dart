@@ -8,6 +8,7 @@ import 'package:kokoon_bebe/features/agenda/appointment_screen.dart';
 import 'package:kokoon_bebe/features/coach/coach.dart';
 import 'package:kokoon_bebe/features/consultation/consultation_screen.dart';
 import 'package:kokoon_bebe/features/help/help_screen.dart';
+import 'package:kokoon_bebe/features/journal/dictation_panel.dart';
 import 'package:kokoon_bebe/features/settings/settings_screen.dart';
 import 'package:kokoon_bebe/features/treatments/treatments_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -146,6 +147,20 @@ void main() {
     await tester.tap(find.text('Terminer'));
     await tester.pumpAndSettle();
     expect(find.text('Compte-rendu'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('la dictée à Koko tient couchée', (tester) async {
+    await _start(tester, 667, 320);
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    openDictation(nav.overlay!.context, 'lou');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('J’ai fini').hitTestable());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Enregistrer les 4').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -15,9 +15,10 @@ import '../agenda/appointment_screen.dart';
 import '../agenda/pediatric_builder.dart';
 import '../consultation/consultation_screen.dart';
 import '../consultation/report_screen.dart';
-import '../agenda/care_tab.dart';
 import '../journal/journal_card.dart';
 import '../koko/koko_card.dart';
+import '../moment/moment.dart';
+import '../moment/moment_view.dart';
 import '../settings/settings_screen.dart';
 import '../transmissions/transmissions_feed.dart';
 import '../family_data/family_data.dart';
@@ -49,91 +50,171 @@ class HomeScreen extends StatelessWidget {
             final kids = snap.data ?? const <Child>[];
             return PediatricBuilder(
               builder: (context, o, pending) {
-                final left = <Widget>[
-                  if (kids
-                          .where((k) => k.id == s.selectedChildId.value)
-                          .firstOrNull
-                      case final child?)
-                    KokoCard(child: child, overview: o),
-                  _ReportReminders(o: o),
-                  KokoSpot(
-                    topic: 'prochain-rdv',
-                    child: _NextAppointmentCard(
-                      o: o,
-                      onOpenAgenda: onOpenAgenda,
-                    ),
+                final id = s.selectedChildId.value;
+                if (id == null) {
+                  return ListView(
+                    children: [_ChildHeader(kids: kids, pending: pending)],
+                  );
+                }
+                return MomentBuilder(
+                  childId: id,
+                  overview: o,
+                  builder: (context, m) => _MomentHome(
+                    m: m,
+                    o: o,
+                    kids: kids,
+                    pending: pending,
+                    onOpenAgenda: onOpenAgenda,
                   ),
-                  const SizedBox(height: 12),
-                  // Couché, ce bouton est dans le panneau.
-                  if (!Land.of(context)) ...[
-                    CoachTarget(
-                      id: 'home-question',
-                      child: StyledQuestionButton(
-                        onTap: s.selectedChildId.value == null
-                            ? null
-                            : () => showQuestionSheet(
-                                context,
-                                overview: o,
-                                childId: s.selectedChildId.value!,
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ];
-                final right = <Widget>[
-                  if (s.selectedChildId.value case final id?)
-                    KokoSpot(
-                      topic: 'journal',
-                      child: JournalCard(childId: id),
-                    ),
-                  const KokoSpot(topic: 'garde', child: _CareTodayCard()),
-                  TransmissionsFeed(childId: s.selectedChildId.value),
-                  const KokoSpot(
-                    topic: 'traitements',
-                    child: _TreatmentsCard(),
-                  ),
-                  if (o.upcoming.length > 1)
-                    Card(
-                      child: ListTile(
-                        onTap: onOpenAgenda,
-                        title: Text(
-                          '${o.upcoming.length} RDV à venir',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        subtitle: Text(
-                          'Dernier prévu : ${frDayShort(o.upcoming.last.scheduledAt)} ${o.upcoming.last.scheduledAt.year}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                      ),
-                    ),
-                ];
-                final cards = revealAll([
-                  _ChildHeader(kids: kids, pending: pending),
-                  ...left,
-                  ...right,
-                ]);
-                return ListView(
-                  padding: const EdgeInsets.only(bottom: 90),
-                  children: [
-                    // Le ciel de l'en-tête prend toute la largeur.
-                    cards.first,
-                    for (final w in Land.columns(
-                      context,
-                      cards.skip(1).toList(),
-                      at: left.length,
-                    ))
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: w,
-                      ),
-                  ],
                 );
               },
             );
           },
         ),
       ),
+    );
+  }
+}
+
+/// Les cartes de l'accueil, dans l'ordre utile à ce moment de la journée.
+class _MomentHome extends StatefulWidget {
+  const _MomentHome({
+    required this.m,
+    required this.o,
+    required this.kids,
+    required this.pending,
+    required this.onOpenAgenda,
+  });
+
+  /// null tant que le journal n'est pas lu.
+  final MomentData? m;
+  final PediatricOverview o;
+  final List<Child> kids;
+  final bool pending;
+  final VoidCallback onOpenAgenda;
+
+  @override
+  State<_MomentHome> createState() => _MomentHomeState();
+}
+
+class _MomentHomeState extends State<_MomentHome> {
+  /// La nuit, seul l'essentiel est affiché ; le reste s'ouvre d'un toucher.
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SessionScope.of(context);
+    final m = widget.m, o = widget.o;
+    final childId = s.selectedChildId.value!;
+    final child = widget.kids.where((k) => k.id == childId).firstOrNull;
+    final moment = m?.moment ?? HomeMoment.journee;
+    final land = Land.of(context);
+
+    final now = m == null ? null : MomentCard(m);
+    final journal = KokoSpot(
+      topic: 'journal',
+      child: JournalCard(
+        childId: childId,
+        transmissions: m?.transmissions ?? const [],
+      ),
+    );
+    final koko = child == null ? null : KokoCard(child: child, overview: o);
+    // Une consultation en cours passe devant tout le reste.
+    final live = _ReportReminders(o: o, live: true);
+    final todo = _ReportReminders(o: o, live: false);
+    // Le jour J, la carte du moment montre déjà le RDV.
+    final rdv = moment == HomeMoment.rdv
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: KokoSpot(
+              topic: 'prochain-rdv',
+              child: _NextAppointmentCard(
+                o: o,
+                onOpenAgenda: widget.onOpenAgenda,
+              ),
+            ),
+          );
+    // Couché, ce bouton est dans le panneau.
+    final question = land
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: CoachTarget(
+              id: 'home-question',
+              child: StyledQuestionButton(
+                onTap: () =>
+                    showQuestionSheet(context, overview: o, childId: childId),
+              ),
+            ),
+          );
+    final words = TransmissionsFeed(childId: childId);
+    const doses = KokoSpot(topic: 'traitements', child: _TreatmentsCard());
+    final more = o.upcoming.length < 2
+        ? null
+        : Card(
+            child: ListTile(
+              onTap: widget.onOpenAgenda,
+              title: Text(
+                '${o.upcoming.length} RDV à venir',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text(
+                'Dernier prévu : ${frDayShort(o.upcoming.last.scheduledAt)} ${o.upcoming.last.scheduledAt.year}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+          );
+
+    final (List<Widget?> a, List<Widget?> b) = switch (moment) {
+      HomeMoment.matin || HomeMoment.journee => (
+        [live, now, journal],
+        [todo, koko, question, rdv, words, doses, more],
+      ),
+      HomeMoment.rdv => (
+        [live, now, question],
+        [journal, todo, koko, words, doses, more],
+      ),
+      HomeMoment.soir => (
+        [live, now, words, journal],
+        [todo, koko, question, rdv, doses, more],
+      ),
+      HomeMoment.nuit => (
+        [live, now, journal],
+        [
+          if (_all) ...[
+            koko,
+            question,
+            rdv,
+            words,
+            doses,
+            more,
+          ] else
+            Center(
+              child: TextButton.icon(
+                onPressed: () => setState(() => _all = true),
+                icon: const Icon(Icons.expand_more),
+                label: const Text('Voir tout l’accueil'),
+              ),
+            ),
+        ],
+      ),
+    };
+    final left = a.nonNulls.toList();
+    final cards = revealAll([...left, ...b.nonNulls]);
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 90),
+      children: [
+        // Le ciel de l'en-tête prend toute la largeur.
+        Reveal(
+          child: _ChildHeader(kids: widget.kids, pending: widget.pending),
+        ),
+        for (final w in Land.columns(context, cards, at: left.length))
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: w,
+          ),
+      ],
     );
   }
 }
@@ -265,7 +346,10 @@ class _NextAppointmentCard extends StatelessWidget {
 
 /// Rappels sur l'accueil : consultation en cours, compte-rendu à compléter.
 class _ReportReminders extends StatelessWidget {
-  const _ReportReminders({required this.o});
+  const _ReportReminders({required this.o, required this.live});
+
+  /// Consultation en cours, ou compte-rendu à compléter.
+  final bool live;
   final PediatricOverview o;
 
   @override
@@ -277,6 +361,7 @@ class _ReportReminders extends StatelessWidget {
         final childId = s.selectedChildId.value;
         final mine = (snap.data ?? const <ConsultationReport>[])
             .where((r) => r.childId == childId && !r.validated)
+            .where((r) => r.inProgress == live)
             .toList();
         final cards = <Widget>[];
         for (final r in mine) {
@@ -484,45 +569,6 @@ class _TreatmentsCard extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Garde du jour : qui récupère, et quand partir du travail.
-class _CareTodayCard extends StatelessWidget {
-  const _CareTodayCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = SessionScope.of(context);
-    return ValueListenableBuilder<String?>(
-      valueListenable: s.selectedChildId,
-      builder: (context, childId, _) => FamilyDataBuilder(
-        builder: (context, data) {
-          if (childId == null) return const SizedBox.shrink();
-          final day = data.careDay(childId, data.now);
-          if (!careCardVisible(day, data.now)) return const SizedBox.shrink();
-          final reminder = data.planOf(childId)?.leaveReminderMinutes ?? 40;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
-              child: ListTile(
-                leading: Icon(
-                  day.away
-                      ? Icons.child_friendly_outlined
-                      : Icons.home_outlined,
-                  color: KColors.sageDark,
-                ),
-                title: const Text(
-                  'Garde aujourd’hui',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-                subtitle: Text(careSummary(day, reminder)),
               ),
             ),
           );

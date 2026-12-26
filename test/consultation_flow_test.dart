@@ -4,6 +4,8 @@ import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_clock.dart';
+
 void main() {
   testWidgets(
     'consultation : accord, question posée, compte-rendu à compléter',
@@ -13,11 +15,14 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
-      final session = await tester.runAsync(createDemoSession);
+      final session = await tester.runAsync(
+        () => createDemoSession(clock: morningClock()),
+      );
       await tester.pumpWidget(KokoonApp(session: session!));
       await tester.pumpAndSettle();
 
       // Le RDV « rhume » d'il y a 6 jours attend encore des éléments.
+      await showOnHome(tester, find.text('Compte-rendu à compléter'));
       expect(find.text('Compte-rendu à compléter'), findsOneWidget);
 
       // Pas de RDV aujourd'hui : le bouton Consulter propose les prochains.
@@ -98,7 +103,9 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    final session = await tester.runAsync(createDemoSession);
+    final session = await tester.runAsync(
+      () => createDemoSession(clock: morningClock()),
+    );
     await tester.pumpWidget(KokoonApp(session: session!));
     await tester.pumpAndSettle();
     final before = (await tester.runAsync(

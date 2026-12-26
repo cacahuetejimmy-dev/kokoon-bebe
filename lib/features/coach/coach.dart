@@ -122,6 +122,14 @@ const lessons = <Lesson>[
       'Touchez ici quand c’est fini : c’est noté pour les deux parents.',
     ),
   ]),
+  Lesson('frise', 'Voir la journée d’un coup d’œil', Icons.timeline, [
+    CoachStep(
+      'j-frise',
+      'Glissez vers la droite',
+      'C’est la journée : dodos, repas et changes. Glissez pour revoir hier '
+          'et les jours d’avant, touchez un repère pour le détail.',
+    ),
+  ]),
   Lesson('dictee', 'Dicter le journal à Koko', Icons.mic, [
     CoachStep(
       'j-dictee',
