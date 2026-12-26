@@ -68,15 +68,29 @@ class WeatherHour {
 }
 
 class City {
-  const City(this.name, this.lat, this.lon, {this.region = ''});
+  const City(
+    this.name,
+    this.lat,
+    this.lon, {
+    this.region = '',
+    this.here = false,
+  });
+
+  /// La position du téléphone, relue à chaque mise à jour.
+  const City.here(this.lat, this.lon)
+    : name = 'Ma position',
+      region = '',
+      here = true;
   final String name, region;
   final double lat, lon;
+  final bool here;
 
   Map<String, Object?> toMap() => {
     'name': name,
     'region': region,
     'lat': lat,
     'lon': lon,
+    if (here) 'here': true,
   };
 
   static City? fromMap(Object? m) => switch (m) {
@@ -85,6 +99,7 @@ class City {
       a.toDouble(),
       o.toDouble(),
       region: m['region'] as String? ?? '',
+      here: m['here'] == true,
     ),
     _ => null,
   };

@@ -7,6 +7,7 @@ import 'package:kokoon_bebe/app/app.dart';
 import 'package:kokoon_bebe/app/style.dart';
 import 'package:kokoon_bebe/demo/demo_session.dart';
 import 'package:kokoon_bebe/demo/demo_weather.dart';
+import 'package:kokoon_bebe/features/weather/locate.dart';
 import 'package:kokoon_bebe/features/weather/outfit.dart';
 import 'package:kokoon_bebe/features/weather/weather.dart';
 import 'package:kokoon_bebe/features/coach/coach.dart';
@@ -239,6 +240,42 @@ void main() {
       expect(w.forecast, isNotNull);
     });
 
+    test('ma position : suivie, arrondie, gardée si elle manque', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await SharedPreferences.getInstance();
+      var now = noon;
+      (double, double)? here = (47.21837, -1.55362);
+      final asked = <String>[];
+      WeatherService make() => WeatherService(
+        p,
+        () => now,
+        locate: ({required ask}) async =>
+            here ?? (throw const LocateException('refusée')),
+        client: MockClient((r) async {
+          asked.add(r.url.queryParameters['latitude']!);
+          return http.Response(jsonEncode(_json()), 200);
+        }),
+      );
+      var w = make();
+      await w.usePosition();
+      expect(asked, ['47.22']);
+      expect(w.city!.here, isTrue);
+      // Le téléphone a voyagé.
+      here = (43.3, 5.4);
+      now = now.add(const Duration(minutes: 20));
+      await w.refresh();
+      expect(asked.last, '43.3');
+      // Relancée sans autorisation : dernière position connue.
+      here = null;
+      now = now.add(const Duration(minutes: 20));
+      w = make();
+      await w.refresh();
+      expect(w.city!.here, isTrue);
+      expect(asked, ['47.22', '43.3', '43.3']);
+      await expectLater(w.usePosition(), throwsA(isA<LocateException>()));
+      expect(w.forecast, isNotNull);
+    });
+
     test('recherche de ville', () async {
       SharedPreferences.setMockInitialValues({});
       final w = WeatherService(
@@ -320,7 +357,7 @@ void main() {
     await tester.tap(find.textContaining('Pour sortir avec').first);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
-    expect(find.text('Choisissez votre ville'), findsOneWidget);
+    expect(find.text('Choisissez le lieu'), findsOneWidget);
   });
 
   testWidgets('première fois : choisir sa ville affiche la tenue', (

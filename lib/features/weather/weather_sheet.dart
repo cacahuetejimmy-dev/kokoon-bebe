@@ -8,6 +8,7 @@ import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/models/child.dart';
 import '../coach/coach.dart';
+import 'locate.dart';
 import 'outfit.dart';
 import 'weather.dart';
 import 'weather_card.dart';
@@ -57,7 +58,7 @@ class _WeatherSheet extends StatelessWidget {
                     f == null
                         ? 'Météo'
                         : '${o?.tomorrow ?? false ? 'Demain' : 'Aujourd’hui'}'
-                              ' à ${f.city.name}',
+                              '${f.city.here ? ', là où vous êtes' : ' à ${f.city.name}'}',
                     style: kTitle(22),
                   ),
                 ),
@@ -66,7 +67,7 @@ class _WeatherSheet extends StatelessWidget {
                   child: TextButton.icon(
                     onPressed: () => showCitySheet(context),
                     icon: const Icon(Icons.place_outlined),
-                    label: const Text('Ville'),
+                    label: const Text('Lieu'),
                   ),
                 ),
               ],
@@ -187,10 +188,39 @@ class _CitySheetState extends State<_CitySheet> {
   String _asked = '';
   bool _busy = false, _failed = false;
 
+  /// Position en cours de lecture, ou ce qui l'a empêchée.
+  bool _locating = false;
+  String? _refused;
+
   @override
   void dispose() {
     _wait?.cancel();
     super.dispose();
+  }
+
+  Future<void> _here() async {
+    setState(() {
+      _locating = true;
+      _refused = null;
+    });
+    String? refused;
+    try {
+      await SessionScope.of(context).weather.usePosition();
+    } on LocateException catch (e) {
+      refused = e.message;
+    } catch (_) {
+      refused = 'Position introuvable pour le moment. Tapez votre ville.';
+    }
+    if (!mounted) return;
+    if (refused == null) {
+      Haptics.success(context);
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _locating = false;
+        _refused = refused;
+      });
+    }
   }
 
   void _type(String v) {
@@ -236,15 +266,45 @@ class _CitySheetState extends State<_CitySheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Votre ville', style: kTitle(22)),
+          Text('Où êtes-vous ?', style: kTitle(22)),
           const SizedBox(height: 12),
           CoachTarget(
-            id: 'meteo-ville',
+            id: 'meteo-ici',
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+              ),
+              onPressed: _locating ? null : _here,
+              icon: _locating
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : const Icon(Icons.my_location),
+              label: Text(
+                _locating ? 'Je cherche…' : 'Utiliser ma position',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+          if (_refused case final r?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                r,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: KColors.alert,
+                ),
+              ),
+            ),
+          const SizedBox(height: 14),
+          CoachTarget(
+            id: 'meteo-champ',
             child: TextField(
-              autofocus: true,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
-                labelText: 'Nom de la ville',
+                labelText: 'Ou tapez votre ville',
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: _type,
@@ -277,8 +337,8 @@ class _CitySheetState extends State<_CitySheet> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(
-              'Gardée sur ce téléphone. Seule la position de la ville est '
-              'envoyée au service météo, rien sur votre enfant.',
+              'Gardé sur ce téléphone. Le service météo reçoit seulement une '
+              'position arrondie à 1 km environ, rien sur votre enfant.',
               style: TextStyle(fontSize: 13, color: KColors.muted),
             ),
           ),

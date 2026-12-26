@@ -196,14 +196,16 @@ class WeatherInvite extends StatelessWidget {
                     ? 'Quel temps pour sortir ?'
                     : w.failed
                     ? 'Météo indisponible'
+                    : city.here
+                    ? 'Météo autour de vous…'
                     : 'Météo de ${city.name}…',
                 style: kTitle(18),
               ),
               const SizedBox(height: 3),
               Text(
                 city == null
-                    ? 'Choisissez votre ville : tenue de bébé et accessoires '
-                          'de poussette selon la météo du jour.'
+                    ? 'Touchez pour utiliser votre position : tenue de bébé et '
+                          'accessoires de poussette selon la météo du jour.'
                     : w.failed
                     ? 'Je réessaie dès que la connexion revient.'
                     : 'Un instant.',

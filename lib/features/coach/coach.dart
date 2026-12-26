@@ -139,9 +139,14 @@ const lessons = <Lesson>[
     ),
     CoachStep(
       'meteo-ville',
-      'Choisissez votre ville',
-      'Une seule fois : touchez ici et tapez son nom. Vous pourrez en '
-          'changer, par exemple en vacances.',
+      'Choisissez le lieu',
+      'Touchez ici pour changer l’endroit suivi par la météo.',
+    ),
+    CoachStep(
+      'meteo-ici',
+      'Utilisez votre position',
+      'La météo suit alors le téléphone, même en vacances. Sinon, tapez '
+          'le nom de votre ville en dessous.',
     ),
   ]),
   Lesson('dictee', 'Dicter le journal à Koko', Icons.mic, [

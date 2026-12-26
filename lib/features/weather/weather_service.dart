@@ -4,15 +4,22 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'locate.dart';
 import 'weather.dart';
 
-/// Météo de la ville choisie sur ce téléphone (Open-Meteo, gratuit pour un
-/// usage non commercial, sans compte). Seules les coordonnées de la ville
-/// partent, arrondies à environ 1 km : rien sur l'enfant ni sur la famille.
+/// Météo là où est le téléphone, ou dans la ville choisie (Open-Meteo,
+/// gratuit pour un usage non commercial, sans compte). Seules les
+/// coordonnées partent, arrondies à environ 1 km : rien sur l'enfant ni sur la famille.
 ///
 /// La dernière prévision est gardée : elle sert encore hors connexion.
 class WeatherService extends ChangeNotifier {
-  WeatherService(this._p, this._clock, {this._client});
+  WeatherService(
+    this._p,
+    this._clock, {
+    this._client,
+    this._locate = locatePhone,
+  });
+  final Future<(double, double)> Function({required bool ask}) _locate;
   final SharedPreferences _p;
   final DateTime Function() _clock;
   final http.Client? _client;
@@ -70,13 +77,44 @@ class WeatherService extends ChangeNotifier {
     }
   }
 
+  /// Suit la position du téléphone. Lève une [LocateException] si elle est
+  /// refusée ou coupée : la ville d'avant reste alors choisie.
+  Future<void> usePosition() async {
+    final (lat, lon) = await _locate(ask: true);
+    await setCity(City.here(lat, lon));
+  }
+
+  /// Le téléphone a pu bouger. Sans réponse, la dernière position reste.
+  Future<void> _follow() async {
+    final old = _city;
+    if (old == null || !old.here) return;
+    try {
+      final (a, o) = await _locate(ask: false);
+      final c = City.here(_round(a), _round(o));
+      if (!identical(old, _city) || (c.lat == old.lat && c.lon == old.lon)) {
+        return;
+      }
+      _city = c;
+      _forecast = null;
+      _at = null;
+      await _p.setString(_cityKey, jsonEncode(c.toMap()));
+      await _p.remove(_lastKey);
+      notifyListeners();
+    } catch (_) {
+      // Position indisponible pour l'instant.
+    }
+  }
+
+  static double _round(double v) => (v * 100).round() / 100;
+
   Future<void> setCity(City c) async {
     _load();
     _city = City(
       c.name,
-      (c.lat * 100).round() / 100,
-      (c.lon * 100).round() / 100,
+      _round(c.lat),
+      _round(c.lon),
       region: c.region,
+      here: c.here,
     );
     _forecast = null;
     _at = null;
@@ -88,11 +126,13 @@ class WeatherService extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
-    final c = city;
-    if (c == null || _busy || _sample) return;
+    if (city == null || _busy || _sample) return;
     final at = _at;
     if (at != null && _clock().difference(at).abs() < _fresh) return;
     _busy = true;
+    // Juste après [usePosition], la position vient d'être lue.
+    if (at != null) await _follow();
+    final c = _city!;
     try {
       final data = await _get('api.open-meteo.com', '/v1/forecast', {
         'latitude': '${c.lat}',
