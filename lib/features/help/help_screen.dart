@@ -30,6 +30,12 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
             'rouge Consulter. Le reste vient au fil de l’eau.',
       ),
       HelpEntry(
+        'Et si je tourne le téléphone ?',
+        'L’appli passe en plein écran : le menu se range à gauche, les '
+            'onglets et boutons de l’écran à droite. L’icône en haut à '
+            'droite quitte ou remet le plein écran.',
+      ),
+      HelpEntry(
         'Comment refaire la visite guidée ?',
         'Ici en haut, « Visite guidée pas à pas », ou dans Réglages > '
             'Apparence > Découvrir. Koko vous montre chaque onglet en 8 étapes.',

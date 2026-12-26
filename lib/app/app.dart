@@ -624,11 +624,8 @@ class _ShellState extends State<_Shell> with SingleTickerProviderStateMixin {
         // Le clavier ne doit pas tasser le menu.
         resizeToAvoidBottomInset: false,
         body: LandSide(
-          right: Land.layout == LandLayout.thumb,
+          right: false,
           width: Land.railWidth,
-          icon: Icons.menu,
-          label: 'Menu',
-          closeOn: _tab,
           side: _SideMenu(
             items: [
               for (var i = 0; i < half; i++) item(i),
@@ -713,8 +710,7 @@ class _SideMenu extends StatelessWidget {
     color: KColors.card,
     child: SafeArea(
       // Côté page, rien à éviter.
-      left: Land.layout != LandLayout.thumb,
-      right: Land.layout == LandLayout.thumb,
+      right: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         // Écran très bas ou grands caractères : le menu défile.

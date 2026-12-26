@@ -767,7 +767,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     final s = SessionScope.of(context);
     final p = s.prefs;
     return ListenableBuilder(
-      listenable: Listenable.merge([p, Land.openSides]),
+      listenable: p,
       builder: (context, _) {
         final mq = MediaQuery.of(context);
         final visible =
@@ -776,7 +776,6 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
             _page != 'hidden' &&
             !(_nav?.tourActive.value ?? false) &&
             _nav?.lesson.value == null &&
-            Land.openSides.value == 0 &&
             mq.viewInsets.bottom == 0;
         if (!visible) return const SizedBox.shrink();
         // Au-dessus du menu du bas sur les onglets, plus bas ailleurs.

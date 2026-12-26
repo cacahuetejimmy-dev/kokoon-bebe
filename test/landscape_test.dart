@@ -42,51 +42,36 @@ void main() {
       await loader.load();
     }
   });
-  tearDown(() => Land.layout = LandLayout.sides);
-
-  for (final layout in LandLayout.values) {
-    for (final (w, h) in [(844.0, 390.0), (640.0, 360.0), (667.0, 320.0)]) {
-      testWidgets('tous les écrans tiennent couchés : ${layout.name} $w x $h', (
-        tester,
-      ) async {
-        Land.layout = layout;
-        await _start(tester, w, h);
-        await tester.pump(const Duration(seconds: 2));
+  for (final (w, h) in [(844.0, 390.0), (640.0, 360.0), (667.0, 320.0)]) {
+    testWidgets('tous les écrans tiennent couchés : $w x $h', (tester) async {
+      await _start(tester, w, h);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      for (final t in ['questions', 'agenda', 'dossier', 'sos', 'home']) {
+        final tab = find.byWidgetPredicate(
+          (w) => w is CoachTarget && w.id == 'tab-$t',
+        );
+        await tester.ensureVisible(tab);
         await tester.pumpAndSettle();
-        for (final t in ['questions', 'agenda', 'dossier', 'sos', 'home']) {
-          if (layout == LandLayout.edges) {
-            await tester.tap(find.bySemanticsLabel('Menu').first);
-            await tester.pumpAndSettle();
-          }
-          expect(
-            Land.openSides.value,
-            layout == LandLayout.edges ? greaterThan(0) : 0,
-          );
-          final tab = find.byWidgetPredicate(
-            (w) => w is CoachTarget && w.id == 'tab-$t',
-          );
-          await tester.ensureVisible(tab);
-          await tester.pumpAndSettle();
-          await tester.tap(tab);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: t);
-        }
-        final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-        for (final page in <Widget>[
-          const AppointmentScreen(appointmentId: 'rdv1'),
-          const SettingsScreen(),
-          const TreatmentsScreen(),
-          const HelpScreen(),
-        ]) {
-          nav.push(MaterialPageRoute<void>(builder: (_) => page));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: '$page');
-          nav.pop();
-          await tester.pumpAndSettle();
-        }
-        await tester.pump(const Duration(seconds: 2));
-      });
-    }
+        await tester.tap(tab);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: t);
+      }
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+      for (final page in <Widget>[
+        const AppointmentScreen(appointmentId: 'rdv1'),
+        const SettingsScreen(),
+        const TreatmentsScreen(),
+        const HelpScreen(),
+      ]) {
+        nav.push(MaterialPageRoute<void>(builder: (_) => page));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$page');
+        nav.pop();
+        await tester.pumpAndSettle();
+      }
+      await tester.pump(const Duration(seconds: 2));
+    });
   }
 
   testWidgets('tourner garde l’onglet, le plein écran suit la rotation', (

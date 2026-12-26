@@ -1,36 +1,13 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fullscreen_io.dart' if (dart.library.js_interop) 'fullscreen_web.dart';
 import 'theme.dart';
 
-/// Disposition du téléphone couché.
-enum LandLayout {
-  /// Menu à gauche, titre et actions de l'écran à droite.
-  sides,
-
-  /// Tout du même côté, sous le pouce droit.
-  thumb,
-
-  /// Rien à l'écran : les deux côtés s'ouvrent depuis les bords.
-  edges,
-}
-
 /// Mode paysage : l'appli occupe tout l'écran et range sur les côtés ce qui
-/// est en haut et en bas quand le téléphone est debout.
+/// est en haut et en bas quand le téléphone est debout : menu à gauche, titre
+/// et actions de l'écran à droite (choix d'Elodie, 26/12).
 abstract final class Land {
-  /// `?paysage=1|2|3` compare les dispositions sur la version web.
-  static LandLayout layout = switch (Uri.base.queryParameters['paysage']) {
-    '2' => LandLayout.thumb,
-    '3' => LandLayout.edges,
-    _ => LandLayout.sides,
-  };
-
-  /// Côtés cachés ouverts en ce moment : ce qui flotte leur laisse la place.
-  static final openSides = ValueNotifier<int>(0);
-
   static const railWidth = 84.0;
   static const panelWidth = 172.0;
 
@@ -48,12 +25,7 @@ abstract final class Land {
   }) {
     if (!of(context)) return (0, 0);
     final p = MediaQuery.paddingOf(context);
-    final rail = shell ? railWidth : 0.0;
-    return switch (layout) {
-      LandLayout.sides => (p.left + rail, p.right + panelWidth),
-      LandLayout.thumb => (p.left, p.right + rail + panelWidth),
-      LandLayout.edges => (p.left + 24, p.right + 24),
-    };
+    return (p.left + (shell ? railWidth : 0), p.right + panelWidth);
   }
 
   /// Deux colonnes en paysage : [children] coupés à [at], ou un sur deux.
@@ -188,8 +160,6 @@ class _KScaffoldState extends State<KScaffold> {
       body: LandSide(
         right: true,
         width: Land.panelWidth,
-        icon: Icons.more_horiz,
-        label: 'Actions de l’écran',
         side: _panel(context),
         child: SafeArea(
           top: false,
@@ -308,186 +278,48 @@ class _FullscreenButton extends StatelessWidget {
         );
 }
 
-/// Un choix vient d'être fait dans le panneau : s'il est caché, il se range.
-class _SideDone extends Notification {
-  const _SideDone();
-}
-
-/// Pose [side] à gauche ou à droite de [child]. Avec [LandLayout.edges], le
-/// côté est caché : une languette (toucher ou glisser) le fait venir.
-class LandSide extends StatefulWidget {
+/// Pose [side] à gauche ou à droite de [child].
+class LandSide extends StatelessWidget {
   const LandSide({
     super.key,
     required this.right,
     required this.width,
-    required this.icon,
-    required this.label,
     required this.side,
     required this.child,
-    this.closeOn,
   });
   final bool right;
   final double width;
-  final IconData icon;
-  final String label;
   final Widget side, child;
-
-  /// Le côté caché se referme quand cette valeur change (onglet choisi).
-  final Object? closeOn;
-
-  @override
-  State<LandSide> createState() => _LandSideState();
-}
-
-class _LandSideState extends State<LandSide> {
-  /// Ouvert un instant à l'arrivée, pour montrer que le côté existe.
-  bool _open = true;
-  Timer? _peek;
-
-  /// Déjà compté dans [Land.openSides].
-  bool _counted = false;
-
-  void _count() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final on = mounted && _open && Land.layout == LandLayout.edges;
-      if (on == _counted) return;
-      _counted = on;
-      Land.openSides.value += on ? 1 : -1;
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _peek = Timer(const Duration(milliseconds: 1600), () => _set(false));
-    _count();
-  }
-
-  @override
-  void didUpdateWidget(LandSide old) {
-    super.didUpdateWidget(old);
-    if (old.closeOn != widget.closeOn) _open = false;
-    _count();
-  }
-
-  void _set(bool open) {
-    _peek?.cancel();
-    if (!mounted || open == _open) return;
-    setState(() => _open = open);
-    _count();
-  }
-
-  @override
-  void dispose() {
-    _peek?.cancel();
-    _count();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    final r = widget.right;
     final pad = MediaQuery.paddingOf(context);
-    final width = widget.width + (r ? pad.right : pad.left);
     final line = BorderSide(color: KColors.line);
-    final side = DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        border: Border(
-          left: r ? line : BorderSide.none,
-          right: r ? BorderSide.none : line,
-        ),
+    final page = Expanded(
+      key: const ValueKey('page'),
+      child: MediaQuery.removePadding(
+        context: context,
+        removeLeft: !right,
+        removeRight: right,
+        child: child,
       ),
-      child: widget.side,
     );
-    if (Land.layout != LandLayout.edges) {
-      final inner = Expanded(
-        key: const ValueKey('page'),
-        child: MediaQuery.removePadding(
-          context: context,
-          removeLeft: !r,
-          removeRight: r,
-          child: widget.child,
-        ),
-      );
-      final box = SizedBox(width: width, child: side);
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: r ? [inner, box] : [box, inner],
-      );
-    }
-    void drag(DragUpdateDetails d) {
-      if (d.delta.dx.abs() < 2) return;
-      _set((d.delta.dx < 0) == r);
-    }
-
-    const time = Duration(milliseconds: 280);
-    return Stack(
-      children: [
-        Positioned.fill(child: widget.child),
-        if (_open)
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _set(false),
-              child: ColoredBox(color: Colors.black.withValues(alpha: 0.12)),
-            ),
-          ),
-        AnimatedPositioned(
-          duration: time,
-          curve: Curves.easeOutCubic,
-          top: 0,
-          bottom: 0,
-          width: width,
-          left: r ? null : (_open ? 0 : -width),
-          right: r ? (_open ? 0 : -width) : null,
-          child: NotificationListener<_SideDone>(
-            onNotification: (_) {
-              _set(false);
-              return true;
-            },
-            child: GestureDetector(onHorizontalDragUpdate: drag, child: side),
+    final box = SizedBox(
+      width: width + (right ? pad.right : pad.left),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(
+            left: right ? line : BorderSide.none,
+            right: right ? BorderSide.none : line,
           ),
         ),
-        AnimatedPositioned(
-          duration: time,
-          curve: Curves.easeOutCubic,
-          top: 0,
-          bottom: 0,
-          width: 26,
-          left: r ? null : (_open ? width : pad.left),
-          right: r ? (_open ? width : pad.right) : null,
-          child: Center(
-            child: Semantics(
-              button: true,
-              label: widget.label,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _set(!_open),
-                onHorizontalDragUpdate: drag,
-                child: Container(
-                  height: 84,
-                  decoration: BoxDecoration(
-                    color: KColors.accent,
-                    borderRadius: BorderRadius.horizontal(
-                      left: Radius.circular(r ? 14 : 0),
-                      right: Radius.circular(r ? 0 : 14),
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    _open
-                        ? (r ? Icons.chevron_right : Icons.chevron_left)
-                        : widget.icon,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+        child: side,
+      ),
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: right ? [page, box] : [box, page],
     );
   }
 }
@@ -505,16 +337,11 @@ class SideTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void done(int i, ValueChanged<int> go) {
-      const _SideDone().dispatch(context);
-      go(i);
-    }
-
-    if (select != null) return _list(index ?? 0, (i) => done(i, select!));
+    if (select != null) return _list(index ?? 0, select!);
     final c = DefaultTabController.of(context);
     return AnimatedBuilder(
       animation: c,
-      builder: (context, _) => _list(c.index, (i) => done(i, c.animateTo)),
+      builder: (context, _) => _list(c.index, c.animateTo),
     );
   }
 
@@ -584,12 +411,7 @@ class SideButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: onTap == null
-            ? null
-            : () {
-                const _SideDone().dispatch(context);
-                onTap!();
-              },
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
