@@ -12,14 +12,6 @@ extension TransmissionKindInfo on TransmissionKind {
     TransmissionKind.sante => 'Santé',
     TransmissionKind.message => 'Message',
   };
-  String get emoji => switch (this) {
-    TransmissionKind.repas => '🍼',
-    TransmissionKind.sieste => '😴',
-    TransmissionKind.change => '🧷',
-    TransmissionKind.humeur => '🙂',
-    TransmissionKind.sante => '🌡️',
-    TransmissionKind.message => '💬',
-  };
 }
 
 /// `transmissions` : ce que la personne qui garde l'enfant transmet aux

@@ -59,7 +59,7 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
     [
       HelpEntry(
         'Comment noter un repas, un dodo ou un change ?',
-        'Sur l’accueil, touchez 🍼 Repas, 😴 Dodo, 🧷 Change ou 🌡️ Temp. '
+        'Sur l’accueil, touchez Repas, Dodo, Change ou Temp. '
             'C’est noté en un geste, avec l’heure, et l’autre parent le voit.',
       ),
       HelpEntry(
@@ -355,9 +355,9 @@ class _HelpScreenState extends State<HelpScreen> {
         children: [
           Material(
             color: KColors.hero,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(KColors.radius),
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(KColors.radius),
               onTap: () => startTour(context),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -399,7 +399,7 @@ class _HelpScreenState extends State<HelpScreen> {
               filled: true,
               fillColor: KColors.card,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(KColors.radius * 0.75),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -505,6 +505,7 @@ class _HelpScreenState extends State<HelpScreen> {
               ),
             ),
             Card(
+              margin: const EdgeInsets.only(bottom: 8),
               child: Column(
                 children: [
                   for (final e in entries)
@@ -550,14 +551,14 @@ class _PointerChoice extends StatelessWidget {
     child: Material(
       color: selected ? KColors.soft : KColors.card,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(KColors.radius * 0.75),
         side: BorderSide(
           color: selected ? KColors.accent : KColors.line,
           width: selected ? 2.5 : 1,
         ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(KColors.radius * 0.75),
         onTap: onTap,
         child: SizedBox(
           width: 84,

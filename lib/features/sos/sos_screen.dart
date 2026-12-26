@@ -42,7 +42,7 @@ class SosScreen extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: KColors.alertSoft,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(KColors.radius * 0.75),
             ),
             child: const Text(
               'En cas de doute, appelez le 15. Cette page oriente, elle ne remplace pas un avis médical.',
@@ -56,9 +56,9 @@ class SosScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Material(
                   color: main ? KColors.alert : KColors.card,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(KColors.radius * 0.75),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(KColors.radius * 0.75),
                     onTap: () => launchUrl(Uri.parse(uri)),
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 58),
@@ -67,7 +67,9 @@ class SosScreen extends StatelessWidget {
                           ? null
                           : BoxDecoration(
                               border: Border.all(color: KColors.line),
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(
+                                KColors.radius * 0.75,
+                              ),
                             ),
                       child: Row(
                         children: [

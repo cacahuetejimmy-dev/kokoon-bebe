@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../coach/coach.dart';
 import '../koko/koko_spot.dart';
 import '../../app/landscape.dart';
-import '../../app/person_pill.dart';
 import '../../app/reveal.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import 'home_styles.dart';
 import '../../core/models/child.dart';
 import '../../core/models/family.dart';
 import '../agenda/add_appointment_sheet.dart';
@@ -42,6 +42,7 @@ class HomeScreen extends StatelessWidget {
         ),
       ],
       body: SafeArea(
+        top: false, // le ciel monte sous la barre d'état
         child: StreamBuilder<List<Child>>(
           stream: s.children.watchItems(),
           builder: (context, snap) {
@@ -67,29 +68,14 @@ class HomeScreen extends StatelessWidget {
                   if (!Land.of(context)) ...[
                     CoachTarget(
                       id: 'home-question',
-                      child: SizedBox(
-                        height: 56,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: KColors.sand,
-                            side: BorderSide(color: KColors.sage, width: 2),
-                            textStyle: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          onPressed: s.selectedChildId.value == null
-                              ? null
-                              : () => showQuestionSheet(
-                                  context,
-                                  overview: o,
-                                  childId: s.selectedChildId.value!,
-                                ),
-                          icon: const Icon(Icons.add_circle_outline),
-                          label: const Text(
-                            'Noter une question pour le pédiatre',
-                          ),
-                        ),
+                      child: StyledQuestionButton(
+                        onTap: s.selectedChildId.value == null
+                            ? null
+                            : () => showQuestionSheet(
+                                context,
+                                overview: o,
+                                childId: s.selectedChildId.value!,
+                              ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -124,19 +110,23 @@ class HomeScreen extends StatelessWidget {
                 ];
                 final cards = revealAll([
                   _ChildHeader(kids: kids, pending: pending),
-                  const SizedBox(height: 14),
                   ...left,
                   ...right,
                 ]);
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
+                  padding: const EdgeInsets.only(bottom: 90),
                   children: [
-                    ...cards.take(2),
-                    ...Land.columns(
+                    // Le ciel de l'en-tête prend toute la largeur.
+                    cards.first,
+                    for (final w in Land.columns(
                       context,
-                      cards.skip(2).toList(),
+                      cards.skip(1).toList(),
                       at: left.length,
-                    ),
+                    ))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: w,
+                      ),
                   ],
                 );
               },
@@ -223,170 +213,15 @@ class _ChildHeader extends StatelessWidget {
             (_) => s.selectedChildId.value = current.id,
           );
         }
-        const palette = [
-          Color(0xFF5E7C46),
-          Color(0xFFC0703A),
-          Color(0xFF4E8FB8),
-          Color(0xFF8B6BB8),
-        ];
-        final hour = s.clock().hour;
-        final hello = hour < 5 || hour >= 18 ? 'Bonsoir' : 'Bonjour';
-        final land = Land.of(context);
-        final chips = SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final (i, k) in kids.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: _KidChip(
-                    child: k,
-                    color: palette[i % palette.length],
-                    selected: k.id == current.id,
-                    onTap: () => s.selectedChildId.value = k.id,
-                  ),
-                ),
-            ],
-          ),
-        );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'KOKOON BÉBÉ · ${capitalize(frDay(s.clock())).toUpperCase()}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.6,
-                          color: KColors.muted,
-                        ),
-                      ),
-                      Text(
-                        '$hello ${s.me.label} 👋',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const PersonPill(),
-                if (!land) const SizedBox(width: 4),
-                if (!land)
-                  IconButton.outlined(
-                    tooltip: 'Réglages',
-                    icon: const Icon(Icons.tune),
-                    onPressed: () => _openSettings(context),
-                  ),
-              ],
-            ),
-            // Couché, les enfants et l'âge tiennent sur une ligne.
-            if (!land) ...[const SizedBox(height: 10), chips],
-            SizedBox(height: land ? 6 : 10),
-            Row(
-              children: [
-                if (land) ...[Flexible(child: chips), const SizedBox(width: 8)],
-                Expanded(
-                  child: Text(
-                    '${current.firstName} · ${current.ageLabel(s.clock())}',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: KColors.muted,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: pending ? KColors.warm : KColors.soft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    pending ? 'En attente d’envoi' : '✓ Synchronisé',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+        return StyledHeader(
+          kids: kids,
+          current: current,
+          pending: pending,
+          onSelect: (id) => s.selectedChildId.value = id,
         );
       },
     );
   }
-}
-
-/// Onglet enfant de la maquette : pastille colorée avec l'initiale.
-class _KidChip extends StatelessWidget {
-  const _KidChip({
-    required this.child,
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-  final Child child;
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => AnimatedScale(
-    scale: selected ? 1.0 : 0.95,
-    duration: const Duration(milliseconds: 180),
-    child: Material(
-      color: selected ? color.withValues(alpha: 0.14) : KColors.card,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? color : KColors.line,
-          width: selected ? 2 : 1.5,
-        ),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: color,
-                child: Text(
-                  child.firstName.characters.first.toUpperCase(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                child.firstName,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 class _NextAppointmentCard extends StatelessWidget {
@@ -396,7 +231,6 @@ class _NextAppointmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = SessionScope.of(context);
     final a = o.nextPediatric ?? o.next;
     if (a == null) {
       return Card(
@@ -414,121 +248,19 @@ class _NextAppointmentCard extends StatelessWidget {
     }
     final n = o.openFor(a).length;
     final ready = o.readiness(a, vaccineMemoDone: a.prepDone.length >= 2);
-    return Material(
-      color: KColors.accent,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => AppointmentScreen(appointmentId: a.id),
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'PROCHAIN RDV · ${relativeDay(a.scheduledAt, s.clock()).toUpperCase()}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${capitalize(frDay(a.scheduledAt))} · ${frTime(a.scheduledAt)}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${o.whoOf(a)} · ${o.reasonOf(a)}',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    width: 60,
-                    height: 60,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox.expand(
-                          child: CircularProgressIndicator(
-                            value: ready / 100,
-                            strokeWidth: 5,
-                            color: Colors.white,
-                            backgroundColor: Colors.white24,
-                          ),
-                        ),
-                        Text(
-                          '$ready%',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  _Pill('$n question${n > 1 ? 's' : ''} en attente'),
-                  if (a.withVaccine)
-                    _Pill(
-                      'Vaccin : ${a.prepDone.length}/${vaccinePrep.length} prêt',
-                      warm: true,
-                    ),
-                ],
-              ),
-            ],
-          ),
+    return StyledNextAppointment(
+      a: a,
+      o: o,
+      ready: ready,
+      questions: n,
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => AppointmentScreen(appointmentId: a.id),
         ),
       ),
     );
   }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill(this.text, {this.warm = false});
-  final String text;
-  final bool warm;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-    decoration: BoxDecoration(
-      color: warm ? KColors.warm : KColors.cream,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-    ),
-  );
 }
 
 /// Rappels sur l'accueil : consultation en cours, compte-rendu à compléter.
@@ -559,16 +291,13 @@ class _ReportReminders extends StatelessWidget {
           cards.add(
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Material(
-                color: running ? KColors.alert : KColors.warm,
-                borderRadius: BorderRadius.circular(20),
+              child: Card(
+                color: running ? KColors.alert : null,
+                clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 6,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
                   ),
                   leading: Icon(
                     running ? Icons.mic : Icons.edit_note,
@@ -590,11 +319,18 @@ class _ReportReminders extends StatelessWidget {
                       color: running ? Colors.white70 : KColors.muted,
                     ),
                   ),
-                  trailing: Text(
-                    running ? 'Reprendre' : 'Compléter',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: running ? Colors.white : KColors.sageDark,
+                  trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 88),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        running ? 'Reprendre' : 'Compléter',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: running ? Colors.white : KColors.sageDark,
+                        ),
+                      ),
                     ),
                   ),
                   onTap: () => running

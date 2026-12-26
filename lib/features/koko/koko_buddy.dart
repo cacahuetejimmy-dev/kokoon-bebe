@@ -859,7 +859,9 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     final spot = _spot(_page);
     final base = Offset(
       spot.x > 0 ? w - r - _size - 14 : l + 14,
-      h - bottom - _size,
+      // Au-dessus du bouton « + Question », pas dessus (couché, le bouton
+      // est dans le panneau).
+      h - bottom - _size - (_page == 'questions' && !Land.of(context) ? 62 : 0),
     );
     final target = clampPos(base + (_drag[_page] ?? Offset.zero));
     // Saut de page en page : arc + petit écrasement à l'atterrissage.
@@ -974,8 +976,8 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
         : _TailPainter(
             x: tail.$1,
             up: tail.$2,
-            color: KColors.warm,
-            border: KColors.accent.withValues(alpha: 0.35),
+            color: KColors.card,
+            border: KColors.line,
           ),
     child: _bubbleBox(context, p, t, tips, o, childId, width),
   );
@@ -992,12 +994,9 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
     width: width - 40,
     padding: const EdgeInsets.fromLTRB(14, 12, 6, 4),
     decoration: BoxDecoration(
-      color: KColors.warm,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(
-        color: KColors.accent.withValues(alpha: 0.35),
-        width: 1.5,
-      ),
+      color: KColors.card,
+      borderRadius: BorderRadius.circular(KColors.radius),
+      border: Border.all(color: KColors.line, width: 1.5),
       boxShadow: [
         BoxShadow(
           color: Colors.black.withValues(alpha: 0.18),
@@ -1017,7 +1016,7 @@ class _KokoBuddyState extends State<KokoBuddy> with TickerProviderStateMixin {
                 text: p.kokoName,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  color: KColors.accent,
+                  color: KColors.sageDark,
                 ),
               ),
               TextSpan(

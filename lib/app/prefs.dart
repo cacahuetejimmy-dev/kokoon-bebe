@@ -60,8 +60,8 @@ class AppPrefs extends ChangeNotifier {
       ? null
       : accentChoices[accent.clamp(0, accentChoices.length - 1)].$2;
 
-  /// Ambiance : pro, douce, lin, sombre, ou auto (suit le téléphone).
-  String get palette => _p.getString(_k('palette')) ?? 'pro';
+  /// Ambiance : cocon (par défaut), pro, douce, lin, sombre, ou auto (suit le téléphone).
+  String get palette => _p.getString(_k('palette')) ?? 'cocon';
   set palette(String v) {
     _p.setString(_k('palette'), v);
     notifyListeners();
@@ -93,7 +93,7 @@ class AppPrefs extends ChangeNotifier {
 
   /// Apparence complète ; [systemDark] sert à l'ambiance « auto ».
   KLook look({bool systemDark = false}) => KLook(
-    palette: palette == 'auto' ? (systemDark ? 'sombre' : 'pro') : palette,
+    palette: palette == 'auto' ? (systemDark ? 'sombre' : 'cocon') : palette,
     accent: accentOverride,
     font: font < 0
         ? null

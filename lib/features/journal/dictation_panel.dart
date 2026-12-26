@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/haptics.dart';
 import '../../app/koko_snack.dart';
 import '../../app/session.dart';
+import '../../app/style.dart';
 import '../../app/theme.dart';
 import '../../core/ai/demo_ai.dart';
 import '../../core/ai/dictation.dart';
@@ -376,7 +377,7 @@ class _DictationPanelState extends State<DictationPanel> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: KColors.alertSoft,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(KColors.radius * 0.75),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,7 +455,7 @@ class _DictationPanelState extends State<DictationPanel> {
   Widget _row(int i, DictatedItem x) {
     final now = SessionScope.of(context).clock();
     final on = !_off.contains(i) && x.canSave;
-    final (emoji, label) = describeDictated(x);
+    final (glyph, label) = describeDictated(x);
     final step =
         x.kind == DictatedKind.bottle || x.kind == DictatedKind.temperature;
     final showTime =
@@ -465,7 +466,7 @@ class _DictationPanelState extends State<DictationPanel> {
       padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       decoration: BoxDecoration(
         color: x.toCheck ? KColors.warm : KColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(KColors.radius * 0.75),
         border: Border.all(color: KColors.line),
       ),
       child: Column(
@@ -483,7 +484,7 @@ class _DictationPanelState extends State<DictationPanel> {
                 )
               else
                 const SizedBox(width: 12, height: 48),
-              Text(emoji, style: const TextStyle(fontSize: 20)),
+              KBadge(glyph, size: 34),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -553,14 +554,14 @@ class _DictationPanelState extends State<DictationPanel> {
   }
 }
 
-/// Emoji et texte d'une ligne dictée.
-(String, String) describeDictated(DictatedItem x) => switch (x.kind) {
+/// Pictogramme et texte d'une ligne dictée.
+(KGlyph, String) describeDictated(DictatedItem x) => switch (x.kind) {
   DictatedKind.bottle => (
-    '🍼',
+    KGlyph.bottle,
     x.ml == null ? 'Biberon, quantité ?' : 'Biberon ${x.ml} ml',
   ),
   DictatedKind.breast => (
-    '🍼',
+    KGlyph.bottle,
     [
       'Tétée',
       if (x.leftMin > 0) 'G ${x.leftMin} min',
@@ -569,13 +570,13 @@ class _DictationPanelState extends State<DictationPanel> {
     ].join(' · '),
   ),
   DictatedKind.meal => (
-    '🥣',
+    KGlyph.bowl,
     '${x.text ?? 'Repas'}${x.amount == null ? '' : ' (${x.amount})'}',
   ),
-  DictatedKind.sleep => ('😴', x.end == null ? 'Dodo en cours' : 'Dodo'),
-  DictatedKind.wake => ('🌞', 'Réveil'),
+  DictatedKind.sleep => (KGlyph.moon, x.end == null ? 'Dodo en cours' : 'Dodo'),
+  DictatedKind.wake => (KGlyph.sun, 'Réveil'),
   DictatedKind.diaper => (
-    '🧷',
+    KGlyph.diaper,
     [
       if (x.pee) 'Pipi',
       if (x.stool)
@@ -584,12 +585,12 @@ class _DictationPanelState extends State<DictationPanel> {
     ].join(' + '),
   ),
   DictatedKind.temperature => (
-    '🌡️',
+    KGlyph.thermo,
     '${x.celsius!.toStringAsFixed(1).replaceAll('.', ',')} °C',
   ),
-  DictatedKind.note => ('📝', x.text ?? ''),
-  DictatedKind.question => ('❓', 'Pour le pédiatre : ${x.text}'),
-  DictatedKind.medication => ('💊', x.text ?? 'Médicament'),
+  DictatedKind.note => (KGlyph.note, x.text ?? ''),
+  DictatedKind.question => (KGlyph.chat, 'Pour le pédiatre : ${x.text}'),
+  DictatedKind.medication => (KGlyph.pill, x.text ?? 'Médicament'),
 };
 
 /// Pour quel enfant noter (affiché seulement s'il y en a plusieurs).

@@ -48,10 +48,22 @@ abstract final class Land {
         children: l,
       ),
     );
+    // Pendant une rotation, une page cachée sous une autre se dessine encore
+    // avec l'ancienne largeur : les colonnes ne descendent pas sous 500.
     return [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [column(a), const SizedBox(width: 12), column(b)],
+      LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          clipBehavior: Clip.none,
+          child: SizedBox(
+            width: box.maxWidth < 500 ? 500 : box.maxWidth,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [column(a), const SizedBox(width: 12), column(b)],
+            ),
+          ),
+        ),
       ),
     ];
   }
@@ -210,6 +222,7 @@ class _KScaffoldState extends State<KScaffold> {
                             padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                             child: DefaultTextStyle.merge(
                               style: TextStyle(
+                                fontFamily: KColors.display,
                                 fontSize: 17,
                                 height: 1.2,
                                 fontWeight: FontWeight.w800,
@@ -301,7 +314,18 @@ class LandSide extends StatelessWidget {
         context: context,
         removeLeft: !right,
         removeRight: right,
-        child: child,
+        // Même raison que dans Land.columns : jamais plus étroit que 300.
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth < 300 ? 300.0 : box.maxWidth;
+            return OverflowBox(
+              alignment: Alignment.topLeft,
+              minWidth: w,
+              maxWidth: w,
+              child: child,
+            );
+          },
+        ),
       ),
     );
     final box = SizedBox(
@@ -358,9 +382,9 @@ class SideTabs extends StatelessWidget {
               button: true,
               child: Material(
                 color: i == current ? KColors.accent : KColors.soft,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(KColors.radius * 0.6),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(KColors.radius * 0.6),
                   onTap: () => go(i),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -408,9 +432,9 @@ class SideButton extends StatelessWidget {
     final fg = color == null ? KColors.ink : Colors.white;
     return Material(
       color: color ?? KColors.soft,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(KColors.radius * 0.6),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(KColors.radius * 0.6),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -419,9 +443,13 @@ class SideButton extends StatelessWidget {
               Icon(icon, color: fg, size: 22),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(fontWeight: FontWeight.w800, color: fg),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    style: TextStyle(fontWeight: FontWeight.w800, color: fg),
+                  ),
                 ),
               ),
             ],

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../coach/coach.dart';
 import '../../app/landscape.dart';
 import '../../app/session.dart';
+import '../../app/style.dart';
 import '../../app/theme.dart';
 import 'add_appointment_sheet.dart';
 import 'appointment_screen.dart';
@@ -77,7 +78,7 @@ class _AppointmentsTab extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Card(
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(KColors.radius),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(
@@ -92,7 +93,7 @@ class _AppointmentsTab extends StatelessWidget {
                           width: 54,
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           decoration: BoxDecoration(
-                            color: i == 0 ? KColors.sageDark : KColors.sand,
+                            color: i == 0 ? KColors.accent : KColors.sand,
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Column(
@@ -111,9 +112,8 @@ class _AppointmentsTab extends StatelessWidget {
                               ),
                               Text(
                                 '${a.scheduledAt.day}',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
+                                style: kTitle(
+                                  26,
                                   color: i == 0 ? Colors.white : KColors.ink,
                                 ),
                               ),

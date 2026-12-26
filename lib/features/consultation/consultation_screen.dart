@@ -167,7 +167,7 @@ class _ConsentStep extends StatelessWidget {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(KColors.radius),
                 ),
                 child: const Text(
                   '« Est-ce que je peux enregistrer la consultation, pour ne rien oublier de vos conseils ? »',
@@ -196,7 +196,10 @@ class _ConsentStep extends StatelessWidget {
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
                         backgroundColor: KColors.alert,
-                        textStyle: const TextStyle(
+                        textStyle: TextStyle(
+                          fontFamily: DefaultTextStyle.of(context)
+                              .style
+                              .fontFamily,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
@@ -215,7 +218,10 @@ class _ConsentStep extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
                       side: const BorderSide(color: Colors.white54),
-                      textStyle: const TextStyle(
+                      textStyle: TextStyle(
+                        fontFamily: DefaultTextStyle.of(context)
+                            .style
+                            .fontFamily,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
@@ -527,7 +533,11 @@ class _QuestionsStepState extends State<_QuestionsStep> {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: KColors.hero,
-                  textStyle: const TextStyle(
+                  textStyle: TextStyle(
+                    fontFamily: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.fontFamily,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
@@ -561,9 +571,9 @@ class _AskCard extends StatelessWidget {
     final done = q.status == QuestionStatus.asked;
     return Material(
       color: done ? KColors.soft : KColors.card,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(KColors.radius),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(KColors.radius),
         onTap: () => showAnswerSheet(context, q, appointment),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -721,6 +731,7 @@ Future<void> startConsultationFromShortcut(BuildContext context) async {
             if (upcoming.isEmpty) const Text('Aucun RDV à venir.'),
             for (final a in upcoming.take(3))
               Card(
+                margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   title: Text(
                     '${capitalize(frDay(a.scheduledAt))} · ${frTime(a.scheduledAt)}',
@@ -812,7 +823,7 @@ class _UnplannedCardState extends State<_UnplannedCard> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: KColors.alertSoft,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(KColors.radius),
         border: Border.all(color: KColors.alert.withValues(alpha: 0.4)),
       ),
       child: Column(

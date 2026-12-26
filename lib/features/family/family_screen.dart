@@ -81,6 +81,7 @@ class _MemberTile extends StatelessWidget {
   final String me;
   @override
   Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 8),
     child: ListTile(
       leading: CircleAvatar(
         backgroundColor: Color(member.colorValue),
@@ -247,7 +248,7 @@ class _InviteCodeSheet extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 18),
             decoration: BoxDecoration(
               color: KColors.card,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(KColors.radius),
               border: Border.all(color: KColors.sage, width: 2),
             ),
             child: Text(

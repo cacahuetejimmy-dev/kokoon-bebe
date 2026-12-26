@@ -147,17 +147,14 @@ class _KokoPainter extends CustomPainter {
         ..strokeWidth = 2.5,
     );
 
-    // Bord du cocon.
-    final band = Path()
-      ..moveTo(11, 22)
-      ..cubicTo(15, 19, 33, 19, 37, 22);
-    canvas.drawPath(
-      band,
-      Paint()
-        ..color = accent2
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round,
+    // Visage clair dans le cocon coloré : plus vivant qu'une teinte unique.
+    canvas.drawOval(
+      body.deflate(1.2),
+      Paint()..color = Color.lerp(accent, Colors.white, 0.45)!,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(24, 30), width: 28, height: 25),
+      Paint()..color = const Color(0xFFFFEBDA),
     );
 
     // Yeux.

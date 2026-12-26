@@ -314,9 +314,9 @@ class _ReportHitCard extends StatelessWidget {
     padding: const EdgeInsets.only(left: 36, bottom: 10),
     child: Material(
       color: KColors.warm,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(KColors.radius * 0.75),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(KColors.radius * 0.75),
         onTap: () => openReport(context, hit.appointment.id),
         child: Padding(
           padding: const EdgeInsets.all(12),
