@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../coach/coach.dart';
 import '../koko/koko_spot.dart';
+import '../../app/landscape.dart';
 import '../../app/reveal.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import 'home_styles.dart';
 import '../../core/models/child.dart';
 import '../../core/models/family.dart';
+import '../agenda/add_appointment_sheet.dart';
 import '../agenda/agenda_logic.dart';
 import '../agenda/appointment_screen.dart';
 import '../agenda/pediatric_builder.dart';
@@ -16,6 +18,7 @@ import '../consultation/report_screen.dart';
 import '../agenda/care_tab.dart';
 import '../journal/journal_card.dart';
 import '../koko/koko_card.dart';
+import '../settings/settings_screen.dart';
 import '../transmissions/transmissions_feed.dart';
 import '../family_data/family_data.dart';
 import '../../core/models/treatment.dart';
@@ -31,7 +34,13 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
-    return Scaffold(
+    return KScaffold(
+      side: [
+        ValueListenableBuilder<String?>(
+          valueListenable: s.selectedChildId,
+          builder: (context, id, _) => _QuickSide(childId: id),
+        ),
+      ],
       body: SafeArea(
         top: false, // le ciel monte sous la barre d'état
         child: StreamBuilder<List<Child>>(
@@ -40,81 +49,147 @@ class HomeScreen extends StatelessWidget {
             final kids = snap.data ?? const <Child>[];
             return PediatricBuilder(
               builder: (context, o, pending) {
-                List<Widget> pad(List<Widget> l) => [
-                  // Le ciel de l'en-tête prend toute la largeur.
-                  l.first,
-                  for (final w in l.skip(1))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: w,
+                final left = <Widget>[
+                  if (kids
+                          .where((k) => k.id == s.selectedChildId.value)
+                          .firstOrNull
+                      case final child?)
+                    KokoCard(child: child, overview: o),
+                  _ReportReminders(o: o),
+                  KokoSpot(
+                    topic: 'prochain-rdv',
+                    child: _NextAppointmentCard(
+                      o: o,
+                      onOpenAgenda: onOpenAgenda,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Couché, ce bouton est dans le panneau.
+                  if (!Land.of(context)) ...[
+                    CoachTarget(
+                      id: 'home-question',
+                      child: StyledQuestionButton(
+                        onTap: s.selectedChildId.value == null
+                            ? null
+                            : () => showQuestionSheet(
+                                context,
+                                overview: o,
+                                childId: s.selectedChildId.value!,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ];
+                final right = <Widget>[
+                  if (s.selectedChildId.value case final id?)
+                    KokoSpot(
+                      topic: 'journal',
+                      child: JournalCard(childId: id),
+                    ),
+                  const KokoSpot(topic: 'garde', child: _CareTodayCard()),
+                  TransmissionsFeed(childId: s.selectedChildId.value),
+                  const KokoSpot(
+                    topic: 'traitements',
+                    child: _TreatmentsCard(),
+                  ),
+                  if (o.upcoming.length > 1)
+                    Card(
+                      child: ListTile(
+                        onTap: onOpenAgenda,
+                        title: Text(
+                          '${o.upcoming.length} RDV à venir',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text(
+                          'Dernier prévu : ${frDayShort(o.upcoming.last.scheduledAt)} ${o.upcoming.last.scheduledAt.year}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                      ),
                     ),
                 ];
+                final cards = revealAll([
+                  _ChildHeader(kids: kids, pending: pending),
+                  ...left,
+                  ...right,
+                ]);
                 return ListView(
                   padding: const EdgeInsets.only(bottom: 90),
-                  children: revealAll(
-                    pad([
-                      _ChildHeader(kids: kids, pending: pending),
-                      if (kids
-                              .where((k) => k.id == s.selectedChildId.value)
-                              .firstOrNull
-                          case final child?)
-                        KokoCard(child: child, overview: o),
-                      _ReportReminders(o: o),
-                      KokoSpot(
-                        topic: 'prochain-rdv',
-                        child: _NextAppointmentCard(
-                          o: o,
-                          onOpenAgenda: onOpenAgenda,
-                        ),
+                  children: [
+                    // Le ciel de l'en-tête prend toute la largeur.
+                    cards.first,
+                    for (final w in Land.columns(
+                      context,
+                      cards.skip(1).toList(),
+                      at: left.length,
+                    ))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: w,
                       ),
-                      const SizedBox(height: 12),
-                      CoachTarget(
-                        id: 'home-question',
-                        child: StyledQuestionButton(
-                          onTap: s.selectedChildId.value == null
-                              ? null
-                              : () => showQuestionSheet(
-                                  context,
-                                  overview: o,
-                                  childId: s.selectedChildId.value!,
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (s.selectedChildId.value case final id?)
-                        KokoSpot(
-                          topic: 'journal',
-                          child: JournalCard(childId: id),
-                        ),
-                      const KokoSpot(topic: 'garde', child: _CareTodayCard()),
-                      TransmissionsFeed(childId: s.selectedChildId.value),
-                      const KokoSpot(
-                        topic: 'traitements',
-                        child: _TreatmentsCard(),
-                      ),
-                      if (o.upcoming.length > 1)
-                        Card(
-                          child: ListTile(
-                            onTap: onOpenAgenda,
-                            title: Text(
-                              '${o.upcoming.length} RDV à venir',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            subtitle: Text(
-                              'Dernier prévu : ${frDayShort(o.upcoming.last.scheduledAt)} ${o.upcoming.last.scheduledAt.year}',
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                          ),
-                        ),
-                    ]),
-                  ),
+                  ],
                 );
               },
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+void _openSettings(BuildContext context) =>
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+
+/// Paysage : les gestes de l'accueil, toujours visibles sur le côté.
+class _QuickSide extends StatelessWidget {
+  const _QuickSide({required this.childId});
+  final String? childId;
+
+  @override
+  Widget build(BuildContext context) {
+    return PediatricBuilder(
+      builder: (context, o, _) => Column(
+        spacing: 8,
+        children: [
+          CoachTarget(
+            id: 'home-question',
+            child: SideButton(
+              'Question',
+              icon: Icons.add_comment_outlined,
+              color: KColors.accent,
+              onTap: childId == null
+                  ? null
+                  : () => showQuestionSheet(
+                      context,
+                      overview: o,
+                      childId: childId!,
+                    ),
+            ),
+          ),
+          SideButton(
+            'RDV',
+            icon: Icons.event_outlined,
+            onTap: childId == null
+                ? null
+                : () => showAppointmentSheet(
+                    context,
+                    overview: o,
+                    childId: childId!,
+                  ),
+          ),
+          SideButton(
+            'Traitements',
+            icon: Icons.medication_outlined,
+            onTap: () => openTreatments(context),
+          ),
+          SideButton(
+            'Réglages',
+            icon: Icons.tune,
+            onTap: () => _openSettings(context),
+          ),
+        ],
       ),
     );
   }
@@ -216,16 +291,13 @@ class _ReportReminders extends StatelessWidget {
           cards.add(
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Material(
-                color: running ? KColors.alert : KColors.card,
-                borderRadius: BorderRadius.circular(KColors.radius),
+              child: Card(
+                color: running ? KColors.alert : null,
+                clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 6,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(KColors.radius),
                   ),
                   leading: Icon(
                     running ? Icons.mic : Icons.edit_note,
@@ -247,11 +319,18 @@ class _ReportReminders extends StatelessWidget {
                       color: running ? Colors.white70 : KColors.muted,
                     ),
                   ),
-                  trailing: Text(
-                    running ? 'Reprendre' : 'Compléter',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: running ? Colors.white : KColors.sageDark,
+                  trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 88),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        running ? 'Reprendre' : 'Compléter',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: running ? Colors.white : KColors.sageDark,
+                        ),
+                      ),
                     ),
                   ),
                   onTap: () => running

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/person_pill.dart';
 import '../../app/session.dart';
 import '../../app/style.dart';
@@ -63,6 +64,7 @@ class StyledHeader extends StatelessWidget {
     final s = SessionScope.of(context);
     final now = s.clock();
     final top = MediaQuery.of(context).padding.top;
+    if (Land.of(context)) return _landscape(context, now, top);
     // Hauteur libre : l'en-tête suit la taille du texte choisie.
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: 262 + top),
@@ -124,24 +126,7 @@ class StyledHeader extends StatelessWidget {
                       ],
                     ),
                   ),
-                  // Les autres enfants ; à partir de trois, ils défilent.
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 124),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      clipBehavior: Clip.none,
-                      child: Row(
-                        children: [
-                          for (final k in kids)
-                            if (k.id != current.id)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 8),
-                                child: _medal(k, false),
-                              ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  _others(),
                 ],
               ),
             ],
@@ -151,15 +136,75 @@ class StyledHeader extends StatelessWidget {
     );
   }
 
-  Widget _medal(Child k, bool on) => Semantics(
+  /// Les autres enfants ; à partir de trois, ils défilent.
+  Widget _others() => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 124),
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        children: [
+          for (final k in kids)
+            if (k.id != current.id)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: _medal(k, false),
+              ),
+        ],
+      ),
+    ),
+  );
+
+  /// Téléphone couché : tout sur une ligne, l'écran est bas.
+  Widget _landscape(BuildContext context, DateTime now, double top) =>
+      CustomPaint(
+        painter: _SkyPainter(now.hour + now.minute / 60, KColors.accent),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, top + 10, 12, 24),
+          child: Row(
+            children: [
+              _medal(current, true, size: 52),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${_hello(now)} ${SessionScope.of(context).me.label}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: kTitle(20),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${current.firstName} · ${current.ageLabel(now)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: KColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _others(),
+              const SizedBox(width: 8),
+              const PersonPill(),
+            ],
+          ),
+        ),
+      );
+
+  Widget _medal(Child k, bool on, {double size = 76}) => Semantics(
     button: true,
     selected: on,
     label: k.firstName,
     child: GestureDetector(
       onTap: () => onSelect(k.id),
       child: Container(
-        width: on ? 76 : 52,
-        height: on ? 76 : 52,
+        width: on ? size : 52,
+        height: on ? size : 52,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -176,7 +221,7 @@ class StyledHeader extends StatelessWidget {
         child: Text(
           k.firstName.characters.first.toUpperCase(),
           style: kTitle(
-            on ? 32 : 20,
+            on ? size * 0.42 : 20,
             color: on ? Colors.white : KColors.sageDark,
           ),
         ),
@@ -324,12 +369,14 @@ class StyledNextAppointment extends StatelessWidget {
         children: [
           Icon(i, size: 16, color: Colors.white),
           const SizedBox(width: 6),
-          Text(
-            t,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              t,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -375,12 +422,18 @@ class StyledNextAppointment extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          Text(
-                            capitalize(_date.first),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF12302F),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                capitalize(_date.first),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF12302F),
+                                ),
+                              ),
                             ),
                           ),
                           Text(
@@ -415,6 +468,7 @@ class StyledNextAppointment extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
                     SizedBox.square(
                       dimension: 58,
                       child: Stack(

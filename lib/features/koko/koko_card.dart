@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
+import '../../app/landscape.dart';
 import '../../app/theme.dart';
 import '../../core/models/treatment.dart';
 import '../../core/models/child.dart';
@@ -147,7 +148,8 @@ class _KokoCardState extends State<KokoCard>
                             ),
                             // Trois lignes au plus : la carte reste compacte, le
                             // conseil entier s'ouvre d'un toucher.
-                            if (tip.text.length > 105)
+                            if (tip.text.length >
+                                (Land.of(context) ? 60 : 105) / p.textScale)
                               InkWell(
                                 onTap: () => showModalBottomSheet<void>(
                                   context: context,
@@ -203,12 +205,13 @@ class _KokoCardState extends State<KokoCard>
                       ),
                     ),
                   ],
-
                   const Spacer(),
                   const SizedBox(height: 10),
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
                     children: [
-                      if (tip.cta != null) ...[
+                      if (tip.cta != null)
                         FilledButton(
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(48, 46),
@@ -222,13 +225,13 @@ class _KokoCardState extends State<KokoCard>
                           onPressed: () => _act(context, tip),
                           child: Text(tip.cta!),
                         ),
-                        const SizedBox(width: 4),
-                      ],
                       if (s.ai != null)
                         TextButton(
                           onPressed: () => openKokoChat(
                             context,
                             familyContext: _context(data),
+                            child: child,
+                            overview: overview,
                             ageDays: data.now
                                 .difference(child.birthDate)
                                 .inDays,
@@ -236,13 +239,11 @@ class _KokoCardState extends State<KokoCard>
                           child: const Text('Demander'),
                         ),
                       if (tip.id != 'calm')
-                        Flexible(
-                          child: TextButton(
-                            onPressed: () => p.dismiss(tip.id),
-                            child: Text(
-                              tip.celebration ? 'Merci' : 'Plus tard',
-                              maxLines: 1,
-                            ),
+                        TextButton(
+                          onPressed: () => p.dismiss(tip.id),
+                          child: Text(
+                            tip.celebration ? 'Merci' : 'Plus tard',
+                            maxLines: 1,
                           ),
                         ),
                     ],

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/childcare.dart';
@@ -75,7 +76,7 @@ class CareTab extends StatelessWidget {
           final tomorrowCare = childId == null
               ? null
               : data.careDay(childId, tomorrow);
-          return Scaffold(
+          return KScaffold(
             appBar: AppBar(
               title: const Text('Agenda'),
               actions: [
@@ -94,6 +95,7 @@ class CareTab extends StatelessWidget {
                 ),
               ),
             ),
+            side: [tabs],
             body: childId == null || kid == null
                 ? const Center(
                     child: Text('Choisissez un enfant sur l’accueil.'),
@@ -128,6 +130,7 @@ class CareTab extends StatelessWidget {
                       SectionLabel('Semaine type de ${kid.firstName}'),
                       for (var d = 1; d <= 7; d++)
                         Card(
+                          margin: const EdgeInsets.only(bottom: 8),
                           child: ListTile(
                             title: Text(
                               '${_weekdays[d - 1]} · ${days[d]!.keeper == Giver.parents ? 'à la maison' : days[d]!.keeper.label}',
@@ -251,6 +254,7 @@ class _DayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final leave = leaveAt(day, reminder);
     return Card(
+      margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(

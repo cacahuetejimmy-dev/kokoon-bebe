@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../koko/koko_spot.dart';
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/style.dart';
 import '../../app/theme.dart';
@@ -48,14 +49,14 @@ class AppointmentScreen extends StatelessWidget {
       builder: (context, o, _) {
         final a = o.byId(appointmentId);
         if (a == null) {
-          return Scaffold(
+          return KScaffold(
             appBar: AppBar(),
             body: const Center(child: Text('Ce RDV n’existe plus.')),
           );
         }
         final qs = o.openFor(a);
         final pro = o.practitionerOf(a);
-        return Scaffold(
+        return KScaffold(
           appBar: AppBar(
             title: const Text('Fiche du RDV'),
             actions: [

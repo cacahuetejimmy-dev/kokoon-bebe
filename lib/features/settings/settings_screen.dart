@@ -5,6 +5,7 @@ import '../help/help_screen.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app/landscape.dart';
 import '../../app/app.dart';
 import '../../app/haptics.dart';
 import '../../app/person_pill.dart';
@@ -33,7 +34,7 @@ class SettingsScreen extends StatelessWidget {
       listenable: p,
       builder: (context, _) => DefaultTabController(
         length: 3,
-        child: Scaffold(
+        child: KScaffold(
           appBar: AppBar(
             title: const Text('Réglages'),
             bottom: const TabBar(
@@ -44,6 +45,9 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
+          side: const [
+            SideTabs(['Apparence', 'Menu', 'Rappels et assistant']),
+          ],
           body: TabBarView(
             children: [
               ListView(

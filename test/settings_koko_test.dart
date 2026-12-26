@@ -102,7 +102,10 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pumpAndSettle();
-    expect(find.textContaining('Papa 👋'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^Bon(jour|soir) Papa$')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Quitter'));
     await tester.pumpAndSettle();

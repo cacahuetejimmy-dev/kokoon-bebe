@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../coach/coach.dart';
 import '../koko/koko_spot.dart';
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/growth/growth.dart';
@@ -36,7 +37,7 @@ class DossierScreen extends StatelessWidget {
                 kids.where((k) => k.id == id).firstOrNull ?? kids.firstOrNull;
             return DefaultTabController(
               length: 6,
-              child: Scaffold(
+              child: KScaffold(
                 appBar: AppBar(
                   title: Text(
                     child == null ? 'Dossier' : 'Dossier de ${child.firstName}',
@@ -94,6 +95,41 @@ class DossierScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                side: [
+                  SideTabs(
+                    const [
+                      'Fiche',
+                      'Consultations',
+                      'Croissance',
+                      'Vaccins',
+                      'Documents',
+                      'Preuves',
+                    ],
+                    wrap: (i, tab) => switch (i) {
+                      3 => CoachTarget(id: 'dtab-vaccins', child: tab),
+                      4 => CoachTarget(id: 'dtab-documents', child: tab),
+                      5 => CoachTarget(id: 'dtab-preuves', child: tab),
+                      _ => tab,
+                    },
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      if (kids.length > 1)
+                        for (final k in kids)
+                          ChoiceChip(
+                            label: Text(k.firstName),
+                            selected: k.id == child?.id,
+                            onSelected: (_) => s.selectedChildId.value = k.id,
+                          ),
+                      ActionChip(
+                        avatar: const Icon(Icons.add, size: 18),
+                        label: const Text('Enfant'),
+                        onPressed: () => showChildSheet(context),
+                      ),
+                    ],
+                  ),
+                ],
                 body: child == null
                     ? const SizedBox.shrink()
                     : TabBarView(

@@ -11,6 +11,7 @@ import '../../app/theme.dart';
 import '../../core/models/journal.dart';
 import '../consultation/measure_sheet.dart';
 import '../../app/koko_snack.dart';
+import 'dictation_panel.dart';
 
 /// Journal du jour sur l'accueil : 4 gros boutons et un résumé replié.
 class JournalCard extends StatelessWidget {
@@ -145,6 +146,7 @@ class JournalCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (s.ai != null) _DictateButton(childId: childId),
                 ExpansionTile(
                   shape: const Border(),
                   title: const Text(
@@ -349,6 +351,29 @@ class JournalCard extends StatelessWidget {
 
 extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+/// « Dicter à Koko », sous les 4 boutons du journal.
+class _DictateButton extends StatelessWidget {
+  const _DictateButton({required this.childId});
+  final String childId;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(13, 10, 13, 0),
+    child: CoachTarget(
+      id: 'j-dictee',
+      child: SizedBox(
+        width: double.infinity,
+        height: 48,
+        child: FilledButton.icon(
+          onPressed: () => openDictation(context, childId),
+          icon: const Icon(Icons.mic),
+          label: const Text('Dicter à Koko'),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Big extends StatelessWidget {

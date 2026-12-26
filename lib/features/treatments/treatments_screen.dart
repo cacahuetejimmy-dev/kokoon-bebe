@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../core/models/treatment.dart';
@@ -33,11 +34,18 @@ class _TreatmentsScreenState extends State<TreatmentsScreen> {
         builder: (context, data) {
           final name = data.child(childId)?.firstName ?? '';
           final today = DateTime(data.now.year, data.now.month, data.now.day);
-          return Scaffold(
+          return KScaffold(
             appBar: AppBar(
               title: Text('Traitements · $name'),
               actions: const [KokoHelpButton(HelpTopic.traitements)],
             ),
+            side: [
+              SideTabs(
+                const ['Aujourd’hui', 'Qui donne', 'Tous'],
+                index: _tab,
+                select: (i) => setState(() => _tab = i),
+              ),
+            ],
             floatingActionButton: childId == null
                 ? null
                 : FloatingActionButton.extended(
@@ -49,19 +57,20 @@ class _TreatmentsScreenState extends State<TreatmentsScreen> {
                   ),
             body: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: 0, label: Text('Aujourd’hui')),
-                      ButtonSegment(value: 1, label: Text('Qui donne')),
-                      ButtonSegment(value: 2, label: Text('Tous')),
-                    ],
-                    selected: {_tab},
-                    onSelectionChanged: (v) => setState(() => _tab = v.first),
+                if (!Land.of(context))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: SegmentedButton<int>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 0, label: Text('Aujourd’hui')),
+                        ButtonSegment(value: 1, label: Text('Qui donne')),
+                        ButtonSegment(value: 2, label: Text('Tous')),
+                      ],
+                      selected: {_tab},
+                      onSelectionChanged: (v) => setState(() => _tab = v.first),
+                    ),
                   ),
-                ),
                 Expanded(
                   child: switch (_tab) {
                     0 => _Today(data: data, childId: childId, day: today),
@@ -145,6 +154,7 @@ class _WhoGives extends StatelessWidget {
       for (final e in byGiver.entries) {
         sections.add(
           Card(
+            margin: const EdgeInsets.only(bottom: 8),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -231,6 +241,7 @@ class _All extends StatelessWidget {
       children: [
         for (final t in list)
           Card(
+            margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               onTap: () =>
                   showTreatmentSheet(context, childId: t.childId, existing: t),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/haptics.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
@@ -29,6 +30,12 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
             'rouge Consulter. Le reste vient au fil de l’eau.',
       ),
       HelpEntry(
+        'Et si je tourne le téléphone ?',
+        'L’appli passe en plein écran : le menu se range à gauche, les '
+            'onglets et boutons de l’écran à droite. L’icône en haut à '
+            'droite quitte ou remet le plein écran.',
+      ),
+      HelpEntry(
         'Comment refaire la visite guidée ?',
         'Ici en haut, « Visite guidée pas à pas », ou dans Réglages > '
             'Apparence > Découvrir. Koko vous montre chaque onglet en 8 étapes.',
@@ -52,8 +59,16 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
     [
       HelpEntry(
         'Comment noter un repas, un dodo ou un change ?',
-        'Sur l’accueil, touchez 🍼 Repas, 😴 Dodo, 🧷 Change ou 🌡️ Temp. '
+        'Sur l’accueil, touchez Repas, Dodo, Change ou Temp. '
             'C’est noté en un geste, avec l’heure, et l’autre parent le voit.',
+      ),
+      HelpEntry(
+        'Comment dicter le journal à Koko ?',
+        'Sur l’accueil, « Dicter à Koko » : parlez, puis « J’ai fini ». '
+            'Vérifiez les heures et les quantités avant d’enregistrer. Une '
+            'question dictée va dans la liste du pédiatre. Un médicament '
+            'reste à cocher dans Traitements. Il faut Internet : la voix '
+            'est envoyée à l’IA de Google.',
       ),
       HelpEntry(
         'Comment fonctionne le chrono de tétée ?',
@@ -124,6 +139,12 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
         'Où retrouver les comptes-rendus passés ?',
         'Dossier > Consultations : tous les RDV passés, du plus récent au '
             'plus ancien. Touchez-en un pour le relire ou le compléter.',
+      ),
+      HelpEntry(
+        'Comment retrouver ce qu’a dit le pédiatre ?',
+        'Koko > « Demander », par exemple « Qu’a dit le pédiatre pour le '
+            'nez ? ». Il recopie vos comptes-rendus mot à mot ; touchez le '
+            'passage pour ouvrir le compte-rendu.',
       ),
       HelpEntry(
         'Le mémo vaccin, c’est quoi ?',
@@ -327,7 +348,7 @@ class _HelpScreenState extends State<HelpScreen> {
       for (final (title, icon, entries) in helpSections)
         (title, icon, entries.where(_match).toList()),
     ].where((s) => s.$3.isNotEmpty).toList();
-    return Scaffold(
+    return KScaffold(
       appBar: AppBar(title: const Text('Aide et apprentissage')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
@@ -484,6 +505,7 @@ class _HelpScreenState extends State<HelpScreen> {
               ),
             ),
             Card(
+              margin: const EdgeInsets.only(bottom: 8),
               child: Column(
                 children: [
                   for (final e in entries)

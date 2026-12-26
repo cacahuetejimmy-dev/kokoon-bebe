@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../coach/coach.dart';
+import '../../app/landscape.dart';
 import '../../app/session.dart';
 import '../../app/style.dart';
 import '../../app/theme.dart';
@@ -24,16 +25,22 @@ class _AgendaScreenState extends State<AgendaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = SegmentedButton<int>(
-      showSelectedIcon: false,
-      segments: const [
-        ButtonSegment(value: 0, label: Text('Rendez-vous')),
-        ButtonSegment(value: 1, label: Text('Calendrier')),
-        ButtonSegment(value: 2, label: Text('Garde')),
-      ],
-      selected: {_tab},
-      onSelectionChanged: (v) => setState(() => _tab = v.first),
-    );
+    final tabs = Land.of(context)
+        ? SideTabs(
+            const ['Rendez-vous', 'Calendrier', 'Garde'],
+            index: _tab,
+            select: (i) => setState(() => _tab = i),
+          )
+        : SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 0, label: Text('Rendez-vous')),
+              ButtonSegment(value: 1, label: Text('Calendrier')),
+              ButtonSegment(value: 2, label: Text('Garde')),
+            ],
+            selected: {_tab},
+            onSelectionChanged: (v) => setState(() => _tab = v.first),
+          );
     return switch (_tab) {
       0 => _AppointmentsTab(tabs: tabs),
       1 => CalendarTab(tabs: tabs),
@@ -206,7 +213,7 @@ class _AppointmentsTab extends StatelessWidget {
             );
           }
         }
-        return Scaffold(
+        return KScaffold(
           appBar: AppBar(
             title: const Text('Agenda'),
             actions: [
@@ -225,6 +232,7 @@ class _AppointmentsTab extends StatelessWidget {
               ),
             ),
           ),
+          side: [tabs],
           floatingActionButton: CoachTarget(
             id: 'add-rdv',
             child: FloatingActionButton.extended(

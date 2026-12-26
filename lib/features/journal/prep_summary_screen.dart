@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/landscape.dart';
 import '../../app/haptics.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
@@ -75,7 +76,7 @@ class _PrepSummaryScreenState extends State<PrepSummaryScreen> {
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
-    return Scaffold(
+    return KScaffold(
       appBar: AppBar(title: const Text('Depuis le dernier RDV')),
       body: PediatricBuilder(
         builder: (context, o, _) {
