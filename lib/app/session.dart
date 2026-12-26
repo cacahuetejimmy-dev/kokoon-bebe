@@ -13,6 +13,7 @@ import '../core/models/family_event.dart';
 import '../core/models/pediatric.dart';
 import '../core/media/blob_store.dart';
 import '../core/ai/kokoon_ai.dart';
+import '../features/weather/weather_service.dart';
 import 'prefs.dart';
 import '../core/models/evidence.dart';
 import '../core/models/journal.dart';
@@ -107,6 +108,9 @@ class AppSession {
 
   /// Réglages de la personne connectée (couleur, texte, menu, Koko).
   late final AppPrefs prefs = AppPrefs(drafts.prefs, me.uid);
+
+  /// Météo de la ville choisie sur ce téléphone.
+  late WeatherService weather = WeatherService(drafts.prefs, clock);
 
   /// Enfant affiché (sélecteur en haut de l'accueil).
   final selectedChildId = ValueNotifier<String?>(null);

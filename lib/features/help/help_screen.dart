@@ -87,6 +87,24 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
             'l’accueil » affiche le reste.',
       ),
       HelpEntry(
+        'Comment l’appli choisit-elle la tenue de bébé ?',
+        'La carte météo de l’accueil suit la température ressentie là '
+            'où vous êtes pendant les trois prochaines heures, et l’âge de '
+            'l’enfant. Les accessoires de poussette tiennent compte de '
+            'toute la journée : pluie, soleil, froid, brouillard. Après '
+            '19 h, elle prépare le lendemain. Ce sont des repères : touchez '
+            'la nuque de bébé et adaptez.',
+      ),
+      HelpEntry(
+        'La météo ne correspond pas : que faire ?',
+        'Touchez la carte météo de l’accueil, puis le temps que vous voyez '
+            'chez vous. Vérifiez aussi le « Lieu » : « Utiliser ma '
+            'position », ou tapez votre ville. Le bas de la page dit '
+            'l’heure de la dernière mise à jour. Le service météo '
+            'Open-Meteo reçoit seulement une position arrondie à 1 km '
+            'environ.',
+      ),
+      HelpEntry(
         'Qu’est-ce que « La journée de… » le soir ?',
         'Un jour de garde, le résumé s’ouvre tout seul autour de l’heure où '
             'l’on récupère bébé : repas, dodos, changes, prises et mots de la '

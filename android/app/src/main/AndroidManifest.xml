@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Météo du jour : une position approximative suffit. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Rappels : partir du travail, prises de traitement, RDV. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
