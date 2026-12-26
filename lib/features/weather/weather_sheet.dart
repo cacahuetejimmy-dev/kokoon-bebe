@@ -81,6 +81,7 @@ class _WeatherSheet extends StatelessWidget {
               Text(o.headline, style: TextStyle(color: KColors.muted)),
               const SizedBox(height: 14),
               _Hours(o),
+              if (!o.tomorrow) const _Seen(),
               const SizedBox(height: 18),
               Text('Tenue de ${child.firstName}', style: kTitle(17)),
               const SizedBox(height: 10),
@@ -124,6 +125,59 @@ class _WeatherSheet extends StatelessWidget {
       );
     },
   );
+}
+
+/// La prévision peut se tromper : le parent dit le temps qu'il voit.
+class _Seen extends StatelessWidget {
+  const _Seen();
+
+  @override
+  Widget build(BuildContext context) {
+    final w = SessionScope.of(context).weather;
+    return ListenableBuilder(
+      listenable: w,
+      builder: (context, _) => Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Un autre temps chez vous ?',
+              style: TextStyle(fontWeight: FontWeight.w800, color: KColors.ink),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final s in const [
+                  Sky.soleil,
+                  Sky.nuages,
+                  Sky.pluie,
+                  Sky.brume,
+                  Sky.brouillard,
+                  Sky.neige,
+                ])
+                  ChoiceChip(
+                    label: Text(s == Sky.soleil ? 'Soleil' : s.label),
+                    selected: w.seen == s,
+                    onSelected: (on) {
+                      Haptics.tap(context);
+                      w.correct(on ? s : null);
+                    },
+                  ),
+              ],
+            ),
+            if (w.seen != null)
+              Text(
+                'Le ciel et la tenue suivent votre choix pendant une heure.',
+                style: TextStyle(fontSize: 13, color: KColors.muted),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _Hours extends StatelessWidget {

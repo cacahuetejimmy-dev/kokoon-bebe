@@ -97,7 +97,8 @@ const helpSections = <(String, IconData, List<HelpEntry>)>[
       ),
       HelpEntry(
         'La météo ne correspond pas : que faire ?',
-        'Touchez la carte météo de l’accueil, puis « Lieu » : « Utiliser ma '
+        'Touchez la carte météo de l’accueil, puis le temps que vous voyez '
+            'chez vous. Vérifiez aussi le « Lieu » : « Utiliser ma '
             'position », ou tapez votre ville. Le bas de la page dit '
             'l’heure de la dernière mise à jour. Le service météo '
             'Open-Meteo reçoit seulement une position arrondie à 1 km '

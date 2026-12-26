@@ -46,7 +46,26 @@ class WeatherService extends ChangeNotifier {
 
   Forecast? get forecast {
     _load();
-    return _forecast;
+    final f = _forecast, s = seen;
+    return f == null || s == null ? f : f.corrected(s, _seenAt!);
+  }
+
+  Sky? _seen;
+  DateTime? _seenAt;
+
+  /// Le ciel corrigé par le parent, tant qu'il est récent.
+  Sky? get seen {
+    final at = _seenAt;
+    return at != null && _clock().difference(at) < const Duration(hours: 1)
+        ? _seen
+        : null;
+  }
+
+  /// « Chez moi il pleut » ; null revient à la prévision.
+  void correct(Sky? sky) {
+    _seen = sky;
+    _seenAt = sky == null ? null : _clock();
+    notifyListeners();
   }
 
   /// Heure de la dernière mise à jour, sur ce téléphone.
@@ -109,6 +128,7 @@ class WeatherService extends ChangeNotifier {
 
   Future<void> setCity(City c) async {
     _load();
+    _seen = _seenAt = null;
     _city = City(
       c.name,
       _round(c.lat),
@@ -143,7 +163,7 @@ class WeatherService extends ChangeNotifier {
             'is_day',
         'current':
             'temperature_2m,apparent_temperature,weather_code,visibility,'
-            'wind_gusts_10m,is_day',
+            'precipitation,wind_gusts_10m,is_day',
         'timezone': 'auto',
         'forecast_days': '2',
       });

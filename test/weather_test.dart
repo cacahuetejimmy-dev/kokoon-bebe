@@ -60,12 +60,31 @@ void main() {
     expect(skyOf(3, null), Sky.nuages);
     expect(skyOf(45, 300), Sky.brouillard);
     expect(skyOf(45, 2500), Sky.brume);
-    expect(skyOf(3, 3000), Sky.brume);
+    expect(skyOf(3, 3000), Sky.nuages);
     expect(skyOf(61, 3000), Sky.pluie);
     expect(skyOf(81, null), Sky.pluie);
     expect(skyOf(73, null), Sky.neige);
     expect(skyOf(86, null), Sky.neige);
     expect(skyOf(95, null), Sky.orage);
+  });
+
+  test('le ciel est celui relevé par les aéroports, 26/12/2026 à 11 h 30', () {
+    // Paris (bruine) et Bordeaux (brume) manquent : le service ne les voyait
+    // pas, d'où la correction par le parent.
+    for (final (station, code, visibility, mm, seen) in const [
+      ('LFRS', 3, 31700.0, 0.0, Sky.nuages),
+      ('LFML', 0, 44140.0, 0.0, Sky.soleil),
+      ('LFST', 3, 1140.0, 0.0, Sky.nuages),
+      ('LFRB', 3, 32900.0, 0.0, Sky.nuages),
+      ('LFLL', 3, 3200.0, 0.0, Sky.nuages),
+      ('LFQQ', 3, 50000.0, 0.0, Sky.nuages),
+      ('LFBO', 3, 100.0, 0.0, Sky.brouillard),
+      ('LFMN', 0, 39440.0, 0.0, Sky.soleil),
+      ('LFLB', 51, 28660.0, 0.0, Sky.nuages),
+      ('LFRN', 3, 32340.0, 0.0, Sky.nuages),
+    ]) {
+      expect(skyOf(code, visibility, mm: mm), seen, reason: station);
+    }
   });
 
   test('temps calme : aucun accessoire de poussette', () {
@@ -331,6 +350,13 @@ void main() {
     await tester.tap(find.textContaining('Habillage pluie').first);
     await tester.pumpAndSettle();
     expect(find.text('Bon à savoir'), findsOneWidget);
+    // « Chez moi il y a du soleil » : le ciel et la tenue suivent.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Soleil'));
+    await tester.pumpAndSettle();
+    expect(session.weather.forecast!.at(clock())!.sky, Sky.soleil);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Soleil'));
+    await tester.pumpAndSettle();
+    expect(session.weather.forecast!.at(clock())!.sky, Sky.pluie);
     expect(find.textContaining('Open-Meteo'), findsOneWidget);
   });
 

@@ -15,8 +15,12 @@ extension SkyLabel on Sky {
 }
 
 /// Code météo international (WMO) et visibilité en mètres, vers un ciel.
-/// Brouillard sous 1 km de visibilité, brume jusqu'à 5 km.
-Sky skyOf(int code, double? visibility) {
+///
+/// Réglé sur les relevés de 12 aéroports français (26/12/2026) : une pluie
+/// annoncée à 0 mm ne tombe pas, et la visibilité calculée ne dit rien de sûr
+/// au-dessus de 1 km (brume vue à tort à Lyon et Strasbourg).
+Sky skyOf(int code, double? visibility, {double? mm}) {
+  if (mm != null && mm < 0.1 && code >= 51 && code < 95) code = 3;
   if (code >= 95) return Sky.orage;
   if ((code >= 71 && code <= 77) || code == 85 || code == 86) return Sky.neige;
   if (code >= 51) return Sky.pluie;
@@ -25,7 +29,6 @@ Sky skyOf(int code, double? visibility) {
     return v != null && v >= 1000 ? Sky.brume : Sky.brouillard;
   }
   if (v != null && v < 1000) return Sky.brouillard;
-  if (v != null && v < 5000) return Sky.brume;
   return code <= 1
       ? Sky.soleil
       : code == 2
@@ -60,6 +63,17 @@ class WeatherHour {
 
   /// Pluie verglaçante.
   final bool ice;
+
+  /// La même heure, avec le ciel vu par le parent.
+  WeatherHour seen(Sky s) => WeatherHour(
+    at: at,
+    temp: temp,
+    felt: felt,
+    sky: s,
+    gust: gust,
+    uv: s == Sky.soleil || s == Sky.eclaircies ? uv : 0,
+    day: day,
+  );
 
   bool get wet =>
       sky == Sky.pluie ||
@@ -146,7 +160,11 @@ class Forecast {
       at: h.at,
       temp: temp.toDouble(),
       felt: or('apparent_temperature', temp.toDouble()),
-      sky: skyOf(code.toInt(), (now['visibility'] as num?)?.toDouble()),
+      sky: skyOf(
+        code.toInt(),
+        (now['visibility'] as num?)?.toDouble(),
+        mm: (now['precipitation'] as num?)?.toDouble(),
+      ),
       rainChance: h.rainChance,
       rainMm: h.rainMm,
       gust: or('wind_gusts_10m', h.gust),
@@ -154,6 +172,18 @@ class Forecast {
       day: or('is_day', h.day ? 1 : 0) != 0,
       ice: const {56, 57, 66, 67}.contains(code.toInt()),
     );
+  }
+
+  /// Le parent a dit le temps qu'il voit : il vaut pour cette heure et la
+  /// suivante, à partir de [since].
+  Forecast corrected(Sky sky, DateTime since) {
+    final d = local(since);
+    final from = DateTime(d.year, d.month, d.day, d.hour);
+    final to = from.add(const Duration(hours: 1));
+    return Forecast(city, [
+      for (final h in hours)
+        h.at.isBefore(from) || h.at.isAfter(to) ? h : h.seen(sky),
+    ], offset);
   }
 
   static Forecast? parse(City city, Object? json) {
@@ -179,7 +209,7 @@ class Forecast {
           at: at,
           temp: temp,
           felt: n('apparent_temperature', i) ?? temp,
-          sky: skyOf(code, n('visibility', i)),
+          sky: skyOf(code, n('visibility', i), mm: n('precipitation', i)),
           rainChance: n('precipitation_probability', i) ?? 0,
           rainMm: n('precipitation', i) ?? 0,
           gust: n('wind_gusts_10m', i) ?? 0,
